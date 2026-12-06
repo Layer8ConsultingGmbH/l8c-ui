@@ -17,6 +17,8 @@ export * from './number-input/number-input.component';
 export * from './checkbox/checkbox.component';
 export * from './radio/radio.component';
 export type { RadioAppearance } from './radio/radio.component';
+export * from './radio-group/radio-group.component';
+export type { RadioGroupLayout, RadioGroupOption } from './radio-group/radio-group.component';
 export * from './select/select.component';
 export type { SelectOption } from './select/select.component';
 export * from './carousel/carousel.component';

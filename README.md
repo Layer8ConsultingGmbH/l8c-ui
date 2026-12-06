@@ -61,7 +61,7 @@ The package is split into entry points, each built into its own file. Every symb
 | Entry point | Exports |
 | --- | --- |
 | `@l8c/ui` | Everything below, except `@l8c/ui/internal` |
-| `@l8c/ui/core` | `l8c-button`, `l8c-icon` (`IconName`, `isIconName`), `l8c-input`, `l8c-number-input`, `l8c-select` (`SelectOption`), `l8c-checkbox`, `l8c-radio`, `l8c-card`, `l8c-dialog`, `l8c-confirm-dialog`, `l8c-toast`, `l8c-toast-container`, `L8cToastService`, `l8c-spinner`, `l8c-status` (`StatusTone`, `WorkflowStatus`), `l8cTooltip`, `l8c-copy-field`, `l8c-search-field`, `l8c-dropdown`, `l8c-carousel`, `l8c-carousel-slide`, and the brand model (`BrandConfig`, `applyBrand`, `readBrandDefaults`, `mergeBrandConfig`, `compactBrandConfig`, `hexToRgb`, token lists) |
+| `@l8c/ui/core` | `l8c-button`, `l8c-icon` (`IconName`, `isIconName`), `l8c-input`, `l8c-number-input`, `l8c-select` (`SelectOption`), `l8c-checkbox`, `l8c-radio`, `l8c-radio-group` (`RadioGroupOption`, `RadioGroupLayout`), `l8c-card`, `l8c-dialog`, `l8c-confirm-dialog`, `l8c-toast`, `l8c-toast-container`, `L8cToastService`, `l8c-spinner`, `l8c-status` (`StatusTone`, `WorkflowStatus`), `l8cTooltip`, `l8c-copy-field`, `l8c-search-field`, `l8c-dropdown`, `l8c-carousel`, `l8c-carousel-slide`, and the brand model (`BrandConfig`, `applyBrand`, `readBrandDefaults`, `mergeBrandConfig`, `compactBrandConfig`, `hexToRgb`, token lists) |
 | `@l8c/ui/navigation` | `l8c-side-nav` (`SideNavItem`, `SideNavSubItem`), `l8c-navigation-bar`, `l8c-account-menu` (`AccountMenuOption`, `AccountMenuButton`), `l8c-product-switcher` (`PlatformProduct`) |
 | `@l8c/ui/pickers` | `l8c-date-picker`, `l8c-time-picker`, `l8c-year-month-picker` (`YearMonthValue`, `YearMonthPickerKind`), `l8c-duration-input`, the `l8cFormatDate` pipe, `formatDate`, `parseIsoDate`, `toIsoDate`, `parseDuration`, `formatDuration`, `durationToSegments`, `durationFromSegments` |
 | `@l8c/ui/table` | `l8c-table` (`TableColumn`, `PageableData`, `CellType`, `ColumnSort`, `CellBadge`), `l8c-pagination` (`PageChangeEvent`) |
@@ -83,6 +83,7 @@ import { L8cDatePickerComponent } from '@l8c/ui/pickers';
 | `l8c-card` | Content card container; header content next to the title, header actions, optional eyebrow and glass surface |
 | `l8c-input` / `l8c-number-input` | Text and number form fields |
 | `l8c-checkbox` / `l8c-radio` | Selection controls |
+| `l8c-radio-group` | A required choice between a few options as one form field: label, radios, hint or error |
 | `l8c-select` / `l8c-dropdown` | Option pickers |
 | `l8c-search-field` | Search input |
 | `l8c-table` | Data table with sorting and pageable data |
@@ -172,6 +173,22 @@ The open dialog is a flex column capped at 90vh: the header keeps its height, on
 
 ```html
 <l8c-select [options]="users" placeholder="Add member…" resetAfterSelect (valueChange)="add($event)" />
+```
+
+### Radio group
+
+`l8c-radio-group` is a required choice between a few options as one form field, framed like `l8c-input` and `l8c-select`: label (with `*` when `required`), the options as `l8c-radio`, then the `error` or the `hint`. Use it instead of a select when all options fit on the screen (up to about five); nothing is chosen until the person picks. `options` takes the option model of `l8c-select` plus `disabled` per option. `layout="horizontal"` (default) wraps the options in a row, `vertical` stacks them; `appearance="row"` frames each option (and with an `error` the unchosen frames in the error colour). The value is the chosen option's `value`, `""` while nothing is chosen; works with `[(value)]` and as a form control, which counts as touched when the focus leaves the group.
+
+`role="radiogroup"` is named by the label (`ariaLabel` without one), with `aria-required`, `aria-invalid` and the error or hint as description. Tab enters the group at the chosen option, the arrow keys move the choice and skip disabled options, a 2px ring marks the focused option.
+
+```html
+<l8c-radio-group
+  label="Reason"
+  required
+  [options]="reasons"
+  [formControl]="reason"
+  [error]="reason.touched && reason.invalid ? 'Choose a reason.' : undefined"
+/>
 ```
 
 ### Tooltips
