@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-06
+
 ### Added
 
 - `l8c-date-picker`: public `open()` and `close()`. `open()` opens the calendar from code as a click on the field does, on the current value (or today) with the keyboard focus in the day grid; it does nothing while the picker is disabled or already open. `close()` closes it without moving the focus. Use it, for example, to start a form with the date.
@@ -123,7 +125,8 @@ Deprecated on npm in favour of 1.0.1 because of incorrect peer dependency ranges
 
 - Initial public release with standalone components: button, card, input, number-input, checkbox, radio, select, dropdown, search-field, table, pagination, carousel, dialog, confirm-dialog, navigation-bar, side-nav, account-menu, product-switcher, icon and spinner.
 
-[Unreleased]: https://github.com/Layer8ConsultingGmbH/l8c-ui/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/Layer8ConsultingGmbH/l8c-ui/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/Layer8ConsultingGmbH/l8c-ui/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/Layer8ConsultingGmbH/l8c-ui/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/Layer8ConsultingGmbH/l8c-ui/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/Layer8ConsultingGmbH/l8c-ui/compare/v1.0.2...v1.1.0
