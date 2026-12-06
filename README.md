@@ -80,7 +80,7 @@ import { L8cDatePickerComponent } from '@l8c/ui/pickers';
 | Component | Description |
 | --- | --- |
 | `l8c-button` | Button with actions (`primary`, `secondary`, `ghost`, `danger`, …), sizes, tones, optional icon and `pill` shape |
-| `l8c-card` | Content card container; optional eyebrow and glass surface |
+| `l8c-card` | Content card container; header content next to the title, header actions, optional eyebrow and glass surface |
 | `l8c-input` / `l8c-number-input` | Text and number form fields |
 | `l8c-checkbox` / `l8c-radio` | Selection controls |
 | `l8c-select` / `l8c-dropdown` | Option pickers |
@@ -103,6 +103,22 @@ import { L8cDatePickerComponent } from '@l8c/ui/pickers';
 | `l8c-copy-field` | Read-only value with a copy button; announces the copy |
 | `l8c-status` | Workflow / row status chip with a tone dot; known statuses map to a color |
 | `l8cTooltip` | Directive: text hint on hover and keyboard focus, replaces native `title` attributes |
+
+### Card header: content next to the title, actions, tables
+
+Content with `slot="title-addon"` sits next to the card title, left-aligned, and wraps below it on narrow cards, for example a year or month picker. Content with `slot="header-actions"` sits on the right of the header, before the collapse button. With `padding="none"` the header keeps its padding (`1.25rem`), so a table fills the card below a padded title. The title uses `--font-size-card-title` (fallback `--font-size-lg`) and `--font-display`.
+
+```html
+<l8c-card title="My vacation">
+  <l8c-year-month-picker slot="title-addon" kind="year" [formControl]="year" />
+  <l8c-button slot="header-actions" action="ghost" size="mini" icon="download">Export</l8c-button>
+  …
+</l8c-card>
+
+<l8c-card title="Projects" padding="none">
+  <l8c-table … />
+</l8c-card>
+```
 
 ### Card: eyebrow and glass
 
