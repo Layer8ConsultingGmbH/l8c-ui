@@ -22,96 +22,204 @@
 
   <!-- Navigation Items -->
   <nav class="nav-items">
-    @for (item of items(); track item.key) {
-      <!-- The help link sits next to the button, never inside it: a click on
-           the link must not select the item -->
-      <div class="nav-item-row">
-        <button
-          type="button"
-          class="nav-item"
-          [class.active]="isSectionActive(item)"
-          [class.hover]="isHovered(item.key)"
-          [class.collapsed]="collapsed()"
-          [title]="collapsed() ? item.label : undefined"
-          [attr.aria-current]="isSectionActive(item) ? 'page' : undefined"
-          (mouseenter)="setHoverItem(item.key)"
-          (mouseleave)="setHoverItem(null)"
-          (click)="handleItemClick(item, $event)"
-        >
-          <span class="nav-item-icon" [class.active]="isSectionActive(item)">
-            <l8c-icon [name]="getIconName(item.icon)" />
-          </span>
-
-          @if (!collapsed()) {
-            <span class="nav-item-label">{{ item.label }}</span>
-          }
-        </button>
-        @if (!collapsed() && item.helpLink) {
-          <a
-            class="nav-help-link"
-            [href]="item.helpLink"
-            target="_blank"
-            rel="noopener"
-            [attr.aria-label]="helpName(item.label)"
-            [l8cTooltip]="helpLabel()"
-          >
-            <l8c-icon [name]="'circle-help'" [size]="16" />
-          </a>
-        }
-      </div>
-
-      <!-- Collapsed: flyout with sub items next to the rail -->
-      @if (collapsed() && flyoutItem() === item.key && item.children && item.children.length > 0) {
-        <div
-          class="nav-flyout"
-          role="menu"
-          [style.top.px]="flyoutTop()"
-          [style.left.px]="collapsedWidth() + 10"
-        >
-          <div class="nav-flyout-header">{{ item.label }}</div>
-          @for (child of item.children; track child.key) {
-            <button
-              type="button"
-              role="menuitem"
-              class="nav-flyout-item"
-              [class.active]="isActive(child.key)"
-              (click)="handleNavigate(child.key)"
-            >
-              {{ child.label }}
-            </button>
-          }
-        </div>
-      }
-
-      <!-- Sub Items: only expanded while their section is active -->
-      @if (!collapsed() && isSectionActive(item) && item.children && item.children.length > 0) {
-        @for (child of item.children; track child.key) {
+    <ul class="nav-list">
+      @for (item of items(); track item.key) {
+        <li class="nav-entry">
+          <!-- The help link sits next to the entry, never inside it: a click on
+               the link must not select the item -->
           <div class="nav-item-row">
-            <button
-              type="button"
-              class="nav-sub-item"
-              [class.active]="isActive(child.key)"
-              [attr.aria-current]="isActive(child.key) ? 'page' : undefined"
-              (click)="handleNavigate(child.key)"
-            >
-              <span class="nav-sub-item-label">{{ child.label }}</span>
-            </button>
-            @if (child.helpLink) {
+            @if (isGroup(item)) {
+              <!-- A group only opens and closes its sub-items (flyout on the collapsed rail) -->
+              <button
+                type="button"
+                class="nav-item nav-group"
+                [class.active]="collapsed() && (isSectionActive(item) || flyoutItem() === item.key)"
+                [class.holds-active]="isSectionActive(item)"
+                [class.open]="isOpen(item.key)"
+                [class.hover]="isHovered(item.key)"
+                [class.collapsed]="collapsed()"
+                [attr.title]="collapsed() ? item.label : null"
+                [attr.aria-expanded]="collapsed() ? flyoutItem() === item.key : isOpen(item.key)"
+                [attr.aria-controls]="
+                  collapsed()
+                    ? flyoutItem() === item.key
+                      ? flyoutId(item.key)
+                      : null
+                    : groupId(item.key)
+                "
+                [attr.aria-haspopup]="collapsed() ? 'menu' : null"
+                (mouseenter)="setHoverItem(item.key)"
+                (mouseleave)="setHoverItem(null)"
+                (click)="handleItemClick(item, $event)"
+              >
+                <span class="nav-item-icon" [class.active]="isSectionActive(item)">
+                  <l8c-icon [name]="getIconName(item.icon)" />
+                </span>
+
+                @if (!collapsed()) {
+                  <span class="nav-item-label">{{ item.label }}</span>
+                  <span class="nav-group-chevron" aria-hidden="true">
+                    <l8c-icon [name]="'chevron-right'" [size]="16" />
+                  </span>
+                } @else {
+                  <span class="nav-group-marker" aria-hidden="true">
+                    <l8c-icon [name]="'chevron-right'" [size]="10" />
+                  </span>
+                }
+              </button>
+            } @else if (item.href) {
+              <a
+                class="nav-item"
+                [href]="item.href"
+                [class.active]="isActive(item.key)"
+                [class.hover]="isHovered(item.key)"
+                [class.collapsed]="collapsed()"
+                [attr.title]="collapsed() ? item.label : null"
+                [attr.aria-current]="isActive(item.key) ? 'page' : null"
+                (mouseenter)="setHoverItem(item.key)"
+                (mouseleave)="setHoverItem(null)"
+                (click)="handleItemClick(item, $event)"
+              >
+                <span class="nav-item-icon" [class.active]="isActive(item.key)">
+                  <l8c-icon [name]="getIconName(item.icon)" />
+                </span>
+                @if (!collapsed()) {
+                  <span class="nav-item-label">{{ item.label }}</span>
+                }
+              </a>
+            } @else {
+              <button
+                type="button"
+                class="nav-item"
+                [class.active]="isActive(item.key)"
+                [class.hover]="isHovered(item.key)"
+                [class.collapsed]="collapsed()"
+                [attr.title]="collapsed() ? item.label : null"
+                [attr.aria-current]="isActive(item.key) ? 'page' : null"
+                (mouseenter)="setHoverItem(item.key)"
+                (mouseleave)="setHoverItem(null)"
+                (click)="handleItemClick(item, $event)"
+              >
+                <span class="nav-item-icon" [class.active]="isActive(item.key)">
+                  <l8c-icon [name]="getIconName(item.icon)" />
+                </span>
+                @if (!collapsed()) {
+                  <span class="nav-item-label">{{ item.label }}</span>
+                }
+              </button>
+            }
+            @if (!collapsed() && item.helpLink) {
               <a
                 class="nav-help-link"
-                [href]="child.helpLink"
+                [href]="item.helpLink"
                 target="_blank"
                 rel="noopener"
-                [attr.aria-label]="helpName(child.label)"
+                [attr.aria-label]="helpName(item.label)"
                 [l8cTooltip]="helpLabel()"
               >
                 <l8c-icon [name]="'circle-help'" [size]="16" />
               </a>
             }
           </div>
-        }
+
+          @if (isGroup(item)) {
+            <!-- Collapsed: flyout with the sub-items next to the rail -->
+            @if (collapsed() && flyoutItem() === item.key) {
+              <div
+                class="nav-flyout"
+                role="menu"
+                [id]="flyoutId(item.key)"
+                [attr.aria-label]="item.label"
+                [style.top.px]="flyoutTop()"
+                [style.left.px]="collapsedWidth() + 10"
+              >
+                <div class="nav-flyout-header" aria-hidden="true">{{ item.label }}</div>
+                @for (child of item.children; track child.key) {
+                  @if (child.href) {
+                    <a
+                      role="menuitem"
+                      class="nav-flyout-item"
+                      [href]="child.href"
+                      [class.active]="isActive(child.key)"
+                      [attr.aria-current]="isActive(child.key) ? 'page' : null"
+                      (click)="handleEntryClick(child.key, child.href, $event)"
+                    >
+                      {{ child.label }}
+                    </a>
+                  } @else {
+                    <button
+                      type="button"
+                      role="menuitem"
+                      class="nav-flyout-item"
+                      [class.active]="isActive(child.key)"
+                      [attr.aria-current]="isActive(child.key) ? 'page' : null"
+                      (click)="handleNavigate(child.key)"
+                    >
+                      {{ child.label }}
+                    </button>
+                  }
+                }
+              </div>
+            }
+
+            <!-- Expanded: the sub-items beside a guide line. A closed group keeps
+                 them in the DOM, hidden and inert -->
+            @if (!collapsed()) {
+              <div
+                class="nav-group-panel"
+                [class.open]="isOpen(item.key)"
+                [id]="groupId(item.key)"
+                [attr.inert]="isOpen(item.key) ? null : ''"
+              >
+                <div class="nav-group-clip">
+                  <ul class="nav-children">
+                    @for (child of item.children; track child.key) {
+                      <li class="nav-child" [class.active]="isActive(child.key)">
+                        <div class="nav-item-row">
+                          @if (child.href) {
+                            <a
+                              class="nav-sub-item"
+                              [href]="child.href"
+                              [class.active]="isActive(child.key)"
+                              [attr.aria-current]="isActive(child.key) ? 'page' : null"
+                              (click)="handleEntryClick(child.key, child.href, $event)"
+                            >
+                              <span class="nav-sub-item-label">{{ child.label }}</span>
+                            </a>
+                          } @else {
+                            <button
+                              type="button"
+                              class="nav-sub-item"
+                              [class.active]="isActive(child.key)"
+                              [attr.aria-current]="isActive(child.key) ? 'page' : null"
+                              (click)="handleNavigate(child.key)"
+                            >
+                              <span class="nav-sub-item-label">{{ child.label }}</span>
+                            </button>
+                          }
+                          @if (child.helpLink) {
+                            <a
+                              class="nav-help-link"
+                              [href]="child.helpLink"
+                              target="_blank"
+                              rel="noopener"
+                              [attr.aria-label]="helpName(child.label)"
+                              [l8cTooltip]="helpLabel()"
+                            >
+                              <l8c-icon [name]="'circle-help'" [size]="16" />
+                            </a>
+                          }
+                        </div>
+                      </li>
+                    }
+                  </ul>
+                </div>
+              </div>
+            }
+          }
+        </li>
       }
-    }
+    </ul>
   </nav>
 
   <!-- Footer Slot: on both rails, the template adapts to the collapsed state -->
