@@ -1,5 +1,12 @@
+import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { L8cDialogComponent } from './dialog.component';
+
+@Component({
+  imports: [L8cDialogComponent],
+  template: `<l8c-dialog title="Cancel leave"><input class="field" /></l8c-dialog>`,
+})
+class StaticTitleHostComponent {}
 
 describe('L8cDialogComponent', () => {
   let component: L8cDialogComponent;
@@ -26,6 +33,17 @@ describe('L8cDialogComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('shows a static title without the browser tooltip over the dialog', () => {
+    const page = TestBed.createComponent(StaticTitleHostComponent);
+    page.detectChanges();
+
+    const host = page.nativeElement.querySelector('l8c-dialog') as HTMLElement;
+    expect(host.textContent).toContain('Cancel leave');
+    // a title attribute on the host would show as a native tooltip over every field inside
+    expect(host.hasAttribute('title')).toBe(false);
+    expect(page.nativeElement.querySelector('.field').closest('[title]')).toBeNull();
   });
 
   it('should render the title', () => {

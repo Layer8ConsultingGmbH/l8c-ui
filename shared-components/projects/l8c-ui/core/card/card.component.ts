@@ -35,6 +35,9 @@ function expandedInput(value: BooleanInput): boolean | undefined {
   templateUrl: './card.component.html',
   styleUrls: ['./card.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // A static title="…" also lands on the host as the HTML attribute, and the browser would
+  // show it as a tooltip over the whole card. The input renders the title; the attribute goes.
+  host: { '[attr.title]': 'null' },
 })
 export class L8cCardComponent {
   readonly title = input<string | undefined, StringInput>(undefined, {
