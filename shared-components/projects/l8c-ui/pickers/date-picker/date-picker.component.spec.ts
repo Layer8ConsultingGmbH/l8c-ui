@@ -62,6 +62,13 @@ describe('L8cDatePickerComponent', () => {
     expect(field().textContent?.trim()).toBe('07 Okt 2026');
   });
 
+  it('shows its value in the size of input and select values, its label in the label size', () => {
+    expect(getComputedStyle(field()).fontSize).toContain('--font-size-base');
+    expect(getComputedStyle(fixture.nativeElement.querySelector('label')).fontSize).toContain(
+      '--font-size-sm',
+    );
+  });
+
   it('lifts the calendar into the top layer and places it in viewport coordinates', async () => {
     const show = vi.fn();
     HTMLElement.prototype.showPopover = show;

@@ -12,7 +12,7 @@
 }
 
 .color-label {
-  font-size: 0.875rem;
+  font-size: var(--font-size-sm, 0.875rem);
   font-weight: 600;
   color: var(--text);
   display: flex;
@@ -105,7 +105,7 @@
   outline: none;
   color: var(--text);
   font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: var(--font-size-sm, 0.875rem);
+  font-size: var(--font-size-base, 1rem);
 
   &::placeholder {
     color: var(--text-muted);
@@ -118,13 +118,13 @@
 }
 
 .error-message {
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs, 0.75rem);
   color: var(--error, #f44336);
   margin-top: -0.25rem;
 }
 
 .hint-message {
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs, 0.75rem);
   color: var(--text-muted);
   margin-top: -0.25rem;
 }

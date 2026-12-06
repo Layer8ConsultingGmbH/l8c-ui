@@ -6,7 +6,7 @@
 }
 
 .input-label {
-  font-size: 0.875rem;
+  font-size: var(--font-size-sm, 0.875rem);
   font-weight: 600;
   color: var(--text);
   display: flex;
@@ -61,7 +61,7 @@
   border: none;
   background: transparent;
   color: var(--text);
-  font-size: 1rem;
+  font-size: var(--font-size-base, 1rem);
   outline: none;
   box-sizing: border-box;
 
@@ -91,7 +91,7 @@
 }
 
 .error-message {
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs, 0.75rem);
   color: var(--error, #f44336);
   margin-top: -0.25rem;
 }
