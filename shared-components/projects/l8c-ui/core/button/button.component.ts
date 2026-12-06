@@ -72,6 +72,12 @@ export class L8cButtonComponent implements AfterViewChecked {
     transform: booleanInput('l8c-button', 'disabled'),
   });
   active = input<boolean, BooleanInput>(false, { transform: booleanInput('l8c-button', 'active') });
+  /**
+   * Fully rounded ends (`--radius-pill`) instead of `--surface-radius`; an icon-only
+   * button becomes round. Only the shape changes. Header actions (theme, search,
+   * language, sign in) are `size="mini" pill`, `ghost` or `primary` (DS Button `pill`).
+   */
+  pill = input<boolean, BooleanInput>(false, { transform: booleanInput('l8c-button', 'pill') });
   ariaLabel = input<string | undefined, StringInput>(undefined, {
     transform: optionalStringInput('l8c-button', 'ariaLabel'),
   });

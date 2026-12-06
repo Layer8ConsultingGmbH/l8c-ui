@@ -6,6 +6,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- `l8c-date-picker`: public `open()` and `close()`. `open()` opens the calendar from code as a click on the field does, on the current value (or today) with the keyboard focus in the day grid; it does nothing while the picker is disabled or already open. `close()` closes it without moving the focus. Use it, for example, to start a form with the date.
+- `l8c-card`: new `eyebrow` input, a short label in capitals above the title (`--eyebrow-color`, `--font-size-xs`, 600, letter spacing 0.08em), and new `surface` input: `glass` (default `solid`) is a milky, translucent pane for cards over a hero, a brand band, an image or a gradient — `--glass-bg`, `--glass-border`, `backdrop-filter: blur(var(--glass-blur))` and `--glass-shadow` in place of the `none` and `low` shadows (Design System v0.5.26 Card `eyebrow` and `surface="glass"`). All tokens have fallbacks with the dark values.
+- `l8c-button`: new `pill` input, fully rounded ends (`--radius-pill`); an icon-only button becomes round. For header actions such as theme, search, language and sign in: `size="mini" pill` (Design System v0.5.26 Button and IconButton `pill`).
+- `l8c-select`: new `resetAfterSelect` input for "Add …" pickers: after a selection `(valueChange)` and the form get the chosen value, then the form gets `""` and the placeholder shows again. Needs a `placeholder`.
+
+### Changed
+
+- `l8c-date-picker`, `l8c-time-picker`: the panel is as wide as the field instead of a fixed width, so it no longer reaches past the field's right edge. The calendar takes 236px to 284px, the time list 96px to 120px; only a field narrower than that keeps a wider panel, so the days and times stay readable.
+- `l8c-select`: **the select keeps the chosen value when it has a `placeholder`.** Before, every select with a placeholder jumped back to it right after a selection and set its form control to `""`, so a select with a placeholder could not hold a value in a form. The placeholder now shows only while nothing is chosen. Selects that rely on the old behavior (add an item, then show the placeholder again) set `resetAfterSelect`.
+
+### Fixed
+
+- README: the usage example imports `L8cButtonComponent`; it named a `ButtonComponent` that the library does not export.
+- CHANGELOG 1.2.0: two characters that were stored with the wrong encoding (`07 Mär 2026`, `D · H · M · S`).
+
 ## [1.3.0] - 2026-11-16
 
 ### Added
@@ -33,9 +50,9 @@ Everything the story "Next version of @l8c/ui: new components, icons and fixes" 
 - `l8c-file-input` (Design System v0.5.1 FileInput): drop zone with file list or a plain button that opens the file dialog; `filesChange` with `File[]`, `accept`, `multiple`, `buttonAction`, `buttonIcon`, translated texts as inputs. The brand editor's logo buttons use it.
 - `l8c-copy-field` (Design System v0.5.1 CopyField, ported from l8c-survey): read-only value with a copy button, check mark and live-region announcement for 2 s after copying, `copiedValue` output.
 - `l8c-status` (Design System v0.5.1 StatusBadge, ported from l8c-survey `app-status-badge`): workflow statuses on the `--status-*` tokens with `--status-border`, other known statuses on the pill tones, `tone` override, `data-status` / `data-tone` attributes; all tokens with fallbacks.
-- `l8c-date-picker` (Design System v0.5.1 DatePicker): calendar popover instead of the native `type="date"`, ISO value, platform notation `07 Mar 2026` / `07 MÃ¤r 2026` via `lang`, `min` / `max`, keyboard navigation, Today and Clear in the footer, translated labels as inputs; `ControlValueAccessor` and `[(value)]`. With `formatDate`, `parseIsoDate`, `toIsoDate` and the `l8cFormatDate` pipe.
+- `l8c-date-picker` (Design System v0.5.1 DatePicker): calendar popover instead of the native `type="date"`, ISO value, platform notation `07 Mar 2026` / `07 Mär 2026` via `lang`, `min` / `max`, keyboard navigation, Today and Clear in the footer, translated labels as inputs; `ControlValueAccessor` and `[(value)]`. With `formatDate`, `parseIsoDate`, `toIsoDate` and the `l8cFormatDate` pipe.
 - `l8c-time-picker` (Design System v0.5.1 TimePicker): `HH:MM` as two typed segments plus a list of times every `step` minutes; lines up with the date picker.
-- `l8c-duration-input` (Design System v0.5.1 DurationInput, ported from l8c-survey): D Â· H Â· M Â· S segments, `DD:HH:MM:SS`, legacy `HH:MM:SS` read, read-only rendering, `legacyHint` for stored values that are no duration. With `parseDuration`, `formatDuration`, `durationToSegments`, `durationFromSegments`.
+- `l8c-duration-input` (Design System v0.5.1 DurationInput, ported from l8c-survey): D · H · M · S segments, `DD:HH:MM:SS`, legacy `HH:MM:SS` read, read-only rendering, `legacyHint` for stored values that are no duration. With `parseDuration`, `formatDuration`, `durationToSegments`, `durationFromSegments`.
 - `l8c-color-input` (Design System v0.5.1 ColorInput): a swatch on a checkerboard that opens the system color picker plus a text field for any CSS color; `invalidMessage` while the browser cannot read the value; `ControlValueAccessor`.
 - `l8c-brand-editor` (Design System v0.5.1 BrandEditor, ported from l8c-survey): configurations (select, new, activate, delete with confirmation), name and description, logos and favicon (200 KB, type check), 19 color tokens per theme via `l8c-color-input`, typography and design tokens. Host-controlled: `selected`, `created`, `saved`, `activated`, `deleted` and `preview` outputs; `labels` takes the Survey `brandEditor` translation object. With the brand model (`BrandConfig`, `BrandConfigItem`, token lists) and the helpers `applyBrand`, `readBrandDefaults`, `mergeBrandConfig`, `compactBrandConfig`, `hexToRgb`.
 - `l8c-icon`: new icons from Design System v0.5.1: `upload`, `save`, `server`, `ban`, `map-pin` and `circle-question-mark` with its alias `circle-help` (the older Lucide name, used by the side-nav help link).

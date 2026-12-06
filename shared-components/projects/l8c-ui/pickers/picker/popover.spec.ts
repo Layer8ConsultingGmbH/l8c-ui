@@ -39,6 +39,15 @@ describe('picker popover', () => {
     expect(panel.dataset['placement']).toBe('below');
   });
 
+  it('gives the panel the width of the field', () => {
+    rect(anchor, { top: 100, bottom: 136, left: 200, width: 259.6 });
+    rect(panel, { width: 260, height: 320 });
+
+    positionPanel(anchor, panel);
+
+    expect(panel.style.width).toBe('260px');
+  });
+
   it('flips above the field when there is not enough room below but more above', () => {
     rect(anchor, { top: 600, bottom: 636, left: 200, width: 260 });
     rect(panel, { width: 284, height: 320 });

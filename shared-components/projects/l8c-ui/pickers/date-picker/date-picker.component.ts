@@ -207,7 +207,7 @@ export class L8cDatePickerComponent implements ControlValueAccessor {
   });
 
   protected readonly id = `l8c-date-picker-${nextId++}`;
-  protected readonly open = signal(false);
+  protected readonly isOpen = signal(false);
   protected readonly view = signal<DatePickerView>('days');
   /** The day the keyboard is on while the popover is open */
   protected readonly cursor = signal<Date>(startOfDay(new Date()));
@@ -365,28 +365,30 @@ export class L8cDatePickerComponent implements ControlValueAccessor {
 
   @HostListener('document:mousedown', ['$event'])
   protected onDocumentMousedown(event: MouseEvent): void {
-    if (this.open() && !this.host.nativeElement.contains(event.target as Node)) {
+    if (this.isOpen() && !this.host.nativeElement.contains(event.target as Node)) {
       this.hidePanel();
       this.onTouched();
     }
   }
 
-  protected toggle(): void {
-    if (this.open()) {
-      this.close(true);
-      return;
-    }
-    if (this.disabled()) {
+  /**
+   * Opens the calendar on the current value (or today without a value), with the
+   * keyboard focus in the day grid, as a click on the field does. Lets an app open
+   * the calendar from code, for example the end of a period right after its start
+   * was picked. Does nothing while the picker is disabled or already open.
+   */
+  open(): void {
+    if (this.isOpen() || this.disabled()) {
       return;
     }
     this.cursor.set(this.selectedDate() ?? startOfDay(new Date()));
     this.view.set('days');
-    this.open.set(true);
+    this.isOpen.set(true);
     afterNextRender(
       () => {
         const trigger = this.trigger()?.nativeElement;
         const panel = this.panel()?.nativeElement;
-        if (trigger && panel && this.open()) {
+        if (trigger && panel && this.isOpen()) {
           this.stopFollowing = showPanel(trigger, panel);
         }
       },
@@ -395,7 +397,22 @@ export class L8cDatePickerComponent implements ControlValueAccessor {
     this.focusCursor();
   }
 
-  protected close(refocus: boolean): void {
+  /** Closes the calendar without moving the focus. Does nothing while it is closed. */
+  close(): void {
+    if (this.isOpen()) {
+      this.closePanel(false);
+    }
+  }
+
+  protected toggle(): void {
+    if (this.isOpen()) {
+      this.closePanel(true);
+      return;
+    }
+    this.open();
+  }
+
+  protected closePanel(refocus: boolean): void {
     this.hidePanel();
     this.onTouched();
     if (refocus) {
@@ -407,7 +424,7 @@ export class L8cDatePickerComponent implements ControlValueAccessor {
   private hidePanel(): void {
     this.stopFollowing?.();
     this.stopFollowing = null;
-    this.open.set(false);
+    this.isOpen.set(false);
   }
 
   /** Escape steps back one view, or closes from the day view */
@@ -418,7 +435,7 @@ export class L8cDatePickerComponent implements ControlValueAccessor {
     event.stopPropagation();
     event.preventDefault();
     if (this.view() === 'days') {
-      this.close(true);
+      this.closePanel(true);
     } else {
       this.showView(this.view() === 'years' ? 'months' : 'days');
     }
@@ -528,7 +545,7 @@ export class L8cDatePickerComponent implements ControlValueAccessor {
       return;
     }
     this.update(toIsoDate(date));
-    this.close(true);
+    this.closePanel(true);
   }
 
   protected pickToday(): void {
@@ -537,7 +554,7 @@ export class L8cDatePickerComponent implements ControlValueAccessor {
 
   protected clear(): void {
     this.update('');
-    this.close(true);
+    this.closePanel(true);
   }
 
   // ---- month view ----

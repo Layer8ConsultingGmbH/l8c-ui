@@ -31,6 +31,46 @@ describe('L8cCardComponent', () => {
     expect(titleElement.textContent).toContain('Test Title');
   });
 
+  it('shows the eyebrow above the title', () => {
+    fixture.componentRef.setInput('eyebrow', 'Prevent');
+    fixture.componentRef.setInput('title', 'Awareness and audits');
+    fixture.detectChanges();
+
+    const content = fixture.nativeElement.querySelector('.card-header-content');
+    const eyebrow = content.querySelector('.card-eyebrow');
+    expect(eyebrow.textContent.trim()).toBe('Prevent');
+    expect(content.firstElementChild).toBe(eyebrow);
+    expect(eyebrow.nextElementSibling.classList.contains('card-title')).toBe(true);
+  });
+
+  it('shows the header for an eyebrow alone and no eyebrow without one', () => {
+    fixture.componentRef.setInput('eyebrow', 'Industries');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.card-header')).toBeTruthy();
+
+    fixture.componentRef.setInput('eyebrow', undefined);
+    fixture.componentRef.setInput('title', 'Title only');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.card-eyebrow')).toBeNull();
+  });
+
+  it('is solid by default and glass with surface="glass"', () => {
+    fixture.detectChanges();
+    const card = fixture.nativeElement.firstElementChild;
+    expect(component.surface()).toBe('solid');
+    expect(card.classList.contains('surface-glass')).toBe(false);
+
+    fixture.componentRef.setInput('surface', 'glass');
+    fixture.detectChanges();
+    expect(card.classList.contains('surface-glass')).toBe(true);
+    // the elevation and padding classes stay next to the surface class
+    expect(card.classList.contains('elevation-low')).toBe(true);
+    expect(card.classList.contains('padding-medium')).toBe(true);
+    expect(getComputedStyle(card).backgroundColor + getComputedStyle(card).background).toContain(
+      '--glass-bg',
+    );
+  });
+
   it('should apply correct elevation class', () => {
     fixture.componentRef.setInput('elevation', 'high');
     fixture.detectChanges();
@@ -205,6 +245,17 @@ describe('L8cCardComponent', () => {
       expect(component.collapsible()).toBe(true);
       expect(component.isExpanded()).toBeUndefined();
       expect(warn).not.toHaveBeenCalled();
+    });
+
+    it('falls back to the solid surface for an unknown surface', () => {
+      fixture.componentRef.setInput('surface', 'frosted' as unknown as 'glass');
+      fixture.detectChanges();
+
+      expect(component.surface()).toBe('solid');
+      expect(fixture.nativeElement.firstElementChild.classList.contains('surface-glass')).toBe(
+        false,
+      );
+      expect(warn).toHaveBeenCalledTimes(1);
     });
 
     it('rejects a non-string title', () => {

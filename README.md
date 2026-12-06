@@ -36,11 +36,11 @@ Every component is standalone. Import it directly into the component that uses i
 
 ```ts
 import { Component } from '@angular/core';
-import { ButtonComponent } from '@l8c/ui';
+import { L8cButtonComponent } from '@l8c/ui';
 
 @Component({
   selector: 'app-save-bar',
-  imports: [ButtonComponent],
+  imports: [L8cButtonComponent],
   template: `
     <l8c-button action="primary" icon="save" (clicked)="save()">Save</l8c-button>
     <l8c-button action="ghost" (clicked)="cancel()">Cancel</l8c-button>
@@ -79,8 +79,8 @@ import { L8cDatePickerComponent } from '@l8c/ui/pickers';
 
 | Component | Description |
 | --- | --- |
-| `l8c-button` | Button with actions (`primary`, `secondary`, `ghost`, `danger`, …), sizes, tones and optional icon |
-| `l8c-card` | Content card container |
+| `l8c-button` | Button with actions (`primary`, `secondary`, `ghost`, `danger`, …), sizes, tones, optional icon and `pill` shape |
+| `l8c-card` | Content card container; optional eyebrow and glass surface |
 | `l8c-input` / `l8c-number-input` | Text and number form fields |
 | `l8c-checkbox` / `l8c-radio` | Selection controls |
 | `l8c-select` / `l8c-dropdown` | Option pickers |
@@ -103,6 +103,26 @@ import { L8cDatePickerComponent } from '@l8c/ui/pickers';
 | `l8c-copy-field` | Read-only value with a copy button; announces the copy |
 | `l8c-status` | Workflow / row status chip with a tone dot; known statuses map to a color |
 | `l8cTooltip` | Directive: text hint on hover and keyboard focus, replaces native `title` attributes |
+
+### Card: eyebrow and glass
+
+`eyebrow` puts a short label in capitals above the title (“Prevent” above “Awareness and audits”), colored by `--eyebrow-color`. `surface="glass"` makes the card a milky, translucent pane: `--glass-bg`, a light edge `--glass-border`, `backdrop-filter: blur(var(--glass-blur))` and `--glass-shadow` (in place of the `none` and `low` shadows). The background shows through blurred, so use it over a hero, a brand band, an image or a gradient; forms, tables and long text stay on solid cards. A band that stays dark in the light theme too sets the dark token values on itself (in the Layer8 Design System the class `l8c-on-dark`).
+
+```html
+<section class="hero">
+  <l8c-card surface="glass" eyebrow="Prevent" title="Awareness and audits">…</l8c-card>
+</section>
+```
+
+### Pill buttons for header actions
+
+`pill` gives `l8c-button` fully rounded ends (`--radius-pill`); an icon-only button becomes round. Only the shape changes. Header actions such as theme, search, language and sign in are `size="mini" pill`, `ghost` for the quiet ones and `primary` for the main one; buttons in forms, dialogs and tables keep the standard corners.
+
+```html
+<l8c-button icon="search" size="mini" pill ariaLabel="Search" />
+<l8c-button action="ghost" size="mini" pill>DE</l8c-button>
+<l8c-button action="primary" size="mini" pill>Sign in</l8c-button>
+```
 
 ### Side nav help links and footer
 
@@ -128,6 +148,14 @@ Give a `SideNavItem` or `SideNavSubItem` a `helpLink` (such as the matching user
 
 The open dialog is a flex column capped at 90vh: the header keeps its height, only the content scrolls, and the content keeps an 8px gutter so focus rings and hover glows at its edge are not clipped. `contentLayout="flex"` makes the content area a non-scrolling flex column, for projected content that scrolls a part of itself and pins the rest.
 
+### Select placeholder
+
+`l8c-select` keeps the chosen value; the `placeholder` is an empty first option that shows only while nothing is chosen. For an "Add …" picker that should return to its placeholder after each pick, set `resetAfterSelect`: `(valueChange)` and the form get the chosen value, then the form gets `""` again. Without a `placeholder` there is nothing to return to and `resetAfterSelect` has no effect.
+
+```html
+<l8c-select [options]="users" placeholder="Add member…" resetAfterSelect (valueChange)="add($event)" />
+```
+
 ### Tooltips
 
 `[l8cTooltip]="'Edit questionnaire'"` on any element shows the text after `tooltipDelay` (300 ms) on hover or focus and hides on leave, blur or Escape. `tooltipPlacement` is `top` (default), `bottom`, `left` or `right`; there is no automatic flipping, but the tooltip stays inside the viewport. It is rendered into `<body>` with a fixed position, so tables and dialogs never clip it, and it adds `aria-describedby` to the element while it shows: keep the element's own accessible name (`ariaLabel`), the tooltip only describes. Text only, at most a short sentence.
@@ -140,8 +168,8 @@ The open dialog is a flex column capped at 90vh: the header keeps its height, on
 
 ### Date, time and duration
 
-- `l8c-date-picker` replaces the browser's native `type="date"`: the field is a button that opens a calendar (weeks start on Monday, arrows move by day and week, PageUp/PageDown by month, Enter picks, Escape closes). `min` / `max` are ISO dates and also appear as attributes on the field, `lang` (`en`, `de`) picks the month names, `todayLabel`, `clearLabel`, `openLabel`, `prevLabel`, `nextLabel` are the translated texts. Works with `[(value)]` and as a form control. `formatDate(iso, lang)` and the `l8cFormatDate` pipe render the platform notation.
-- `l8c-time-picker`: two typed segments (hours stop at 23, minutes at 59, `:` and the arrows jump) plus a clock button that lists every `step` minutes (default 30). Emits `HH:MM`, or `""` while both segments are empty.
+- `l8c-date-picker` replaces the browser's native `type="date"`: the field is a button that opens a calendar (weeks start on Monday, arrows move by day and week, PageUp/PageDown by month, Enter picks, Escape closes). `min` / `max` are ISO dates and also appear as attributes on the field, `lang` (`en`, `de`) picks the month names, `todayLabel`, `clearLabel`, `openLabel`, `prevLabel`, `nextLabel` are the translated texts. Works with `[(value)]` and as a form control. `formatDate(iso, lang)` and the `l8cFormatDate` pipe render the platform notation. The calendar is as wide as the field, between 236px (narrowest readable width) and 284px. `open()` opens the calendar from code, on the current value (or today) with the keyboard focus in the day grid, for example when a "New entry" dialog should start with the date; it does nothing while the picker is disabled or already open. `close()` closes it without moving the focus.
+- `l8c-time-picker`: two typed segments (hours stop at 23, minutes at 59, `:` and the arrows jump) plus a clock button that lists every `step` minutes (default 30), in a list as wide as the field (96px to 120px). Emits `HH:MM`, or `""` while both segments are empty.
 - `l8c-duration-input`: four segments that fill from the left and hand over on their own; days up to 365. Emits `DD:HH:MM:SS` with empty segments as zero, `""` while nothing is filled; `readOnly` renders the value as text; `legacyHint` shows a stored value that is no duration. `parseDuration`, `formatDuration`, `durationToSegments` and `durationFromSegments` are exported.
 | `l8c-brand-editor` | Organization branding: configurations, logos, theme colors, typography and design tokens; host-controlled |
 
@@ -228,6 +256,13 @@ Components style themselves through CSS custom properties and ship with fallback
   --error: #e5484d;
   --success: #30a46c;
   --warning: #f5a524;
+  --eyebrow-color: #389bd6; /* light theme: #134e7a */
+
+  /* Glass cards (l8c-card surface="glass"); light theme: rgba(255, 255, 255, 0.62) / 0.85 */
+  --glass-bg: rgba(255, 255, 255, 0.07);
+  --glass-border: rgba(255, 255, 255, 0.14);
+  --glass-blur: 12px;
+  --glass-shadow: 0 4px 24px rgba(0, 0, 0, 0.18);
 
   /* Typography */
   --font-family: 'Inter', system-ui, sans-serif;

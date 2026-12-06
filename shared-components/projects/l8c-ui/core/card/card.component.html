@@ -4,13 +4,17 @@
   [class.clickable]="clickable()"
   [class.hovered]="isHovered()"
   [class.collapsed]="collapsed()"
+  [class.surface-glass]="surface() === 'glass'"
   (mouseenter)="isHovered.set(true)"
   (mouseleave)="isHovered.set(false)"
   (click)="onClick($event)"
 >
-  @if (title() || subtitle()) {
+  @if (title() || subtitle() || eyebrow()) {
     <div class="card-header">
       <div class="card-header-content">
+        @if (eyebrow()) {
+          <p class="card-eyebrow">{{ eyebrow() }}</p>
+        }
         @if (title()) {
           <h3 class="card-title">{{ title() }}</h3>
         }

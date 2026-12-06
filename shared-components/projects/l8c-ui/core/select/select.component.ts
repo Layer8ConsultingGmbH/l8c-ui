@@ -58,6 +58,16 @@ export class L8cSelectComponent implements ControlValueAccessor {
   ariaLabel = input<string | undefined, StringInput>(undefined, {
     transform: optionalStringInput('l8c-select', 'ariaLabel'),
   });
+  /**
+   * Returns to the placeholder right after each selection, for a select that
+   * adds items elsewhere (an "Add …" picker): `valueChange` and the form get the
+   * chosen value, then the form gets the empty value. Needs a placeholder to
+   * return to; without one it has no effect. Off by default: the select keeps
+   * its value, with or without a placeholder.
+   */
+  resetAfterSelect = input<boolean, BooleanInput>(false, {
+    transform: booleanInput('l8c-select', 'resetAfterSelect'),
+  });
   valueChange = output<string>();
 
   value = signal<string>('');
@@ -88,8 +98,8 @@ export class L8cSelectComponent implements ControlValueAccessor {
     this.onChange(this.value());
     this.valueChange.emit(this.value());
 
-    // Reset to placeholder after selection if placeholder exists (useful for multi-select scenarios)
-    if (this.placeholder() && this.value()) {
+    // Opt-in: back to the empty value after the selection was reported
+    if (this.resetAfterSelect() && this.placeholder() && this.value()) {
       setTimeout(() => {
         this.value.set('');
         this.onChange('');

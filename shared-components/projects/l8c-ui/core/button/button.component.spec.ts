@@ -47,6 +47,23 @@ describe('L8cButtonComponent', () => {
     expect(button().classList.contains('btn-active')).toBe(true);
   });
 
+  it('keeps the standard corners unless pill is set', () => {
+    expect(component.pill()).toBe(false);
+    expect(button().classList.contains('btn-pill')).toBe(false);
+  });
+
+  it('rounds the ends fully with pill, also as a bare attribute and on icon-only buttons', () => {
+    fixture.componentRef.setInput('pill', '');
+    fixture.componentRef.setInput('size', 'mini');
+    fixture.componentRef.setInput('icon', 'search');
+    fixture.detectChanges();
+
+    expect(component.pill()).toBe(true);
+    expect(button().classList.contains('btn-pill')).toBe(true);
+    expect(button().classList.contains('btn-icon-only')).toBe(true);
+    expect(getComputedStyle(button()).borderRadius).toContain('--radius-pill');
+  });
+
   it('should render no icon by default', () => {
     expect(fixture.nativeElement.querySelector('l8c-icon')).toBeNull();
     expect(button().classList.contains('btn-icon-only')).toBe(false);

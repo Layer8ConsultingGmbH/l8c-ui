@@ -18,8 +18,10 @@ import {
 
 const CARD_ELEVATIONS = ['none', 'low', 'medium', 'high'] as const;
 const CARD_PADDINGS = ['none', 'small', 'medium', 'large'] as const;
+const CARD_SURFACES = ['solid', 'glass'] as const;
 type CardElevation = (typeof CARD_ELEVATIONS)[number];
 type CardPadding = (typeof CARD_PADDINGS)[number];
+type CardSurface = (typeof CARD_SURFACES)[number];
 
 /** `isExpanded` stays `undefined` (uncontrolled) unless a boolean-like value is given */
 function expandedInput(value: BooleanInput): boolean | undefined {
@@ -40,6 +42,17 @@ export class L8cCardComponent {
   });
   readonly subtitle = input<string | undefined, StringInput>(undefined, {
     transform: optionalStringInput('l8c-card', 'subtitle'),
+  });
+  /** Short label in capitals above the title, e.g. "Prevent" above "Awareness and audits" (DS Card `eyebrow`) */
+  readonly eyebrow = input<string | undefined, StringInput>(undefined, {
+    transform: optionalStringInput('l8c-card', 'eyebrow'),
+  });
+  /**
+   * `glass`: a milky, translucent pane with a backdrop blur, for cards over a hero, a brand
+   * band, an image or a gradient (DS Card `surface="glass"`). Default `solid`.
+   */
+  readonly surface = input<CardSurface, CardSurface | null | undefined>('solid', {
+    transform: oneOf('l8c-card', 'surface', CARD_SURFACES, 'solid'),
   });
   readonly elevation = input<CardElevation, CardElevation | null | undefined>('low', {
     transform: oneOf('l8c-card', 'elevation', CARD_ELEVATIONS, 'low'),

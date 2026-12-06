@@ -52,9 +52,13 @@
   }
 }
 
+// As wide as the field (set by positionPanel), between the narrowest width
+// at which days and title stay readable and the width the calendar needs
 .picker-panel {
   @include picker.panel;
   width: 284px;
+  min-width: 236px;
+  max-width: 284px;
   padding: 12px;
 }
 
