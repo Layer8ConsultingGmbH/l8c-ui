@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - `l8c-date-picker`: public `open()` and `close()`. `open()` opens the calendar from code as a click on the field does, on the current value (or today) with the keyboard focus in the day grid; it does nothing while the picker is disabled or already open. `close()` closes it without moving the focus. Use it, for example, to start a form with the date.
+- `l8c-year-month-picker` in `@l8c/ui/pickers` (Design System v0.5.26 YearMonthPicker): picks a year (`kind="year"`, value `2026`) or a month (`kind="month"`, value `"2026-12"`) with one click, made for the header of a card next to its title. A framed value in body size with arrows on both sides that step one year or month; the panel is the month and year view of `l8c-date-picker` (block of twelve years, months of a year with the years behind its title) with “This year” / “This month” in the footer. `min`, `max`, `lang` (`en`, `de`), `stepper`, all texts as inputs, keyboard and screen-reader use as in the grids of the date picker, `[(value)]` and form control, `open()` and `close()`. Exports `L8cYearMonthPickerComponent`, `YearMonthValue` and `YearMonthPickerKind`.
 - `l8c-card`: header content next to the title and header actions (Design System v0.5.26 Card `titleAddon` and `headerActions`). Content with `slot="title-addon"` sits next to the title, left-aligned, and wraps below it on narrow cards (for example a year or month picker); content with `slot="header-actions"` sits on the right of the header, before the collapse button. The header shows as soon as one of them is there, also without a title.
 - `l8c-card`: new `eyebrow` input, a short label in capitals above the title (`--eyebrow-color`, `--font-size-xs`, 600, letter spacing 0.08em), and new `surface` input: `glass` (default `solid`) is a milky, translucent pane for cards over a hero, a brand band, an image or a gradient — `--glass-bg`, `--glass-border`, `backdrop-filter: blur(var(--glass-blur))` and `--glass-shadow` in place of the `none` and `low` shadows (Design System v0.5.26 Card `eyebrow` and `surface="glass"`). All tokens have fallbacks with the dark values.
 - `l8c-button`: new `pill` input, fully rounded ends (`--radius-pill`); an icon-only button becomes round. For header actions such as theme, search, language and sign in: `size="mini" pill` (Design System v0.5.26 Button and IconButton `pill`).
@@ -23,6 +24,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- README: the row of `l8c-brand-editor` stood below the date section instead of in the component table.
 - README: the usage example imports `L8cButtonComponent`; it named a `ButtonComponent` that the library does not export.
 - CHANGELOG 1.2.0: two characters that were stored with the wrong encoding (`07 Mär 2026`, `D · H · M · S`).
 

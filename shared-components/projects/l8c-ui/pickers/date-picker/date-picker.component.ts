@@ -25,14 +25,13 @@ import {
   isoDateInput,
   optionalStringInput,
   stringInput,
-  warnInvalidInput,
 } from '@l8c/ui/internal';
+import { YEARS_PER_VIEW, pickerLangInput, yearBlockStart } from '../picker/calendar';
 import { showPanel } from '../picker/popover';
 import { L8cFormatDatePipe } from './format-date.pipe';
 import {
   MONTHS,
   MONTHS_LONG,
-  PICKER_LANGS,
   PickerLang,
   WEEKDAYS,
   formatDate,
@@ -42,32 +41,8 @@ import {
 } from './date-format';
 
 const SELECTOR = 'l8c-date-picker';
-/** Years shown at once in the year view */
-const YEARS_PER_VIEW = 12;
 
 let nextId = 0;
-
-/** A supported picker language; a locale such as "de-DE" is read by its language, unknown ones warn and read as English */
-function langInput(value: PickerLang | string | null | undefined): PickerLang {
-  if (value === null || value === undefined || value === '') {
-    return 'en';
-  }
-  if (typeof value !== 'string') {
-    warnInvalidInput(SELECTOR, 'lang', value, 'expected a language code, using "en"');
-    return 'en';
-  }
-  const language = value.trim().toLowerCase().split(/[-_]/)[0];
-  if ((PICKER_LANGS as readonly string[]).includes(language)) {
-    return language as PickerLang;
-  }
-  warnInvalidInput(
-    SELECTOR,
-    'lang',
-    value,
-    `expected one of ${PICKER_LANGS.map((l) => `"${l}"`).join(', ')}, using "en"`,
-  );
-  return 'en';
-}
 
 /** What the popover shows: the days of a month, the months of a year or a block of years */
 export type DatePickerView = 'days' | 'months' | 'years';
@@ -164,7 +139,7 @@ export class L8cDatePickerComponent implements ControlValueAccessor {
   });
   /** Language of month names and weekdays; unknown languages fall back to English */
   lang = input<PickerLang, PickerLang | string | null | undefined>('en', {
-    transform: langInput,
+    transform: pickerLangInput(SELECTOR),
   });
   todayLabel = input<string, StringInput>('Today', {
     transform: stringInput(SELECTOR, 'todayLabel', 'Today'),
@@ -225,9 +200,7 @@ export class L8cDatePickerComponent implements ControlValueAccessor {
   protected readonly todayDisabled = computed(() => this.isOutOfRange(startOfDay(new Date())));
 
   /** First year of the 12-year block around the cursor */
-  private readonly yearBlockStart = computed(
-    () => Math.floor(this.cursor().getFullYear() / YEARS_PER_VIEW) * YEARS_PER_VIEW,
-  );
+  private readonly yearBlockStart = computed(() => yearBlockStart(this.cursor().getFullYear()));
 
   /** What the header shows: "March 2026", "2026" or "2024 – 2035" */
   protected readonly title = computed(() => {

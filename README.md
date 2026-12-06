@@ -63,7 +63,7 @@ The package is split into entry points, each built into its own file. Every symb
 | `@l8c/ui` | Everything below, except `@l8c/ui/internal` |
 | `@l8c/ui/core` | `l8c-button`, `l8c-icon` (`IconName`, `isIconName`), `l8c-input`, `l8c-number-input`, `l8c-select` (`SelectOption`), `l8c-checkbox`, `l8c-radio`, `l8c-card`, `l8c-dialog`, `l8c-confirm-dialog`, `l8c-toast`, `l8c-toast-container`, `L8cToastService`, `l8c-spinner`, `l8c-status` (`StatusTone`, `WorkflowStatus`), `l8cTooltip`, `l8c-copy-field`, `l8c-search-field`, `l8c-dropdown`, `l8c-carousel`, `l8c-carousel-slide`, and the brand model (`BrandConfig`, `applyBrand`, `readBrandDefaults`, `mergeBrandConfig`, `compactBrandConfig`, `hexToRgb`, token lists) |
 | `@l8c/ui/navigation` | `l8c-side-nav` (`SideNavItem`, `SideNavSubItem`), `l8c-navigation-bar`, `l8c-account-menu` (`AccountMenuOption`, `AccountMenuButton`), `l8c-product-switcher` (`PlatformProduct`) |
-| `@l8c/ui/pickers` | `l8c-date-picker`, `l8c-time-picker`, `l8c-duration-input`, the `l8cFormatDate` pipe, `formatDate`, `parseIsoDate`, `toIsoDate`, `parseDuration`, `formatDuration`, `durationToSegments`, `durationFromSegments` |
+| `@l8c/ui/pickers` | `l8c-date-picker`, `l8c-time-picker`, `l8c-year-month-picker` (`YearMonthValue`, `YearMonthPickerKind`), `l8c-duration-input`, the `l8cFormatDate` pipe, `formatDate`, `parseIsoDate`, `toIsoDate`, `parseDuration`, `formatDuration`, `durationToSegments`, `durationFromSegments` |
 | `@l8c/ui/table` | `l8c-table` (`TableColumn`, `PageableData`, `CellType`, `ColumnSort`, `CellBadge`), `l8c-pagination` (`PageChangeEvent`) |
 | `@l8c/ui/file-input` | `l8c-file-input` (`FileInputItem`) |
 | `@l8c/ui/brand` | `l8c-brand-editor`, `l8c-color-input`, `BRAND_EDITOR_LABELS`, `mergeBrandEditorLabels` |
@@ -98,11 +98,13 @@ import { L8cDatePickerComponent } from '@l8c/ui/pickers';
 | `l8c-color-input` | Color field: swatch with the system picker plus a text field for any CSS color |
 | `l8c-date-picker` | Date field with a calendar popover, value ISO `YYYY-MM-DD`, shown as `07 Mar 2026` |
 | `l8c-time-picker` | 24-hour time entry `HH:MM` with a list of times |
+| `l8c-year-month-picker` | A year (`2026`) or a month (`"2026-12"`) next to a card title: value with arrows and a year or month grid |
 | `l8c-duration-input` | Duration as four segments D · H · M · S, value `DD:HH:MM:SS` |
 | `l8c-file-input` | File selection as a drop zone with a file list, or as a plain button |
 | `l8c-copy-field` | Read-only value with a copy button; announces the copy |
 | `l8c-status` | Workflow / row status chip with a tone dot; known statuses map to a color |
 | `l8cTooltip` | Directive: text hint on hover and keyboard focus, replaces native `title` attributes |
+| `l8c-brand-editor` | Organization branding: configurations, logos, theme colors, typography and design tokens; host-controlled |
 
 ### Card header: content next to the title, actions, tables
 
@@ -182,12 +184,12 @@ The open dialog is a flex column capped at 90vh: the header keeps its height, on
 - `l8c-copy-field`: a read-only value (ID, link, token) styled like a disabled input with a copy button at its right end. Only the button copies and is a tab stop; after copying the icon shows a check for 2 s and `copiedMessage` is announced through a live region. `(copiedValue)` reports the copy.
 - `l8c-status`: workflow statuses Draft, Ready, Open, In Progress, Completed, Done and Archived use the `--status-<name>` and `--status-<name>-bg` tokens with `--status-border`; other known statuses (Scheduled, Sent, Approved, Pending, Overdue, …) map to a tone; `tone` overrides. The element carries `data-status` or `data-tone`. Every token has a fallback, so the chip works without the status tokens.
 
-### Date, time and duration
+### Date, time, duration, year and month
 
 - `l8c-date-picker` replaces the browser's native `type="date"`: the field is a button that opens a calendar (weeks start on Monday, arrows move by day and week, PageUp/PageDown by month, Enter picks, Escape closes). `min` / `max` are ISO dates and also appear as attributes on the field, `lang` (`en`, `de`) picks the month names, `todayLabel`, `clearLabel`, `openLabel`, `prevLabel`, `nextLabel` are the translated texts. Works with `[(value)]` and as a form control. `formatDate(iso, lang)` and the `l8cFormatDate` pipe render the platform notation. The calendar is as wide as the field, between 236px (narrowest readable width) and 284px. `open()` opens the calendar from code, on the current value (or today) with the keyboard focus in the day grid, for example when a "New entry" dialog should start with the date; it does nothing while the picker is disabled or already open. `close()` closes it without moving the focus.
+- `l8c-year-month-picker` picks a year or a month with one click in an overview, made for the header of a card (`slot="title-addon"` of `l8c-card`, see *Card header*). `kind="year"` takes and reports a year as number (`2026`), `kind="month"` a month as `"YYYY-MM"` (`"2026-12"`), shown as “December 2026” in `lang` (`en`, `de`); `min` and `max` have the same type. Without a value it shows the current year or month and reports nothing. The value is a framed control in body size (`--font-size-base`, medium, 28px high), a step below the card title; the arrows beside it (`stepper`, default on) step one year or month and stop at `min` and `max`. The panel is the month and year view of `l8c-date-picker` (same grids, marking and keys): `kind="year"` shows a block of twelve years, `kind="month"` the months of a year, whose title opens the years. Enter, Space or ArrowDown on the value opens it with the focus on the chosen value; Escape goes back from the years to the months, otherwise closes. The panel starts at the left arrow and is as wide as arrows and value, between 200px and 284px. Texts: `chooseLabel`, `prevLabel`, `nextLabel`, `currentLabel` (defaults by kind: “Choose year”, “Previous month”, “This year”, …), `chooseYearLabel`, `prevYearLabel`, `nextYearLabel`, `prevYearsLabel`, `nextYearsLabel`. Works with `[(value)]` and as a form control; `open()` and `close()` as on the date picker.
 - `l8c-time-picker`: two typed segments (hours stop at 23, minutes at 59, `:` and the arrows jump) plus a clock button that lists every `step` minutes (default 30), in a list as wide as the field (96px to 120px). Emits `HH:MM`, or `""` while both segments are empty.
 - `l8c-duration-input`: four segments that fill from the left and hand over on their own; days up to 365. Emits `DD:HH:MM:SS` with empty segments as zero, `""` while nothing is filled; `readOnly` renders the value as text; `legacyHint` shows a stored value that is no duration. `parseDuration`, `formatDuration`, `durationToSegments` and `durationFromSegments` are exported.
-| `l8c-brand-editor` | Organization branding: configurations, logos, theme colors, typography and design tokens; host-controlled |
 
 ### Brand editor
 
