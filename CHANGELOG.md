@@ -18,6 +18,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `l8c-card`: new `eyebrow` input, a short label in capitals above the title (`--eyebrow-color`, `--font-size-xs`, 600, letter spacing 0.08em), and new `surface` input: `glass` (default `solid`) is a milky, translucent pane for cards over a hero, a brand band, an image or a gradient — `--glass-bg`, `--glass-border`, `backdrop-filter: blur(var(--glass-blur))` and `--glass-shadow` in place of the `none` and `low` shadows (Design System v0.5.26 Card `eyebrow` and `surface="glass"`). All tokens have fallbacks with the dark values.
 - `l8c-button`: new `pill` input, fully rounded ends (`--radius-pill`); an icon-only button becomes round. For header actions such as theme, search, language and sign in: `size="mini" pill` (Design System v0.5.26 Button and IconButton `pill`).
 - `l8c-select`: new `resetAfterSelect` input for "Add …" pickers: after a selection `(valueChange)` and the form get the chosen value, then the form gets `""` and the placeholder shows again. Needs a `placeholder`.
+- `l8c-side-nav`: optional `href` on `SideNavItem` and `SideNavSubItem` (Design System v0.5.27 SideNav).
+  - An entry with `href` renders as a link, so Ctrl or Cmd click, the middle button and "Open in new tab" work.
+  - A plain click still only emits `itemSelected` and keeps the browser from loading the page.
+  - The flyout of the collapsed rail renders such entries as links too. Entries without `href` stay buttons.
+- `l8c-side-nav`: new `groupsStorageKey` input. The localStorage key under which the open groups are remembered; default `l8c-side-nav-open-groups`, `null` remembers nothing.
 
 ### Changed
 
@@ -25,6 +30,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Form fields take their font sizes from the type scale** (Design System v0.5.26): labels use `--font-size-sm`, values `--font-size-base`, hints and errors `--font-size-xs`, in `l8c-input`, `l8c-select`, `l8c-search-field`, `l8c-date-picker`, `l8c-time-picker`, `l8c-duration-input`, `l8c-number-input`, `l8c-color-input` and `l8c-copy-field`. Visible in apps that define the tokens: the values of input and select were a fixed `1rem` and now follow `--font-size-base` (for example 14px instead of 16px in a 1400px window), so card titles stand out from the fields; the values of the pickers, the duration, number and color inputs and the copy field move from `--font-size-sm` up to the same size; the copy field's label moves from `--font-size-base` down to the label size. Without the tokens the fallbacks keep the previous sizes of input and select (`0.875rem` labels, `1rem` values).
 - `l8c-date-picker`, `l8c-time-picker`: the panel is as wide as the field instead of a fixed width, so it no longer reaches past the field's right edge. The calendar takes 236px to 284px, the time list 96px to 120px; only a field narrower than that keeps a wider panel, so the days and times stay readable.
 - `l8c-select`: **the select keeps the chosen value when it has a `placeholder`.** Before, every select with a placeholder jumped back to it right after a selection and set its form control to `""`, so a select with a placeholder could not hold a value in a form. The placeholder now shows only while nothing is chosen. Selects that rely on the old behavior (add an item, then show the placeholder again) set `resetAfterSelect`.
+- `l8c-side-nav`: **a click on a group no longer selects its first sub-item** (Design System v0.5.27 SideNav). An item with `children` is a group.
+  - Its row only opens and closes the sub-items, with a chevron on the right that turns down while the group is open, and emits no `itemSelected`.
+  - Several groups can be open at once. The group of the `active` entry opens whenever `active` changes, and the open groups are remembered in localStorage (`groupsStorageKey`).
+  - Before, the sub-items showed only while their group held the active entry.
+  - Sub-items now stand beside a guide line under the group icon; the active one marks its piece of the line. A closed group keeps them in the DOM, hidden and `inert`.
+  - On the expanded rail, a group that holds the active entry shows a primary icon and a semibold label instead of a second box.
+  - `aria-current="page"` now marks only the active entry, no longer its group. The group button has `aria-expanded` and `aria-controls`.
+  - On the collapsed rail, a small chevron on the icon marks a group; the flyout is unchanged.
+  - The entries are a list (`ul`) inside the `nav`.
+  - End-to-end tests that click a group and then a sub-item should click the group only while it is closed (`aria-expanded="false"`); on a page inside the group it is already open.
 
 ### Fixed
 

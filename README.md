@@ -160,6 +160,41 @@ Content with `slot="title-addon"` sits next to the card title, left-aligned, and
 </l8c-tabs>
 ```
 
+### Side nav groups and links
+
+An item with `children` is a group, such as Manage with Templates and Users.
+
+- **The group row only opens and closes the sub-items.** It never emits `itemSelected`. A chevron on the right points right while the group is closed and turns down while it is open.
+- **Several groups can be open at once.** The group of the `active` entry opens whenever `active` changes. On that page the user can still close it.
+- **The open groups are remembered** in `localStorage` under `groupsStorageKey` (default `l8c-side-nav-open-groups`). localStorage is per origin, so each app keeps its own. Bind `null` to remember nothing.
+- **Sub-items** stand indented beside a guide line, and the active one marks its piece of the line. A closed group keeps them in the DOM, hidden and `inert`.
+- **One box:** a group that holds the active entry shows a primary icon and a semibold label, but no box. The box belongs to the entry.
+- **Accessibility:** the group button has `aria-expanded` and `aria-controls`; only the active entry has `aria-current="page"`.
+- **Collapsed rail:** a group shows a small chevron on its icon and opens a flyout next to the rail.
+
+Give items and sub-items an `href` and they render as links in the list inside `<nav>`, so Ctrl or Cmd click, the middle button and "Open in new tab" work.
+- A plain click still only emits `itemSelected` and keeps the browser from loading the page, so routing stays with the app.
+- On a group, `href` is ignored.
+
+```ts
+items: SideNavItem[] = [
+  {
+    key: 'manage',
+    label: 'Manage',
+    icon: 'table',
+    children: [
+      { key: 'templates', label: 'Templates', href: '/templates' },
+      { key: 'users', label: 'Users', href: '/users' },
+    ],
+  },
+  { key: 'overview', label: 'Overview', icon: 'list-checks', href: '/overview' },
+];
+```
+
+```html
+<l8c-side-nav [items]="items" [active]="active()" (itemSelected)="navigate($event)" />
+```
+
 ### Side nav help links and footer
 
 Give a `SideNavItem` or `SideNavSubItem` a `helpLink` (such as the matching user guide chapter) and `l8c-side-nav` renders a `circle-help` link next to the entry that opens the page in a new tab (`target="_blank" rel="noopener"`, a plain `href`: routing stays with the host). Its accessible name is `<helpLabel>: <item label>`; pass a translated `helpLabel` like `collapseLabel` and `expandLabel`. Help links show on the expanded rail only. The `footerTemplate` renders on both rails and receives the collapsed state as its implicit context:

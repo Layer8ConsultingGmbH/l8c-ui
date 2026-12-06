@@ -62,7 +62,6 @@
 .nav-items {
   display: flex;
   flex-direction: column;
-  gap: 4px;
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
@@ -73,7 +72,16 @@
   }
 }
 
-// A nav button and, on the expanded rail, its help link side by side
+.nav-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+// A nav entry and, on the expanded rail, its help link side by side
 .nav-item-row {
   display: flex;
   align-items: center;
@@ -118,9 +126,13 @@
 }
 
 .nav-item {
+  position: relative;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: 0.7rem;
+  text-decoration: none;
+  line-height: normal;
   border-radius: calc(var(--surface-radius) - 4px);
   cursor: pointer;
   text-align: left;
@@ -152,6 +164,13 @@
     }
   }
 
+  // A group that holds the active entry: no box on the expanded rail, the
+  // box belongs to the entry
+  &.holds-active {
+    font-weight: var(--font-weight-semibold);
+    color: var(--text);
+  }
+
   &.hover:not(.active) {
     background: var(--text-hover);
     border-color: var(--text-hover-border);
@@ -160,6 +179,83 @@
   &:focus-visible {
     outline: 2px solid var(--primary);
     outline-offset: 2px;
+  }
+}
+
+// Chevron at the end of a group row: right while closed, down while open
+.nav-group-chevron {
+  flex-shrink: 0;
+  margin-left: auto;
+  display: flex;
+  transition: transform var(--transition-base);
+
+  .nav-group.open & {
+    transform: rotate(90deg);
+  }
+
+  l8c-icon {
+    display: flex;
+  }
+}
+
+// Collapsed rail: a small chevron on the group icon shows that it holds sub-items
+.nav-group-marker {
+  position: absolute;
+  right: 3px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  opacity: 0.75;
+
+  l8c-icon {
+    display: flex;
+  }
+}
+
+// Sub-items of a group; closed, the row height runs down to 0 and they are hidden
+.nav-group-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition:
+    grid-template-rows var(--transition-base),
+    visibility var(--transition-base);
+
+  &.open {
+    grid-template-rows: 1fr;
+    visibility: visible;
+  }
+}
+
+.nav-group-clip {
+  min-height: 0;
+  overflow: hidden;
+}
+
+// Guide line under the group icon (centre of the 18px icon), sub-items beside it
+.nav-children {
+  list-style: none;
+  margin: 2px 0 0 calc(0.75rem + 9px);
+  padding: 0 0 0 6px;
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+// The active sub-item marks its piece of the guide line
+.nav-child {
+  position: relative;
+
+  &.active::before {
+    content: '';
+    position: absolute;
+    left: -8px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    border-radius: 1px;
+    background: var(--primary);
   }
 }
 
@@ -192,6 +288,7 @@
 }
 
 .nav-item-label {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -219,8 +316,11 @@
 }
 
 .nav-flyout-item {
+  box-sizing: border-box;
   display: flex;
   align-items: center;
+  text-decoration: none;
+  line-height: normal;
   text-align: left;
   cursor: pointer;
   padding: 0.55rem 0.65rem;
@@ -253,12 +353,16 @@
 }
 
 .nav-sub-item {
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: 0.6rem;
   text-align: left;
+  text-decoration: none;
+  line-height: normal;
   cursor: pointer;
-  padding: 0.4rem 0.75rem 0.4rem 2.45rem;
+  // The label lines up with the labels of the items above
+  padding: 0.4rem 0.75rem 0.4rem 0.8rem;
   border-radius: calc(var(--surface-radius) - 4px);
   font-family: var(--font-family);
   font-size: var(--font-size-sm);
@@ -282,9 +386,10 @@
     border-color: var(--text-hover-border);
   }
 
+  // Inside: the group panel clips what reaches past it
   &:focus-visible {
     outline: 2px solid var(--primary);
-    outline-offset: 2px;
+    outline-offset: -2px;
   }
 }
 
@@ -361,4 +466,11 @@
 
 .collapse-toggle-label {
   white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-group-panel,
+  .nav-group-chevron {
+    transition: none;
+  }
 }
