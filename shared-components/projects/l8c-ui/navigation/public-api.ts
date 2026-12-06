@@ -9,3 +9,5 @@ export * from './account-menu/account-menu.component';
 export type { AccountMenuOption, AccountMenuButton } from './account-menu/account-menu.component';
 export * from './product-switcher/product-switcher.component';
 export type { PlatformProduct } from './product-switcher/product-switcher.model';
+export * from './tabs/tabs.component';
+export type { TabItem, TabsSize } from './tabs/tabs.component';

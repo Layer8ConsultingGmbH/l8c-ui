@@ -62,7 +62,7 @@ The package is split into entry points, each built into its own file. Every symb
 | --- | --- |
 | `@l8c/ui` | Everything below, except `@l8c/ui/internal` |
 | `@l8c/ui/core` | `l8c-button`, `l8c-icon` (`IconName`, `isIconName`), `l8c-input`, `l8c-number-input`, `l8c-select` (`SelectOption`), `l8c-checkbox`, `l8c-radio`, `l8c-radio-group` (`RadioGroupOption`, `RadioGroupLayout`), `l8c-card`, `l8c-dialog`, `l8c-confirm-dialog`, `l8c-toast`, `l8c-toast-container`, `L8cToastService`, `l8c-spinner`, `l8c-status` (`StatusTone`, `WorkflowStatus`), `l8cTooltip`, `l8c-copy-field`, `l8c-search-field`, `l8c-dropdown`, `l8c-carousel`, `l8c-carousel-slide`, and the brand model (`BrandConfig`, `applyBrand`, `readBrandDefaults`, `mergeBrandConfig`, `compactBrandConfig`, `hexToRgb`, token lists) |
-| `@l8c/ui/navigation` | `l8c-side-nav` (`SideNavItem`, `SideNavSubItem`), `l8c-navigation-bar`, `l8c-account-menu` (`AccountMenuOption`, `AccountMenuButton`), `l8c-product-switcher` (`PlatformProduct`) |
+| `@l8c/ui/navigation` | `l8c-side-nav` (`SideNavItem`, `SideNavSubItem`), `l8c-navigation-bar`, `l8c-account-menu` (`AccountMenuOption`, `AccountMenuButton`), `l8c-product-switcher` (`PlatformProduct`), `l8c-tabs` (`TabItem`, `TabsSize`) |
 | `@l8c/ui/pickers` | `l8c-date-picker`, `l8c-time-picker`, `l8c-year-month-picker` (`YearMonthValue`, `YearMonthPickerKind`), `l8c-duration-input`, the `l8cFormatDate` pipe, `formatDate`, `parseIsoDate`, `toIsoDate`, `parseDuration`, `formatDuration`, `durationToSegments`, `durationFromSegments` |
 | `@l8c/ui/table` | `l8c-table` (`TableColumn`, `PageableData`, `CellType`, `ColumnSort`, `CellBadge`), `l8c-pagination` (`PageChangeEvent`) |
 | `@l8c/ui/file-input` | `l8c-file-input` (`FileInputItem`) |
@@ -91,6 +91,7 @@ import { L8cDatePickerComponent } from '@l8c/ui/pickers';
 | `l8c-carousel` / `l8c-carousel-slide` | Slide carousel |
 | `l8c-dialog` / `l8c-confirm-dialog` | Modal dialogs; the confirm dialog asks a question (`mode="confirm"`, cancel and confirm) or shows a message with a single close button (`mode="info"`) |
 | `l8c-navigation-bar` / `l8c-side-nav` | App navigation |
+| `l8c-tabs` | Section tabs on a rail that switch between views of one page |
 | `l8c-account-menu` | User account menu |
 | `l8c-product-switcher` | Switch between platform products |
 | `l8c-icon` | Icon component with bundled icon registry |
@@ -141,6 +142,22 @@ Content with `slot="title-addon"` sits next to the card title, left-aligned, and
 <l8c-button icon="search" size="mini" pill ariaLabel="Search" />
 <l8c-button action="ghost" size="mini" pill>DE</l8c-button>
 <l8c-button action="primary" size="mini" pill>Sign in</l8c-button>
+```
+
+### Section tabs
+
+`l8c-tabs` switches between views of one page (Personal overview · Team overview). The tabs sit on a rail, a hairline across the full width that is the top edge of the content below; the active tab has a 3px `--primary` underline on the rail. Hover fills the whole tab with `--text-hover` (and a `--border-strong` underline), keyboard focus draws a 2px ring inside its edge, so label and underline are always inside them. `size="large"` (default, `--font-size-lg`) for page sections, `medium` (`--font-size-base`) inside cards; each tab can have an `icon` before and a `count` after the label, and can be `disabled`. Project the content of the active tab: it becomes the tab panel under the rail. On narrow screens the row scrolls sideways and keeps the active tab in view.
+
+`role="tablist"` named by `label`, each tab `role="tab"` with `aria-selected` and `aria-controls`, the content `role="tabpanel"` named by the active tab. Tab enters at the active tab; ArrowLeft / ArrowRight show the previous / next tab, Home / End the first / last, disabled tabs are skipped. For section tabs use `l8c-tabs` instead of `l8c-button action="tab"`; for navigation between pages use `l8c-side-nav`.
+
+```html
+<l8c-tabs label="Overview" [tabs]="tabs" [(active)]="view">
+  @if (view() === 'personal') {
+    <app-personal-overview />
+  } @else {
+    <app-team-overview />
+  }
+</l8c-tabs>
 ```
 
 ### Side nav help links and footer

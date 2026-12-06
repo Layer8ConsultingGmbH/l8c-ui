@@ -1,0 +1,41 @@
+<div
+  #row
+  class="tabs-row"
+  role="tablist"
+  [attr.aria-label]="label() || null"
+  (keydown)="onKeydown($event)"
+>
+  @for (tab of tabs(); track tab.key) {
+    <button
+      type="button"
+      role="tab"
+      class="tab"
+      [class.medium]="size() === 'medium'"
+      [id]="tabId(tab.key)"
+      [attr.data-tab]="tab.key"
+      [attr.aria-controls]="panelId"
+      [attr.aria-selected]="tab.key === active()"
+      [attr.tabindex]="tab.key === focusKey() ? 0 : -1"
+      [disabled]="!!tab.disabled"
+      (click)="select(tab)"
+    >
+      @if (tab.icon) {
+        <l8c-icon [name]="tab.icon" [size]="iconSize()" />
+      }
+      <span class="tab-label">{{ tab.label }}</span>
+      @if (tab.count !== undefined && tab.count !== null && tab.count !== '') {
+        <span class="tab-count">{{ tab.count }}</span>
+      }
+    </button>
+  }
+</div>
+
+<!-- The content of the active tab; without projected content there is no panel -->
+<div
+  class="tab-panel"
+  role="tabpanel"
+  [id]="panelId"
+  [attr.aria-labelledby]="active() ? tabId(active()) : null"
+>
+  <ng-content></ng-content>
+</div>
