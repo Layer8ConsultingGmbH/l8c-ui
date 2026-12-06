@@ -61,7 +61,7 @@ The package is split into entry points, each built into its own file. Every symb
 | Entry point | Exports |
 | --- | --- |
 | `@l8c/ui` | Everything below, except `@l8c/ui/internal` |
-| `@l8c/ui/core` | `l8c-button`, `l8c-icon` (`IconName`, `isIconName`), `l8c-input`, `l8c-number-input`, `l8c-select` (`SelectOption`), `l8c-checkbox`, `l8c-radio`, `l8c-radio-group` (`RadioGroupOption`, `RadioGroupLayout`), `l8c-card`, `l8c-dialog`, `l8c-confirm-dialog`, `l8c-toast`, `l8c-toast-container`, `L8cToastService`, `l8c-spinner`, `l8c-status` (`StatusTone`, `WorkflowStatus`), `l8cTooltip`, `l8c-copy-field`, `l8c-search-field`, `l8c-dropdown`, `l8c-carousel`, `l8c-carousel-slide`, and the brand model (`BrandConfig`, `applyBrand`, `readBrandDefaults`, `mergeBrandConfig`, `compactBrandConfig`, `hexToRgb`, token lists) |
+| `@l8c/ui/core` | `l8c-button`, `l8c-icon` (`IconName`, `isIconName`), `l8c-input`, `l8c-number-input`, `l8c-select` (`SelectOption`), `l8c-checkbox`, `l8c-radio`, `l8c-radio-group` (`RadioGroupOption`, `RadioGroupLayout`), `l8c-card`, `l8c-dialog`, `l8c-confirm-dialog`, `l8c-toast`, `l8c-toast-container`, `L8cToastService`, `l8c-spinner`, `l8c-status` (`StatusTone`, `WorkflowStatus`), `l8c-notification-badge` (`NotificationBadgeTone`), `l8cTooltip`, `l8c-copy-field`, `l8c-search-field`, `l8c-dropdown`, `l8c-carousel`, `l8c-carousel-slide`, and the brand model (`BrandConfig`, `applyBrand`, `readBrandDefaults`, `mergeBrandConfig`, `compactBrandConfig`, `hexToRgb`, token lists) |
 | `@l8c/ui/navigation` | `l8c-side-nav` (`SideNavItem`, `SideNavSubItem`), `l8c-navigation-bar`, `l8c-account-menu` (`AccountMenuOption`, `AccountMenuButton`), `l8c-product-switcher` (`PlatformProduct`), `l8c-tabs` (`TabItem`, `TabsSize`) |
 | `@l8c/ui/pickers` | `l8c-date-picker`, `l8c-time-picker`, `l8c-year-month-picker` (`YearMonthValue`, `YearMonthPickerKind`), `l8c-duration-input`, the `l8cFormatDate` pipe, `formatDate`, `parseIsoDate`, `toIsoDate`, `parseDuration`, `formatDuration`, `durationToSegments`, `durationFromSegments` |
 | `@l8c/ui/table` | `l8c-table` (`TableColumn`, `PageableData`, `CellType`, `ColumnSort`, `CellBadge`), `l8c-pagination` (`PageChangeEvent`) |
@@ -105,6 +105,7 @@ import { L8cDatePickerComponent } from '@l8c/ui/pickers';
 | `l8c-file-input` | File selection as a drop zone with a file list, or as a plain button |
 | `l8c-copy-field` | Read-only value with a copy button; announces the copy |
 | `l8c-status` | Workflow / row status chip with a tone dot; known statuses map to a color |
+| `l8c-notification-badge` | Unread count or dot on the corner of an icon button, avatar or navigation entry |
 | `l8cTooltip` | Directive: text hint on hover and keyboard focus, replaces native `title` attributes |
 | `l8c-brand-editor` | Organization branding: configurations, logos, theme colors, typography and design tokens; host-controlled |
 
@@ -246,6 +247,16 @@ The open dialog is a flex column capped at 90vh: the header keeps its height, on
 ### Tooltips
 
 `[l8cTooltip]="'Edit questionnaire'"` on any element shows the text after `tooltipDelay` (300 ms) on hover or focus and hides on leave, blur or Escape. `tooltipPlacement` is `top` (default), `bottom`, `left` or `right`; there is no automatic flipping, but the tooltip stays inside the viewport. It is rendered into `<body>` with a fixed position, so tables and dialogs never clip it, and it adds `aria-describedby` to the element while it shows: keep the element's own accessible name (`ariaLabel`), the tooltip only describes. Text only, at most a short sentence.
+
+### Notification badge
+
+`l8c-notification-badge` pins an unread count to the top right corner of the element it wraps, usually an icon-only `l8c-button`. It is hidden at `count` 0; counts above `max` (default 99) read `99+`. `dot` shows a bare dot instead of the number, `show` forces the badge on or off. `tone` is `error` (default), `primary`, `success` or `warning`; the badge has a 2px ring in `--surface-2` so it stands off the icon. It is `aria-hidden` and takes no pointer events: name the count in the control's own label.
+
+```html
+<l8c-notification-badge [count]="unread()">
+  <l8c-button icon="bell" [ariaLabel]="unread() ? 'Notifications, ' + unread() + ' unread' : 'Notifications'" />
+</l8c-notification-badge>
+```
 
 ### File input, copy field and status
 

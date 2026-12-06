@@ -35,6 +35,8 @@ export type { TooltipPlacement } from './tooltip/tooltip.directive';
 export * from './status/status.component';
 export type { WorkflowStatus } from './status/status.component';
 export * from './copy-field/copy-field.component';
+export * from './notification-badge/notification-badge.component';
+export type { NotificationBadgeTone } from './notification-badge/notification-badge.component';
 export {
   BRAND_COLOR_TOKENS,
   BRAND_COLOR_GROUPS,

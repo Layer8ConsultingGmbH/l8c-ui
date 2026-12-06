@@ -1,0 +1,50 @@
+:host {
+  position: relative;
+  display: inline-flex;
+}
+
+// Design System NotificationBadge: a pill in the tone with a ring in the
+// surface color, so it stands off the icon it sits on
+.notification-badge {
+  position: absolute;
+  top: -6px;
+  right: -8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--radius-pill, 999px);
+  border: 2px solid var(--surface-2, #0f1726);
+  background: var(--error, #f44336);
+  color: var(--on-primary, #ffffff);
+  font-family: var(--font-family);
+  font-size: var(--font-size-2xs, 0.6875rem);
+  font-weight: var(--font-weight-semibold, 600);
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+
+  &.dot {
+    top: -1px;
+    right: -1px;
+    min-width: 8px;
+    width: 8px;
+    height: 8px;
+    padding: 0;
+  }
+
+  &[data-tone='primary'] {
+    background: var(--primary, #2a7ab8);
+  }
+
+  &[data-tone='success'] {
+    background: var(--success, #10b981);
+  }
+
+  &[data-tone='warning'] {
+    background: var(--warning, #ff9500);
+  }
+}
