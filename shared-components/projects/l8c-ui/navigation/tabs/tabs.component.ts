@@ -32,8 +32,8 @@ export interface TabItem {
 let nextId = 0;
 
 /**
- * Section tabs that switch between views of one page (Helper Overview:
- * Personal overview · Team overview). The tabs sit on a rail, a hairline
+ * Section tabs that switch between views of one page, for example
+ * Personal overview · Team overview. The tabs sit on a rail, a hairline
  * across the full width that is the top edge of the content below; the
  * active tab carries a 3px brand underline on the rail. Hover and focus fill
  * the whole tab, so label and underline are always inside them.
