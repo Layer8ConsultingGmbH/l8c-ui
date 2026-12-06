@@ -24,6 +24,12 @@ class CardHostComponent {
   readonly withActions = signal(false);
 }
 
+@Component({
+  imports: [L8cCardComponent],
+  template: `<l8c-card title="Sick report"><input class="field" /></l8c-card>`,
+})
+class StaticTitleHostComponent {}
+
 describe('L8cCardComponent', () => {
   let component: L8cCardComponent;
   let fixture: ComponentFixture<L8cCardComponent>;
@@ -243,6 +249,17 @@ describe('L8cCardComponent', () => {
     const cardElement = fixture.nativeElement.firstElementChild;
     expect(cardElement.classList.contains('collapsed')).toBeTruthy();
   });
+  it('shows a static title without the browser tooltip over the card', () => {
+    const page = TestBed.createComponent(StaticTitleHostComponent);
+    page.detectChanges();
+
+    const card = page.nativeElement.querySelector('l8c-card') as HTMLElement;
+    expect(card.querySelector('.card-title')!.textContent!.trim()).toBe('Sick report');
+    // a title attribute on the host would show as a native tooltip over every field inside
+    expect(card.hasAttribute('title')).toBe(false);
+    expect(page.nativeElement.querySelector('.field').closest('[title]')).toBeNull();
+  });
+
   describe('header content', () => {
     let host: ComponentFixture<CardHostComponent>;
     const q = (selector: string): HTMLElement | null => host.nativeElement.querySelector(selector);

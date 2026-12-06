@@ -26,6 +26,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- `l8c-card`, `l8c-dialog`: a static `title="…"` no longer shows the browser's tooltip over the whole card or dialog. Angular also set the text as the HTML attribute `title` on the host element, so the browser showed it next to the pointer over every field inside; the components now remove the attribute, the input still renders the title.
 - README: the row of `l8c-brand-editor` stood below the date section instead of in the component table.
 - README: the usage example imports `L8cButtonComponent`; it named a `ButtonComponent` that the library does not export.
 - CHANGELOG 1.2.0: two characters that were stored with the wrong encoding (`07 Mär 2026`, `D · H · M · S`).
