@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- `l8c-timeline` in `@l8c/ui/timeline`, a new entry point that `@l8c/ui` re-exports (Design System v0.5.28 Timeline): the availability of a team over a period, one row per person. `rows` (`id`, `name`, `suffix` such as "(you)", `entries` with `from`, `to`, `state` `absent` or `requested`, `startsAtNoon`, `endsAtNoon`); every day has two half columns, absent beats requested beats present on the same half-day, entries of one state in a row form one bar, and an absence or a request continues across weekends and closed days when it goes on after them. `showPresent` (default on) draws present on every working half-day without an entry. `from` and `to` (ISO dates, default the month of `today`, at most 366 days), `level` (`days`: month, ISO week and day rows; `weeks`: month and week rows; `months`: year and month rows), `today` (a 2px `--primary` line), `closedDays` (`date`, `label`) besides Saturday and Sunday, `showLegend`, `lang` (`en`, `de`) and every text as an input (`weekShortLabel="KW"` for German). The days share the width of the component with at least 26, 8 or 2px a day; a longer period scrolls sideways under the sticky names; weekends and closed days are hatched while a day is at least 6px wide. The component is a `group` named by `ariaLabel`; absent and requested bars are focusable images named by their text, which `l8cTooltip` also shows ("Ada: Absent, Mon 14 Dec 2026 (from noon) to Fri 18 Dec 2026"); present bars, hatching, the today line and the legend swatches are `aria-hidden`. Exports `L8cTimelineComponent`, `TimelineLevel`, `TimelineState`, `TimelineEntry`, `TimelineRow` and `TimelineClosedDay`.
+- Availability tokens (Design System v0.5.28), read by `l8c-timeline`: `--availability-present-bg` and `--availability-present-border` (present), `--availability-absent`, `--on-availability-absent` and `--availability-absent-border` (absent), `--availability-requested-stripe`, `--availability-requested-bg` and `--availability-requested-border` (requested, stripes at 135deg) and `--availability-off-stripe` (hatching at 45deg on `--surface-2` for weekends and closed days). All tokens have fallbacks with the dark values.
+
 ## [1.4.0] - 2026-12-07
 
 ### Added

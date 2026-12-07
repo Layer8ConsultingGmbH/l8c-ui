@@ -14,7 +14,7 @@ npm run build
 npm test
 ```
 
-The Angular CLI workspace lives in `shared-components/`; the library source is in `shared-components/projects/l8c-ui`, one folder per entry point (`core`, `navigation`, `pickers`, `table`, `file-input`, `brand`, `internal`) with the components inside.
+The Angular CLI workspace lives in `shared-components/`; the library source is in `shared-components/projects/l8c-ui`, one folder per entry point (`core`, `navigation`, `pickers`, `table`, `file-input`, `brand`, `timeline`, `internal`) with the components inside.
 
 ## Reporting bugs and requesting features
 
