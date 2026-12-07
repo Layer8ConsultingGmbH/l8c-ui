@@ -193,3 +193,9 @@ button {
   border: 2px solid var(--primary, #2a7ab8);
   box-shadow: 0 0 2px var(--primary, #2a7ab8);
 }
+
+// Pill: fully rounded ends, for header actions (DS Button and IconButton `pill`).
+// Last in the file, so it also rounds the icon-only variant into a circle.
+.btn-pill {
+  border-radius: var(--radius-pill, 999px);
+}

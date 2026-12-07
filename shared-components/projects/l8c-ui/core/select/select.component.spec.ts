@@ -1,4 +1,6 @@
-﻿import { ComponentFixture, TestBed } from '@angular/core/testing';
+﻿import { Component } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { L8cSelectComponent, SelectOption } from './select.component';
 
 describe('L8cSelectComponent', () => {
@@ -65,16 +67,19 @@ describe('L8cSelectComponent', () => {
     expect(component.value()).toBe('en');
   });
 
-  it('should reset to the placeholder after selection when a placeholder exists', async () => {
+  it('should keep the selection when a placeholder exists', async () => {
+    let cvaValue: string | undefined;
+    component.registerOnChange((value: string) => (cvaValue = value));
     fixture.componentRef.setInput('placeholder', 'Choose...');
     fixture.detectChanges();
 
     selectValue('en');
-    expect(component.value()).toBe('en');
-
     await new Promise((resolve) => setTimeout(resolve, 0));
+    fixture.detectChanges();
 
-    expect(component.value()).toBe('');
+    expect(component.value()).toBe('en');
+    expect(cvaValue).toBe('en');
+    expect(fixture.nativeElement.querySelector('select').value).toBe('en');
   });
 
   it('should keep the selection when no placeholder exists', async () => {
@@ -82,6 +87,79 @@ describe('L8cSelectComponent', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
 
     expect(component.value()).toBe('en');
+  });
+
+  describe('resetAfterSelect', () => {
+    it('reports the selection, then returns to the placeholder', async () => {
+      const emitted: string[] = [];
+      const cvaValues: string[] = [];
+      component.valueChange.subscribe((value) => emitted.push(value));
+      component.registerOnChange((value: string) => cvaValues.push(value));
+      fixture.componentRef.setInput('placeholder', 'Add language...');
+      fixture.componentRef.setInput('resetAfterSelect', true);
+      fixture.detectChanges();
+
+      selectValue('en');
+      expect(component.value()).toBe('en');
+
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      fixture.detectChanges();
+
+      expect(emitted).toEqual(['en']);
+      expect(cvaValues).toEqual(['en', '']);
+      expect(component.value()).toBe('');
+      expect(fixture.nativeElement.querySelector('select').value).toBe('');
+    });
+
+    it('has no effect without a placeholder', async () => {
+      fixture.componentRef.setInput('resetAfterSelect', true);
+      fixture.detectChanges();
+
+      selectValue('en');
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      expect(component.value()).toBe('en');
+    });
+
+    it('reads a bare resetAfterSelect attribute', () => {
+      fixture.componentRef.setInput('resetAfterSelect', '');
+      expect(component.resetAfterSelect()).toBe(true);
+    });
+  });
+
+  describe('in a reactive form', () => {
+    @Component({
+      imports: [L8cSelectComponent, ReactiveFormsModule],
+      template: `<l8c-select
+        [formControl]="control"
+        [options]="options"
+        placeholder="Choose..."
+      />`,
+    })
+    class HostComponent {
+      readonly control = new FormControl('');
+      readonly options = options;
+    }
+
+    it('keeps the chosen value in the control and shows the placeholder only without one', async () => {
+      const host = TestBed.createComponent(HostComponent);
+      host.detectChanges();
+      const select: HTMLSelectElement = host.nativeElement.querySelector('select');
+      expect(select.value).toBe('');
+      expect(select.selectedOptions[0].textContent?.trim()).toBe('Choose...');
+
+      select.value = 'de';
+      select.dispatchEvent(new Event('change'));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      host.detectChanges();
+
+      expect(host.componentInstance.control.value).toBe('de');
+      expect(select.value).toBe('de');
+
+      host.componentInstance.control.setValue('');
+      host.detectChanges();
+      expect(select.selectedOptions[0].textContent?.trim()).toBe('Choose...');
+    });
   });
 
   it('should apply a value written before the options arrive', () => {

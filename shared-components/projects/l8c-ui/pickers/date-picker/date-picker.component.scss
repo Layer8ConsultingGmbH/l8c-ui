@@ -1,4 +1,5 @@
 @use '../picker/picker-shared' as picker;
+@use '../picker/calendar-shared' as calendar;
 
 :host {
   display: inline-block;
@@ -52,108 +53,37 @@
   }
 }
 
+// As wide as the field (set by positionPanel), between the narrowest width
+// at which days and title stay readable and the width the calendar needs
 .picker-panel {
   @include picker.panel;
   width: 284px;
+  min-width: 236px;
+  max-width: 284px;
   padding: 12px;
 }
 
 .calendar-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 8px;
+  @include calendar.header;
 }
 
 // The title: a button in the day and month views (opens the coarser view),
 // plain text in the year view
 .title-button,
 .title-text {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 30px;
-  padding: 0 8px;
-  font-family: var(--font-family);
-  font-size: var(--font-size-sm, 0.875rem);
-  font-weight: var(--font-weight-semibold, 600);
-  color: var(--text);
+  @include calendar.title;
 }
 
 .title-button {
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm, 4px);
-  cursor: pointer;
-  outline: none;
-  transition:
-    background-color var(--transition-fast, 0.15s),
-    border-color var(--transition-fast, 0.15s);
-
-  l8c-icon {
-    color: var(--text-muted);
-  }
-
-  &:hover {
-    background: var(--surface-2);
-    color: var(--primary);
-  }
-
-  &:focus-visible {
-    border-color: var(--primary);
-    box-shadow: var(--shadow-focus, 0 0 0 3px rgba(var(--primary-rgb, 42, 122, 184), 0.25));
-  }
+  @include calendar.title-button;
 }
 
-// Month and year views: three columns, four rows, as tall as the day grid
 .option-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 4px;
+  @include calendar.option-grid;
 }
 
 .option {
-  height: 54px;
-  padding: 0;
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm, 4px);
-  background: transparent;
-  color: var(--text);
-  font-family: var(--font-family);
-  font-size: var(--font-size-sm, 0.875rem);
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
-  outline: none;
-  transition:
-    background-color var(--transition-fast, 0.15s),
-    border-color var(--transition-fast, 0.15s);
-
-  &:hover:not(:disabled) {
-    background: var(--surface-2);
-  }
-
-  &:focus-visible {
-    border-color: var(--primary);
-    box-shadow: var(--shadow-focus, 0 0 0 3px rgba(var(--primary-rgb, 42, 122, 184), 0.25));
-  }
-
-  // The current month or year has a ring, the selected one a fill, like the days
-  &.current {
-    border-color: var(--border-action, rgba(42, 122, 184, 0.6));
-    font-weight: var(--font-weight-semibold, 600);
-  }
-
-  &.selected {
-    background: var(--primary);
-    border-color: var(--primary);
-    color: var(--on-primary, #ffffff);
-    font-weight: var(--font-weight-semibold, 600);
-  }
-
-  &:disabled {
-    opacity: 0.35;
-    cursor: default;
-  }
+  @include calendar.option;
 }
 
 .nav-button {
@@ -224,11 +154,8 @@
 }
 
 .calendar-footer {
-  display: flex;
+  @include calendar.footer;
   justify-content: space-between;
-  margin-top: 10px;
-  padding-top: 10px;
-  border-top: 1px solid var(--border);
 }
 
 .text-action {

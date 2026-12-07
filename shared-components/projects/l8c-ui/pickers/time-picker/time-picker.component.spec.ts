@@ -109,6 +109,20 @@ describe('L8cTimePickerComponent', () => {
     }
   });
 
+  it('makes the list as wide as the field, from 96px to 120px', async () => {
+    const box: HTMLElement = fixture.nativeElement.querySelector('.picker-field');
+    vi.spyOn(box, 'getBoundingClientRect').mockReturnValue({ width: 104 } as DOMRect);
+    clock().click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const list: HTMLElement = fixture.nativeElement.querySelector('.time-list');
+    expect(list.style.width).toBe('104px');
+    const style = getComputedStyle(list);
+    expect(style.minWidth).toBe('96px');
+    expect(style.maxWidth).toBe('120px');
+  });
+
   it('lists times by step, marks the current one and picks by click', () => {
     host.value.set('14:30');
     fixture.detectChanges();

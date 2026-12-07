@@ -37,6 +37,11 @@
   // Padding variants
   &.padding-none {
     padding: 0;
+
+    // A table that fills the card sits below a padded title (DS Card padding="none")
+    .card-header {
+      padding: 1.25rem 1.25rem 0;
+    }
   }
 
   &.padding-small {
@@ -70,6 +75,29 @@
     .card-header {
       margin-bottom: 0;
     }
+
+    &.padding-none .card-header {
+      padding-bottom: 1.25rem;
+    }
+  }
+
+  // Glass surface (DS Card surface="glass"): the background shows through blurred, so it
+  // only has an effect over a hero, a brand band, an image or a gradient. The glass shadow
+  // replaces `none` and `low` (the default); `medium` and `high` keep their shadows.
+  &.surface-glass {
+    background: var(--glass-bg, rgba(255, 255, 255, 0.07));
+    border-color: var(--glass-border, rgba(255, 255, 255, 0.14));
+    -webkit-backdrop-filter: blur(var(--glass-blur, 12px));
+    backdrop-filter: blur(var(--glass-blur, 12px));
+
+    &.elevation-none,
+    &.elevation-low {
+      box-shadow: var(--glass-shadow, 0 4px 24px rgba(0, 0, 0, 0.18));
+    }
+
+    .card-footer:has(*) {
+      border-top-color: var(--glass-border, rgba(255, 255, 255, 0.14));
+    }
   }
 }
 
@@ -80,20 +108,62 @@
   justify-content: space-between;
   gap: 1rem;
 
+  // No eyebrow, title, subtitle, projected content or collapse button: no header
+  &:not(:has(.card-eyebrow, .card-subtitle, .card-title-row > *, .card-header-actions > *)) {
+    display: none;
+  }
+
   .card-header-content {
     flex: 1;
+    min-width: 0;
+  }
+
+  // Title and header content next to it (slot="title-addon"), e.g. a year or month picker
+  .card-title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+
+    &:empty {
+      display: none;
+    }
+  }
+
+  // Right-aligned actions (slot="header-actions") and the collapse button
+  .card-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-shrink: 0;
+
+    &:empty {
+      display: none;
+    }
+  }
+
+  // Eyebrow above the title (DS Eyebrow size "tag")
+  .card-eyebrow {
+    margin: 0 0 0.25rem 0;
+    font-size: var(--font-size-xs, 0.75rem);
+    font-weight: var(--font-weight-semibold, 600);
+    line-height: var(--line-height-tight, 1.25);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--eyebrow-color, #389bd6);
   }
 
   .card-title {
-    margin: 0 0 0.25rem 0;
-    font-size: var(--font-size-lg);
+    margin: 0;
+    font-family: var(--font-display, inherit);
+    font-size: var(--font-size-card-title, var(--font-size-lg));
     font-weight: var(--font-weight-semibold, 600);
     color: var(--text, #e6e9f2);
     line-height: var(--line-height-tight, 1.3);
   }
 
   .card-subtitle {
-    margin: 0;
+    margin: 0.25rem 0 0;
     font-size: var(--font-size-sm);
     color: var(--text-muted, #98a3b8);
     line-height: var(--line-height-tight, 1.4);

@@ -29,6 +29,15 @@ describe('L8cInputComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  it('takes label and value sizes from the type scale', () => {
+    fixture.componentRef.setInput('label', 'Email');
+    fixture.detectChanges();
+
+    const label = fixture.nativeElement.querySelector('.input-label');
+    expect(getComputedStyle(label).fontSize).toContain('--font-size-sm');
+    expect(getComputedStyle(inputElement()).fontSize).toContain('--font-size-base');
+  });
+
   it('should render label with required indicator', () => {
     fixture.componentRef.setInput('label', 'Email');
     fixture.componentRef.setInput('required', true);

@@ -17,6 +17,8 @@ export * from './number-input/number-input.component';
 export * from './checkbox/checkbox.component';
 export * from './radio/radio.component';
 export type { RadioAppearance } from './radio/radio.component';
+export * from './radio-group/radio-group.component';
+export type { RadioGroupLayout, RadioGroupOption } from './radio-group/radio-group.component';
 export * from './select/select.component';
 export type { SelectOption } from './select/select.component';
 export * from './carousel/carousel.component';
@@ -33,6 +35,8 @@ export type { TooltipPlacement } from './tooltip/tooltip.directive';
 export * from './status/status.component';
 export type { WorkflowStatus } from './status/status.component';
 export * from './copy-field/copy-field.component';
+export * from './notification-badge/notification-badge.component';
+export type { NotificationBadgeTone } from './notification-badge/notification-badge.component';
 export {
   BRAND_COLOR_TOKENS,
   BRAND_COLOR_GROUPS,

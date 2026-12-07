@@ -25,14 +25,13 @@ import {
   isoDateInput,
   optionalStringInput,
   stringInput,
-  warnInvalidInput,
 } from '@l8c/ui/internal';
+import { YEARS_PER_VIEW, pickerLangInput, yearBlockStart } from '../picker/calendar';
 import { showPanel } from '../picker/popover';
 import { L8cFormatDatePipe } from './format-date.pipe';
 import {
   MONTHS,
   MONTHS_LONG,
-  PICKER_LANGS,
   PickerLang,
   WEEKDAYS,
   formatDate,
@@ -42,32 +41,8 @@ import {
 } from './date-format';
 
 const SELECTOR = 'l8c-date-picker';
-/** Years shown at once in the year view */
-const YEARS_PER_VIEW = 12;
 
 let nextId = 0;
-
-/** A supported picker language; a locale such as "de-DE" is read by its language, unknown ones warn and read as English */
-function langInput(value: PickerLang | string | null | undefined): PickerLang {
-  if (value === null || value === undefined || value === '') {
-    return 'en';
-  }
-  if (typeof value !== 'string') {
-    warnInvalidInput(SELECTOR, 'lang', value, 'expected a language code, using "en"');
-    return 'en';
-  }
-  const language = value.trim().toLowerCase().split(/[-_]/)[0];
-  if ((PICKER_LANGS as readonly string[]).includes(language)) {
-    return language as PickerLang;
-  }
-  warnInvalidInput(
-    SELECTOR,
-    'lang',
-    value,
-    `expected one of ${PICKER_LANGS.map((l) => `"${l}"`).join(', ')}, using "en"`,
-  );
-  return 'en';
-}
 
 /** What the popover shows: the days of a month, the months of a year or a block of years */
 export type DatePickerView = 'days' | 'months' | 'years';
@@ -164,7 +139,7 @@ export class L8cDatePickerComponent implements ControlValueAccessor {
   });
   /** Language of month names and weekdays; unknown languages fall back to English */
   lang = input<PickerLang, PickerLang | string | null | undefined>('en', {
-    transform: langInput,
+    transform: pickerLangInput(SELECTOR),
   });
   todayLabel = input<string, StringInput>('Today', {
     transform: stringInput(SELECTOR, 'todayLabel', 'Today'),
@@ -207,7 +182,7 @@ export class L8cDatePickerComponent implements ControlValueAccessor {
   });
 
   protected readonly id = `l8c-date-picker-${nextId++}`;
-  protected readonly open = signal(false);
+  protected readonly isOpen = signal(false);
   protected readonly view = signal<DatePickerView>('days');
   /** The day the keyboard is on while the popover is open */
   protected readonly cursor = signal<Date>(startOfDay(new Date()));
@@ -225,9 +200,7 @@ export class L8cDatePickerComponent implements ControlValueAccessor {
   protected readonly todayDisabled = computed(() => this.isOutOfRange(startOfDay(new Date())));
 
   /** First year of the 12-year block around the cursor */
-  private readonly yearBlockStart = computed(
-    () => Math.floor(this.cursor().getFullYear() / YEARS_PER_VIEW) * YEARS_PER_VIEW,
-  );
+  private readonly yearBlockStart = computed(() => yearBlockStart(this.cursor().getFullYear()));
 
   /** What the header shows: "March 2026", "2026" or "2024 – 2035" */
   protected readonly title = computed(() => {
@@ -365,28 +338,30 @@ export class L8cDatePickerComponent implements ControlValueAccessor {
 
   @HostListener('document:mousedown', ['$event'])
   protected onDocumentMousedown(event: MouseEvent): void {
-    if (this.open() && !this.host.nativeElement.contains(event.target as Node)) {
+    if (this.isOpen() && !this.host.nativeElement.contains(event.target as Node)) {
       this.hidePanel();
       this.onTouched();
     }
   }
 
-  protected toggle(): void {
-    if (this.open()) {
-      this.close(true);
-      return;
-    }
-    if (this.disabled()) {
+  /**
+   * Opens the calendar on the current value (or today without a value), with the
+   * keyboard focus in the day grid, as a click on the field does. Lets an app open
+   * the calendar from code, for example the end of a period right after its start
+   * was picked. Does nothing while the picker is disabled or already open.
+   */
+  open(): void {
+    if (this.isOpen() || this.disabled()) {
       return;
     }
     this.cursor.set(this.selectedDate() ?? startOfDay(new Date()));
     this.view.set('days');
-    this.open.set(true);
+    this.isOpen.set(true);
     afterNextRender(
       () => {
         const trigger = this.trigger()?.nativeElement;
         const panel = this.panel()?.nativeElement;
-        if (trigger && panel && this.open()) {
+        if (trigger && panel && this.isOpen()) {
           this.stopFollowing = showPanel(trigger, panel);
         }
       },
@@ -395,7 +370,22 @@ export class L8cDatePickerComponent implements ControlValueAccessor {
     this.focusCursor();
   }
 
-  protected close(refocus: boolean): void {
+  /** Closes the calendar without moving the focus. Does nothing while it is closed. */
+  close(): void {
+    if (this.isOpen()) {
+      this.closePanel(false);
+    }
+  }
+
+  protected toggle(): void {
+    if (this.isOpen()) {
+      this.closePanel(true);
+      return;
+    }
+    this.open();
+  }
+
+  protected closePanel(refocus: boolean): void {
     this.hidePanel();
     this.onTouched();
     if (refocus) {
@@ -407,7 +397,7 @@ export class L8cDatePickerComponent implements ControlValueAccessor {
   private hidePanel(): void {
     this.stopFollowing?.();
     this.stopFollowing = null;
-    this.open.set(false);
+    this.isOpen.set(false);
   }
 
   /** Escape steps back one view, or closes from the day view */
@@ -418,7 +408,7 @@ export class L8cDatePickerComponent implements ControlValueAccessor {
     event.stopPropagation();
     event.preventDefault();
     if (this.view() === 'days') {
-      this.close(true);
+      this.closePanel(true);
     } else {
       this.showView(this.view() === 'years' ? 'months' : 'days');
     }
@@ -528,7 +518,7 @@ export class L8cDatePickerComponent implements ControlValueAccessor {
       return;
     }
     this.update(toIsoDate(date));
-    this.close(true);
+    this.closePanel(true);
   }
 
   protected pickToday(): void {
@@ -537,7 +527,7 @@ export class L8cDatePickerComponent implements ControlValueAccessor {
 
   protected clear(): void {
     this.update('');
-    this.close(true);
+    this.closePanel(true);
   }
 
   // ---- month view ----

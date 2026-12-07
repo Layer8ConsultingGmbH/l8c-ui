@@ -1,0 +1,49 @@
+<div
+  class="radio-group"
+  role="radiogroup"
+  [class.disabled]="disabled()"
+  [attr.aria-labelledby]="label() ? labelId : null"
+  [attr.aria-label]="label() ? null : ariaLabel()"
+  [attr.aria-required]="required() || null"
+  [attr.aria-invalid]="error() ? true : null"
+  [attr.aria-describedby]="message() ? messageId : null"
+  [attr.aria-disabled]="disabled() || null"
+  (keydown)="onKeydown($event)"
+  (focusout)="onFocusout($event)"
+>
+  @if (label()) {
+    <span class="radio-group-label" [id]="labelId">
+      {{ label() }}
+      @if (required()) {
+        <span class="required-indicator" aria-hidden="true">*</span>
+      }
+    </span>
+  }
+
+  <div
+    class="radio-group-options"
+    [class.vertical]="layout() === 'vertical'"
+    [class.row]="appearance() === 'row'"
+    [class.has-error]="!!error()"
+  >
+    @for (option of options(); track option.value) {
+      <l8c-radio
+        [name]="groupName()"
+        [appearance]="appearance()"
+        [checked]="value() === option.value"
+        [disabled]="isDisabled(option)"
+        [class.chosen]="value() === option.value"
+        [attr.data-value]="option.value"
+        (checkedChange)="choose(option, $event)"
+      >
+        {{ option.label }}
+      </l8c-radio>
+    }
+  </div>
+
+  @if (error(); as message) {
+    <span class="error-message" [id]="messageId">{{ message }}</span>
+  } @else if (hint(); as message) {
+    <span class="hint-message" [id]="messageId">{{ message }}</span>
+  }
+</div>

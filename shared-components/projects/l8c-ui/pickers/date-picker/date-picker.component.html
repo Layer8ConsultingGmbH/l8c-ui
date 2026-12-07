@@ -15,11 +15,11 @@
       class="picker-field"
       [id]="id"
       [disabled]="disabled()"
-      [class.open]="open()"
+      [class.open]="isOpen()"
       [class.error]="error()"
       [class.empty]="!value()"
       aria-haspopup="dialog"
-      [attr.aria-expanded]="open()"
+      [attr.aria-expanded]="isOpen()"
       [attr.aria-label]="label() ? undefined : openLabel()"
       [attr.min]="min()"
       [attr.max]="max()"
@@ -32,7 +32,7 @@
       </span>
     </button>
 
-    @if (open()) {
+    @if (isOpen()) {
       <div
         #panel
         class="picker-panel"

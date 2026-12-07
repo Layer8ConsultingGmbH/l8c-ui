@@ -1,0 +1,124 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+// The rail: a hairline across the full width, the top edge of the content below.
+// On narrow screens the row scrolls sideways without a scrollbar.
+.tabs-row {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--border);
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+// Hover and focus fill the whole tab, so label and underline are always inside them
+.tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  margin: 0 0 -1px;
+  padding: 10px 14px 12px;
+  white-space: nowrap;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-md, 8px) var(--radius-md, 8px) 0 0;
+  color: var(--text-muted);
+  font-family: var(--font-display, var(--font-family));
+  font-size: var(--font-size-lg, 1.125rem);
+  font-weight: var(--font-weight-semibold, 600);
+  line-height: var(--line-height-tight, 1.25);
+  cursor: pointer;
+  transition:
+    color var(--transition-fast, 0.15s),
+    background-color var(--transition-fast, 0.15s);
+
+  &.medium {
+    font-size: var(--font-size-base, 1rem);
+  }
+
+  // The underline lies on the rail, inside the tab's edges
+  &::after {
+    content: '';
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 0;
+    height: 3px;
+    border-radius: 3px 3px 0 0;
+    background: transparent;
+    transition: background-color var(--transition-fast, 0.15s);
+  }
+
+  &:hover:not(:disabled) {
+    color: var(--text);
+    background: var(--text-hover, rgba(255, 255, 255, 0.05));
+
+    &:not([aria-selected='true'])::after {
+      background: var(--border-strong, rgba(255, 255, 255, 0.16));
+    }
+  }
+
+  &[aria-selected='true'] {
+    color: var(--text);
+
+    &::after {
+      background: var(--primary);
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.6;
+  }
+}
+
+// Count after the label, e.g. open approvals
+.tab-count {
+  min-width: 20px;
+  padding: 1px 7px;
+  box-sizing: border-box;
+  border-radius: var(--radius-pill, 999px);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-family: var(--font-family);
+  font-size: var(--font-size-xs, 0.75rem);
+  font-weight: var(--font-weight-semibold, 600);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+
+  .tab[aria-selected='true'] & {
+    background: var(--text-active, rgba(42, 122, 184, 0.15));
+    color: var(--text);
+  }
+}
+
+.tab-panel {
+  padding-top: var(--space-lg, 1.5rem);
+  min-width: 0;
+
+  &:empty {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab,
+  .tab::after {
+    transition: none;
+  }
+}

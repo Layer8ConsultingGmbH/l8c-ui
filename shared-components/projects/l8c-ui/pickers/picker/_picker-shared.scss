@@ -11,7 +11,7 @@
 }
 
 @mixin label {
-  font-size: 0.875rem;
+  font-size: var(--font-size-sm, 0.875rem);
   font-weight: 600;
   color: var(--text);
   display: flex;
@@ -36,7 +36,7 @@
   border-radius: var(--radius-md, 8px);
   color: var(--text);
   font-family: var(--font-family);
-  font-size: var(--font-size-sm, 0.875rem);
+  font-size: var(--font-size-base, 1rem);
   font-variant-numeric: tabular-nums;
   outline: none;
   transition:
@@ -150,13 +150,13 @@
 }
 
 @mixin error-message {
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs, 0.75rem);
   color: var(--error, #f44336);
   margin-top: -0.25rem;
 }
 
 @mixin hint-message {
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs, 0.75rem);
   color: var(--text-muted);
   margin-top: -0.25rem;
 }

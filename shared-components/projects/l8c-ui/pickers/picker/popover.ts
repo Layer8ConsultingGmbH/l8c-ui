@@ -14,10 +14,14 @@ export const PANEL_GAP = 6;
 
 /**
  * Places `panel` below `anchor`, or above it when there is more room there,
- * and keeps it inside the viewport horizontally.
+ * and keeps it inside the viewport horizontally. The panel gets the width of
+ * the field; its `min-width` (the narrowest readable width) and `max-width`
+ * (the width its content needs) keep it in range, so only a field narrower
+ * than `min-width` has a panel that reaches past its right edge.
  */
 export function positionPanel(anchor: HTMLElement, panel: HTMLElement): void {
   const field = anchor.getBoundingClientRect();
+  panel.style.width = `${Math.round(field.width)}px`;
   const size = panel.getBoundingClientRect();
   const viewportHeight = window.innerHeight;
   const viewportWidth = window.innerWidth;

@@ -18,7 +18,7 @@
   padding: 0 12px;
   color: var(--text);
   font-family: var(--font-family);
-  font-size: var(--font-size-sm, 0.875rem);
+  font-size: var(--font-size-base, 1rem);
   // Digits of equal width, so nothing shifts while typing
   font-variant-numeric: tabular-nums;
   transition: border-color var(--transition-fast, 0.15s);

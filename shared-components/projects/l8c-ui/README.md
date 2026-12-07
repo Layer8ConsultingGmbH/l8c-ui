@@ -14,11 +14,11 @@ Peer dependencies: `@angular/common` and `@angular/core` `^22.0.0`.
 
 ```ts
 import { Component } from '@angular/core';
-import { ButtonComponent } from '@l8c/ui';
+import { L8cButtonComponent } from '@l8c/ui';
 
 @Component({
   selector: 'app-save-bar',
-  imports: [ButtonComponent],
+  imports: [L8cButtonComponent],
   template: `<l8c-button action="primary" (clicked)="save()">Save</l8c-button>`,
 })
 export class SaveBarComponent {

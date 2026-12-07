@@ -1,5 +1,34 @@
-﻿import { ComponentFixture, TestBed } from '@angular/core/testing';
+﻿import { Component, signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { L8cCardComponent } from './card.component';
+
+@Component({
+  imports: [L8cCardComponent],
+  template: `
+    <l8c-card [title]="title()" [padding]="padding()" [collapsible]="collapsible()">
+      @if (withAddon()) {
+        <span slot="title-addon" class="addon">2026</span>
+      }
+      @if (withActions()) {
+        <button slot="header-actions" class="action" type="button">Export</button>
+      }
+      <p class="body">Body</p>
+    </l8c-card>
+  `,
+})
+class CardHostComponent {
+  readonly title = signal<string | undefined>('My vacation');
+  readonly padding = signal<'none' | 'medium'>('medium');
+  readonly collapsible = signal(false);
+  readonly withAddon = signal(true);
+  readonly withActions = signal(false);
+}
+
+@Component({
+  imports: [L8cCardComponent],
+  template: `<l8c-card title="Sick report"><input class="field" /></l8c-card>`,
+})
+class StaticTitleHostComponent {}
 
 describe('L8cCardComponent', () => {
   let component: L8cCardComponent;
@@ -29,6 +58,49 @@ describe('L8cCardComponent', () => {
 
     expect(titleElement).toBeTruthy();
     expect(titleElement.textContent).toContain('Test Title');
+  });
+
+  it('shows the eyebrow above the title', () => {
+    fixture.componentRef.setInput('eyebrow', 'Prevent');
+    fixture.componentRef.setInput('title', 'Awareness and audits');
+    fixture.detectChanges();
+
+    const content = fixture.nativeElement.querySelector('.card-header-content');
+    const eyebrow = content.querySelector('.card-eyebrow');
+    expect(eyebrow.textContent.trim()).toBe('Prevent');
+    expect(content.firstElementChild).toBe(eyebrow);
+    expect(eyebrow.nextElementSibling.classList.contains('card-title-row')).toBe(true);
+    expect(eyebrow.nextElementSibling.firstElementChild.classList.contains('card-title')).toBe(
+      true,
+    );
+  });
+
+  it('shows the header for an eyebrow alone and no eyebrow without one', () => {
+    fixture.componentRef.setInput('eyebrow', 'Industries');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.card-header')).toBeTruthy();
+
+    fixture.componentRef.setInput('eyebrow', undefined);
+    fixture.componentRef.setInput('title', 'Title only');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.card-eyebrow')).toBeNull();
+  });
+
+  it('is solid by default and glass with surface="glass"', () => {
+    fixture.detectChanges();
+    const card = fixture.nativeElement.firstElementChild;
+    expect(component.surface()).toBe('solid');
+    expect(card.classList.contains('surface-glass')).toBe(false);
+
+    fixture.componentRef.setInput('surface', 'glass');
+    fixture.detectChanges();
+    expect(card.classList.contains('surface-glass')).toBe(true);
+    // the elevation and padding classes stay next to the surface class
+    expect(card.classList.contains('elevation-low')).toBe(true);
+    expect(card.classList.contains('padding-medium')).toBe(true);
+    expect(getComputedStyle(card).backgroundColor + getComputedStyle(card).background).toContain(
+      '--glass-bg',
+    );
   });
 
   it('should apply correct elevation class', () => {
@@ -177,6 +249,85 @@ describe('L8cCardComponent', () => {
     const cardElement = fixture.nativeElement.firstElementChild;
     expect(cardElement.classList.contains('collapsed')).toBeTruthy();
   });
+  it('shows a static title without the browser tooltip over the card', () => {
+    const page = TestBed.createComponent(StaticTitleHostComponent);
+    page.detectChanges();
+
+    const card = page.nativeElement.querySelector('l8c-card') as HTMLElement;
+    expect(card.querySelector('.card-title')!.textContent!.trim()).toBe('Sick report');
+    // a title attribute on the host would show as a native tooltip over every field inside
+    expect(card.hasAttribute('title')).toBe(false);
+    expect(page.nativeElement.querySelector('.field').closest('[title]')).toBeNull();
+  });
+
+  describe('header content', () => {
+    let host: ComponentFixture<CardHostComponent>;
+    const q = (selector: string): HTMLElement | null => host.nativeElement.querySelector(selector);
+
+    beforeEach(() => {
+      host = TestBed.createComponent(CardHostComponent);
+    });
+
+    it('places title-addon content next to the title, in one wrapping row', () => {
+      host.detectChanges();
+
+      const row = q('.card-title-row')!;
+      expect(row.firstElementChild!.classList.contains('card-title')).toBe(true);
+      expect(row.children[1].classList.contains('addon')).toBe(true);
+      expect(getComputedStyle(row).flexWrap).toBe('wrap');
+      // the body stays in the content area
+      expect(q('.card-content .body')).toBeTruthy();
+      expect(q('.card-header .body')).toBeNull();
+    });
+
+    it('shows title-addon content without a title', () => {
+      host.componentInstance.title.set(undefined);
+      host.detectChanges();
+
+      expect(q('.card-title')).toBeNull();
+      expect(q('.card-title-row .addon')).toBeTruthy();
+      expect(getComputedStyle(q('.card-header')!).display).not.toBe('none');
+    });
+
+    it('puts header-actions on the right, before the collapse button', () => {
+      host.componentInstance.withActions.set(true);
+      host.componentInstance.collapsible.set(true);
+      host.detectChanges();
+
+      const actions = q('.card-header-actions')!;
+      expect(actions.previousElementSibling!.classList.contains('card-header-content')).toBe(true);
+      expect(actions.children[0].classList.contains('action')).toBe(true);
+      expect(actions.children[1].classList.contains('collapse-button')).toBe(true);
+    });
+
+    it('hides the header when it has nothing to show', () => {
+      host.componentInstance.title.set(undefined);
+      host.componentInstance.withAddon.set(false);
+      host.detectChanges();
+      expect(getComputedStyle(q('.card-header')!).display).toBe('none');
+
+      host.componentInstance.withActions.set(true);
+      host.detectChanges();
+      expect(getComputedStyle(q('.card-header')!).display).not.toBe('none');
+    });
+
+    it('keeps the header padding when the card has padding="none"', () => {
+      host.componentInstance.padding.set('none');
+      host.detectChanges();
+
+      expect(getComputedStyle(q('.card')!).padding).toMatch(/^0(px)?$/);
+      expect(getComputedStyle(q('.card-header')!).padding).toBe('1.25rem 1.25rem 0px');
+    });
+
+    it('sets the title in the card title size and the display font', () => {
+      host.detectChanges();
+
+      const title = getComputedStyle(q('.card-title')!);
+      expect(title.fontSize).toContain('--font-size-card-title');
+      expect(title.fontFamily).toContain('--font-display');
+    });
+  });
+
   describe('input validation', () => {
     let warn: ReturnType<typeof vi.spyOn>;
     beforeEach(() => {
@@ -205,6 +356,17 @@ describe('L8cCardComponent', () => {
       expect(component.collapsible()).toBe(true);
       expect(component.isExpanded()).toBeUndefined();
       expect(warn).not.toHaveBeenCalled();
+    });
+
+    it('falls back to the solid surface for an unknown surface', () => {
+      fixture.componentRef.setInput('surface', 'frosted' as unknown as 'glass');
+      fixture.detectChanges();
+
+      expect(component.surface()).toBe('solid');
+      expect(fixture.nativeElement.firstElementChild.classList.contains('surface-glass')).toBe(
+        false,
+      );
+      expect(warn).toHaveBeenCalledTimes(1);
     });
 
     it('rejects a non-string title', () => {

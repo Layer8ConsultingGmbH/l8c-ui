@@ -1,5 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { L8cDatePickerComponent } from './date-picker.component';
 import { formatDate, parseIsoDate, toIsoDate } from './date-format';
@@ -61,6 +62,13 @@ describe('L8cDatePickerComponent', () => {
     expect(field().textContent?.trim()).toBe('07 Okt 2026');
   });
 
+  it('shows its value in the size of input and select values, its label in the label size', () => {
+    expect(getComputedStyle(field()).fontSize).toContain('--font-size-base');
+    expect(getComputedStyle(fixture.nativeElement.querySelector('label')).fontSize).toContain(
+      '--font-size-sm',
+    );
+  });
+
   it('lifts the calendar into the top layer and places it in viewport coordinates', async () => {
     const show = vi.fn();
     HTMLElement.prototype.showPopover = show;
@@ -77,6 +85,18 @@ describe('L8cDatePickerComponent', () => {
     } finally {
       delete (HTMLElement.prototype as Partial<HTMLElement>).showPopover;
     }
+  });
+
+  it('makes the calendar as wide as the field, from 236px to 284px', async () => {
+    vi.spyOn(field(), 'getBoundingClientRect').mockReturnValue({ width: 250 } as DOMRect);
+    field().click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(panel()!.style.width).toBe('250px');
+    const style = getComputedStyle(panel()!);
+    expect(style.minWidth).toBe('236px');
+    expect(style.maxWidth).toBe('284px');
   });
 
   it('opens the calendar on the selected month with the selected day marked', () => {
@@ -358,6 +378,65 @@ describe('L8cDatePickerComponent', () => {
     document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
     fixture.detectChanges();
     expect(panel()).toBeNull();
+  });
+
+  describe('opening from code', () => {
+    const picker = (): L8cDatePickerComponent =>
+      fixture.debugElement.query(By.directive(L8cDatePickerComponent)).componentInstance;
+
+    it('opens on the current value with the keyboard focus in the day grid', async () => {
+      picker().open();
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      expect(panel()).not.toBeNull();
+      expect(title()).toBe('March 2026');
+      expect(field().getAttribute('aria-expanded')).toBe('true');
+      expect(document.activeElement).toBe(day('2026-03-07'));
+    });
+
+    it('opens on today without a value', () => {
+      host.control.setValue('');
+      fixture.detectChanges();
+      picker().open();
+      fixture.detectChanges();
+
+      const today = new Date();
+      const month = new Intl.DateTimeFormat('en', { month: 'long' }).format(today);
+      expect(title()).toBe(`${month} ${today.getFullYear()}`);
+    });
+
+    it('does nothing while the picker is disabled or already open', () => {
+      host.control.disable();
+      fixture.detectChanges();
+      picker().open();
+      fixture.detectChanges();
+      expect(panel()).toBeNull();
+
+      host.control.enable();
+      fixture.detectChanges();
+      picker().open();
+      fixture.detectChanges();
+      keyOnGrid('ArrowRight');
+      picker().open();
+      fixture.detectChanges();
+      // A second call keeps the open panel and its cursor
+      expect(day('2026-03-08')!.getAttribute('tabindex')).toBe('0');
+    });
+
+    it('closes from code without taking the focus to the field', () => {
+      picker().open();
+      fixture.detectChanges();
+      picker().close();
+      fixture.detectChanges();
+
+      expect(panel()).toBeNull();
+      expect(field().getAttribute('aria-expanded')).toBe('false');
+      expect(document.activeElement).not.toBe(field());
+      // Closing a closed picker changes nothing
+      picker().close();
+      expect(panel()).toBeNull();
+    });
   });
 
   it('follows the disabled state of the form control', () => {

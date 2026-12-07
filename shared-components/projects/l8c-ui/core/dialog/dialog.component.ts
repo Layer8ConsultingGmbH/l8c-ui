@@ -45,6 +45,9 @@ type ContentLayout = (typeof CONTENT_LAYOUTS)[number];
   templateUrl: './dialog.component.html',
   styleUrls: ['./dialog.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // A static title="…" also lands on the host as the HTML attribute, and the browser would
+  // show it as a tooltip over the whole dialog. The input renders the title; the attribute goes.
+  host: { '[attr.title]': 'null' },
 })
 export class L8cDialogComponent {
   @ViewChild('dialog') dialogElement!: ElementRef<HTMLDialogElement>;

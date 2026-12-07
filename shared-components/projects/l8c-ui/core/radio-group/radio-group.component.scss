@@ -1,0 +1,74 @@
+:host {
+  display: block;
+}
+
+// The frame of l8c-input, l8c-select and the pickers: label, field, message
+.radio-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  font-family: var(--font-family);
+}
+
+.radio-group-label {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: var(--font-size-sm, 0.875rem);
+  font-weight: var(--font-weight-semibold, 600);
+  color: var(--text);
+
+  .required-indicator {
+    color: var(--error, #f44336);
+  }
+}
+
+// Horizontal: a row that wraps on narrow screens, as high as a field
+.radio-group-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  min-height: 36px;
+
+  &.vertical {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.625rem;
+    min-height: 0;
+  }
+
+  &.row {
+    gap: 0.5rem;
+  }
+
+  // Framed rows side by side share the width
+  &.row:not(.vertical) l8c-radio {
+    flex: 1 1 12rem;
+  }
+
+  // An error frames the rows that are not chosen in the error colour
+  &.row.has-error l8c-radio:not(.chosen) ::ng-deep .radio-option.row {
+    border-color: var(--error, #f44336);
+  }
+}
+
+// Keyboard focus on the hidden native radio shows on its circle or ring
+:host ::ng-deep .radio-input:focus-visible + span {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.error-message,
+.hint-message {
+  font-size: var(--font-size-xs, 0.75rem);
+  margin-top: -0.25rem;
+}
+
+.error-message {
+  color: var(--error, #f44336);
+}
+
+.hint-message {
+  color: var(--text-muted);
+}

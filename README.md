@@ -36,11 +36,11 @@ Every component is standalone. Import it directly into the component that uses i
 
 ```ts
 import { Component } from '@angular/core';
-import { ButtonComponent } from '@l8c/ui';
+import { L8cButtonComponent } from '@l8c/ui';
 
 @Component({
   selector: 'app-save-bar',
-  imports: [ButtonComponent],
+  imports: [L8cButtonComponent],
   template: `
     <l8c-button action="primary" icon="save" (clicked)="save()">Save</l8c-button>
     <l8c-button action="ghost" (clicked)="cancel()">Cancel</l8c-button>
@@ -61,9 +61,9 @@ The package is split into entry points, each built into its own file. Every symb
 | Entry point | Exports |
 | --- | --- |
 | `@l8c/ui` | Everything below, except `@l8c/ui/internal` |
-| `@l8c/ui/core` | `l8c-button`, `l8c-icon` (`IconName`, `isIconName`), `l8c-input`, `l8c-number-input`, `l8c-select` (`SelectOption`), `l8c-checkbox`, `l8c-radio`, `l8c-card`, `l8c-dialog`, `l8c-confirm-dialog`, `l8c-toast`, `l8c-toast-container`, `L8cToastService`, `l8c-spinner`, `l8c-status` (`StatusTone`, `WorkflowStatus`), `l8cTooltip`, `l8c-copy-field`, `l8c-search-field`, `l8c-dropdown`, `l8c-carousel`, `l8c-carousel-slide`, and the brand model (`BrandConfig`, `applyBrand`, `readBrandDefaults`, `mergeBrandConfig`, `compactBrandConfig`, `hexToRgb`, token lists) |
-| `@l8c/ui/navigation` | `l8c-side-nav` (`SideNavItem`, `SideNavSubItem`), `l8c-navigation-bar`, `l8c-account-menu` (`AccountMenuOption`, `AccountMenuButton`), `l8c-product-switcher` (`PlatformProduct`) |
-| `@l8c/ui/pickers` | `l8c-date-picker`, `l8c-time-picker`, `l8c-duration-input`, the `l8cFormatDate` pipe, `formatDate`, `parseIsoDate`, `toIsoDate`, `parseDuration`, `formatDuration`, `durationToSegments`, `durationFromSegments` |
+| `@l8c/ui/core` | `l8c-button`, `l8c-icon` (`IconName`, `isIconName`), `l8c-input`, `l8c-number-input`, `l8c-select` (`SelectOption`), `l8c-checkbox`, `l8c-radio`, `l8c-radio-group` (`RadioGroupOption`, `RadioGroupLayout`), `l8c-card`, `l8c-dialog`, `l8c-confirm-dialog`, `l8c-toast`, `l8c-toast-container`, `L8cToastService`, `l8c-spinner`, `l8c-status` (`StatusTone`, `WorkflowStatus`), `l8c-notification-badge` (`NotificationBadgeTone`), `l8cTooltip`, `l8c-copy-field`, `l8c-search-field`, `l8c-dropdown`, `l8c-carousel`, `l8c-carousel-slide`, and the brand model (`BrandConfig`, `applyBrand`, `readBrandDefaults`, `mergeBrandConfig`, `compactBrandConfig`, `hexToRgb`, token lists) |
+| `@l8c/ui/navigation` | `l8c-side-nav` (`SideNavItem`, `SideNavSubItem`), `l8c-navigation-bar`, `l8c-account-menu` (`AccountMenuOption`, `AccountMenuButton`), `l8c-product-switcher` (`PlatformProduct`), `l8c-tabs` (`TabItem`, `TabsSize`) |
+| `@l8c/ui/pickers` | `l8c-date-picker`, `l8c-time-picker`, `l8c-year-month-picker` (`YearMonthValue`, `YearMonthPickerKind`), `l8c-duration-input`, the `l8cFormatDate` pipe, `formatDate`, `parseIsoDate`, `toIsoDate`, `parseDuration`, `formatDuration`, `durationToSegments`, `durationFromSegments` |
 | `@l8c/ui/table` | `l8c-table` (`TableColumn`, `PageableData`, `CellType`, `ColumnSort`, `CellBadge`), `l8c-pagination` (`PageChangeEvent`) |
 | `@l8c/ui/file-input` | `l8c-file-input` (`FileInputItem`) |
 | `@l8c/ui/brand` | `l8c-brand-editor`, `l8c-color-input`, `BRAND_EDITOR_LABELS`, `mergeBrandEditorLabels` |
@@ -79,10 +79,11 @@ import { L8cDatePickerComponent } from '@l8c/ui/pickers';
 
 | Component | Description |
 | --- | --- |
-| `l8c-button` | Button with actions (`primary`, `secondary`, `ghost`, `danger`, …), sizes, tones and optional icon |
-| `l8c-card` | Content card container |
+| `l8c-button` | Button with actions (`primary`, `secondary`, `ghost`, `danger`, …), sizes, tones, optional icon and `pill` shape |
+| `l8c-card` | Content card container; header content next to the title, header actions, optional eyebrow and glass surface |
 | `l8c-input` / `l8c-number-input` | Text and number form fields |
 | `l8c-checkbox` / `l8c-radio` | Selection controls |
+| `l8c-radio-group` | A required choice between a few options as one form field: label, radios, hint or error |
 | `l8c-select` / `l8c-dropdown` | Option pickers |
 | `l8c-search-field` | Search input |
 | `l8c-table` | Data table with sorting and pageable data |
@@ -90,6 +91,7 @@ import { L8cDatePickerComponent } from '@l8c/ui/pickers';
 | `l8c-carousel` / `l8c-carousel-slide` | Slide carousel |
 | `l8c-dialog` / `l8c-confirm-dialog` | Modal dialogs; the confirm dialog asks a question (`mode="confirm"`, cancel and confirm) or shows a message with a single close button (`mode="info"`) |
 | `l8c-navigation-bar` / `l8c-side-nav` | App navigation |
+| `l8c-tabs` | Section tabs on a rail that switch between views of one page |
 | `l8c-account-menu` | User account menu |
 | `l8c-product-switcher` | Switch between platform products |
 | `l8c-icon` | Icon component with bundled icon registry |
@@ -98,11 +100,101 @@ import { L8cDatePickerComponent } from '@l8c/ui/pickers';
 | `l8c-color-input` | Color field: swatch with the system picker plus a text field for any CSS color |
 | `l8c-date-picker` | Date field with a calendar popover, value ISO `YYYY-MM-DD`, shown as `07 Mar 2026` |
 | `l8c-time-picker` | 24-hour time entry `HH:MM` with a list of times |
+| `l8c-year-month-picker` | A year (`2026`) or a month (`"2026-12"`) next to a card title: value with arrows and a year or month grid |
 | `l8c-duration-input` | Duration as four segments D · H · M · S, value `DD:HH:MM:SS` |
 | `l8c-file-input` | File selection as a drop zone with a file list, or as a plain button |
 | `l8c-copy-field` | Read-only value with a copy button; announces the copy |
 | `l8c-status` | Workflow / row status chip with a tone dot; known statuses map to a color |
+| `l8c-notification-badge` | Unread count or dot on the corner of an icon button, avatar or navigation entry |
 | `l8cTooltip` | Directive: text hint on hover and keyboard focus, replaces native `title` attributes |
+| `l8c-brand-editor` | Organization branding: configurations, logos, theme colors, typography and design tokens; host-controlled |
+
+### Card header: content next to the title, actions, tables
+
+Content with `slot="title-addon"` sits next to the card title, left-aligned, and wraps below it on narrow cards, for example a year or month picker. Content with `slot="header-actions"` sits on the right of the header, before the collapse button. With `padding="none"` the header keeps its padding (`1.25rem`), so a table fills the card below a padded title. The title uses `--font-size-card-title` (fallback `--font-size-lg`) and `--font-display`.
+
+```html
+<l8c-card title="My vacation">
+  <l8c-year-month-picker slot="title-addon" kind="year" [formControl]="year" />
+  <l8c-button slot="header-actions" action="ghost" size="mini" icon="download">Export</l8c-button>
+  …
+</l8c-card>
+
+<l8c-card title="Projects" padding="none">
+  <l8c-table … />
+</l8c-card>
+```
+
+### Card: eyebrow and glass
+
+`eyebrow` puts a short label in capitals above the title (“Prevent” above “Awareness and audits”), colored by `--eyebrow-color`. `surface="glass"` makes the card a milky, translucent pane: `--glass-bg`, a light edge `--glass-border`, `backdrop-filter: blur(var(--glass-blur))` and `--glass-shadow` (in place of the `none` and `low` shadows). The background shows through blurred, so use it over a hero, a brand band, an image or a gradient; forms, tables and long text stay on solid cards. A band that stays dark in the light theme too sets the dark token values on itself (in the Layer8 Design System the class `l8c-on-dark`).
+
+```html
+<section class="hero">
+  <l8c-card surface="glass" eyebrow="Prevent" title="Awareness and audits">…</l8c-card>
+</section>
+```
+
+### Pill buttons for header actions
+
+`pill` gives `l8c-button` fully rounded ends (`--radius-pill`); an icon-only button becomes round. Only the shape changes. Header actions such as theme, search, language and sign in are `size="mini" pill`, `ghost` for the quiet ones and `primary` for the main one; buttons in forms, dialogs and tables keep the standard corners.
+
+```html
+<l8c-button icon="search" size="mini" pill ariaLabel="Search" />
+<l8c-button action="ghost" size="mini" pill>DE</l8c-button>
+<l8c-button action="primary" size="mini" pill>Sign in</l8c-button>
+```
+
+### Section tabs
+
+`l8c-tabs` switches between views of one page (Personal overview · Team overview). The tabs sit on a rail, a hairline across the full width that is the top edge of the content below; the active tab has a 3px `--primary` underline on the rail. Hover fills the whole tab with `--text-hover` (and a `--border-strong` underline), keyboard focus draws a 2px ring inside its edge, so label and underline are always inside them. `size="large"` (default, `--font-size-lg`) for page sections, `medium` (`--font-size-base`) inside cards; each tab can have an `icon` before and a `count` after the label, and can be `disabled`. Project the content of the active tab: it becomes the tab panel under the rail. On narrow screens the row scrolls sideways and keeps the active tab in view.
+
+`role="tablist"` named by `label`, each tab `role="tab"` with `aria-selected` and `aria-controls`, the content `role="tabpanel"` named by the active tab. Tab enters at the active tab; ArrowLeft / ArrowRight show the previous / next tab, Home / End the first / last, disabled tabs are skipped. For section tabs use `l8c-tabs` instead of `l8c-button action="tab"`; for navigation between pages use `l8c-side-nav`.
+
+```html
+<l8c-tabs label="Overview" [tabs]="tabs" [(active)]="view">
+  @if (view() === 'personal') {
+    <app-personal-overview />
+  } @else {
+    <app-team-overview />
+  }
+</l8c-tabs>
+```
+
+### Side nav groups and links
+
+An item with `children` is a group, such as Manage with Templates and Users.
+
+- **The group row only opens and closes the sub-items.** It never emits `itemSelected`. A chevron on the right points right while the group is closed and turns down while it is open.
+- **Several groups can be open at once.** The group of the `active` entry opens whenever `active` changes. On that page the user can still close it.
+- **The open groups are remembered** in `localStorage` under `groupsStorageKey` (default `l8c-side-nav-open-groups`). localStorage is per origin, so each app keeps its own. Bind `null` to remember nothing.
+- **Sub-items** stand indented beside a guide line, and the active one marks its piece of the line. A closed group keeps them in the DOM, hidden and `inert`.
+- **One box:** a group that holds the active entry shows a primary icon and a semibold label, but no box. The box belongs to the entry.
+- **Accessibility:** the group button has `aria-expanded` and `aria-controls`; only the active entry has `aria-current="page"`.
+- **Collapsed rail:** a group shows a small chevron on its icon and opens a flyout next to the rail.
+
+Give items and sub-items an `href` and they render as links in the list inside `<nav>`, so Ctrl or Cmd click, the middle button and "Open in new tab" work.
+- A plain click still only emits `itemSelected` and keeps the browser from loading the page, so routing stays with the app.
+- On a group, `href` is ignored.
+
+```ts
+items: SideNavItem[] = [
+  {
+    key: 'manage',
+    label: 'Manage',
+    icon: 'table',
+    children: [
+      { key: 'templates', label: 'Templates', href: '/templates' },
+      { key: 'users', label: 'Users', href: '/users' },
+    ],
+  },
+  { key: 'overview', label: 'Overview', icon: 'list-checks', href: '/overview' },
+];
+```
+
+```html
+<l8c-side-nav [items]="items" [active]="active()" (itemSelected)="navigate($event)" />
+```
 
 ### Side nav help links and footer
 
@@ -128,9 +220,43 @@ Give a `SideNavItem` or `SideNavSubItem` a `helpLink` (such as the matching user
 
 The open dialog is a flex column capped at 90vh: the header keeps its height, only the content scrolls, and the content keeps an 8px gutter so focus rings and hover glows at its edge are not clipped. `contentLayout="flex"` makes the content area a non-scrolling flex column, for projected content that scrolls a part of itself and pins the rest.
 
+### Select placeholder
+
+`l8c-select` keeps the chosen value; the `placeholder` is an empty first option that shows only while nothing is chosen. For an "Add …" picker that should return to its placeholder after each pick, set `resetAfterSelect`: `(valueChange)` and the form get the chosen value, then the form gets `""` again. Without a `placeholder` there is nothing to return to and `resetAfterSelect` has no effect.
+
+```html
+<l8c-select [options]="users" placeholder="Add member…" resetAfterSelect (valueChange)="add($event)" />
+```
+
+### Radio group
+
+`l8c-radio-group` is a required choice between a few options as one form field, framed like `l8c-input` and `l8c-select`: label (with `*` when `required`), the options as `l8c-radio`, then the `error` or the `hint`. Use it instead of a select when all options fit on the screen (up to about five); nothing is chosen until the person picks. `options` takes the option model of `l8c-select` plus `disabled` per option. `layout="horizontal"` (default) wraps the options in a row, `vertical` stacks them; `appearance="row"` frames each option (and with an `error` the unchosen frames in the error colour). The value is the chosen option's `value`, `""` while nothing is chosen; works with `[(value)]` and as a form control, which counts as touched when the focus leaves the group.
+
+`role="radiogroup"` is named by the label (`ariaLabel` without one), with `aria-required`, `aria-invalid` and the error or hint as description. Tab enters the group at the chosen option, the arrow keys move the choice and skip disabled options, a 2px ring marks the focused option.
+
+```html
+<l8c-radio-group
+  label="Reason"
+  required
+  [options]="reasons"
+  [formControl]="reason"
+  [error]="reason.touched && reason.invalid ? 'Choose a reason.' : undefined"
+/>
+```
+
 ### Tooltips
 
 `[l8cTooltip]="'Edit questionnaire'"` on any element shows the text after `tooltipDelay` (300 ms) on hover or focus and hides on leave, blur or Escape. `tooltipPlacement` is `top` (default), `bottom`, `left` or `right`; there is no automatic flipping, but the tooltip stays inside the viewport. It is rendered into `<body>` with a fixed position, so tables and dialogs never clip it, and it adds `aria-describedby` to the element while it shows: keep the element's own accessible name (`ariaLabel`), the tooltip only describes. Text only, at most a short sentence.
+
+### Notification badge
+
+`l8c-notification-badge` pins an unread count to the top right corner of the element it wraps, usually an icon-only `l8c-button`. It is hidden at `count` 0; counts above `max` (default 99) read `99+`. `dot` shows a bare dot instead of the number, `show` forces the badge on or off. `tone` is `error` (default), `primary`, `success` or `warning`; the badge has a 2px ring in `--surface-2` so it stands off the icon. It is `aria-hidden` and takes no pointer events: name the count in the control's own label.
+
+```html
+<l8c-notification-badge [count]="unread()">
+  <l8c-button icon="bell" [ariaLabel]="unread() ? 'Notifications, ' + unread() + ' unread' : 'Notifications'" />
+</l8c-notification-badge>
+```
 
 ### File input, copy field and status
 
@@ -138,12 +264,12 @@ The open dialog is a flex column capped at 90vh: the header keeps its height, on
 - `l8c-copy-field`: a read-only value (ID, link, token) styled like a disabled input with a copy button at its right end. Only the button copies and is a tab stop; after copying the icon shows a check for 2 s and `copiedMessage` is announced through a live region. `(copiedValue)` reports the copy.
 - `l8c-status`: workflow statuses Draft, Ready, Open, In Progress, Completed, Done and Archived use the `--status-<name>` and `--status-<name>-bg` tokens with `--status-border`; other known statuses (Scheduled, Sent, Approved, Pending, Overdue, …) map to a tone; `tone` overrides. The element carries `data-status` or `data-tone`. Every token has a fallback, so the chip works without the status tokens.
 
-### Date, time and duration
+### Date, time, duration, year and month
 
-- `l8c-date-picker` replaces the browser's native `type="date"`: the field is a button that opens a calendar (weeks start on Monday, arrows move by day and week, PageUp/PageDown by month, Enter picks, Escape closes). `min` / `max` are ISO dates and also appear as attributes on the field, `lang` (`en`, `de`) picks the month names, `todayLabel`, `clearLabel`, `openLabel`, `prevLabel`, `nextLabel` are the translated texts. Works with `[(value)]` and as a form control. `formatDate(iso, lang)` and the `l8cFormatDate` pipe render the platform notation.
-- `l8c-time-picker`: two typed segments (hours stop at 23, minutes at 59, `:` and the arrows jump) plus a clock button that lists every `step` minutes (default 30). Emits `HH:MM`, or `""` while both segments are empty.
+- `l8c-date-picker` replaces the browser's native `type="date"`: the field is a button that opens a calendar (weeks start on Monday, arrows move by day and week, PageUp/PageDown by month, Enter picks, Escape closes). `min` / `max` are ISO dates and also appear as attributes on the field, `lang` (`en`, `de`) picks the month names, `todayLabel`, `clearLabel`, `openLabel`, `prevLabel`, `nextLabel` are the translated texts. Works with `[(value)]` and as a form control. `formatDate(iso, lang)` and the `l8cFormatDate` pipe render the platform notation. The calendar is as wide as the field, between 236px (narrowest readable width) and 284px. `open()` opens the calendar from code, on the current value (or today) with the keyboard focus in the day grid, for example when a "New entry" dialog should start with the date; it does nothing while the picker is disabled or already open. `close()` closes it without moving the focus.
+- `l8c-year-month-picker` picks a year or a month with one click in an overview, made for the header of a card (`slot="title-addon"` of `l8c-card`, see *Card header*). `kind="year"` takes and reports a year as number (`2026`), `kind="month"` a month as `"YYYY-MM"` (`"2026-12"`), shown as “December 2026” in `lang` (`en`, `de`); `min` and `max` have the same type. Without a value it shows the current year or month and reports nothing. The value is a framed control in body size (`--font-size-base`, medium, 28px high), a step below the card title; the arrows beside it (`stepper`, default on) step one year or month and stop at `min` and `max`. The panel is the month and year view of `l8c-date-picker` (same grids, marking and keys): `kind="year"` shows a block of twelve years, `kind="month"` the months of a year, whose title opens the years. Enter, Space or ArrowDown on the value opens it with the focus on the chosen value; Escape goes back from the years to the months, otherwise closes. The panel starts at the left arrow and is as wide as arrows and value, between 200px and 284px. Texts: `chooseLabel`, `prevLabel`, `nextLabel`, `currentLabel` (defaults by kind: “Choose year”, “Previous month”, “This year”, …), `chooseYearLabel`, `prevYearLabel`, `nextYearLabel`, `prevYearsLabel`, `nextYearsLabel`. Works with `[(value)]` and as a form control; `open()` and `close()` as on the date picker.
+- `l8c-time-picker`: two typed segments (hours stop at 23, minutes at 59, `:` and the arrows jump) plus a clock button that lists every `step` minutes (default 30), in a list as wide as the field (96px to 120px). Emits `HH:MM`, or `""` while both segments are empty.
 - `l8c-duration-input`: four segments that fill from the left and hand over on their own; days up to 365. Emits `DD:HH:MM:SS` with empty segments as zero, `""` while nothing is filled; `readOnly` renders the value as text; `legacyHint` shows a stored value that is no duration. `parseDuration`, `formatDuration`, `durationToSegments` and `durationFromSegments` are exported.
-| `l8c-brand-editor` | Organization branding: configurations, logos, theme colors, typography and design tokens; host-controlled |
 
 ### Brand editor
 
@@ -228,6 +354,13 @@ Components style themselves through CSS custom properties and ship with fallback
   --error: #e5484d;
   --success: #30a46c;
   --warning: #f5a524;
+  --eyebrow-color: #389bd6; /* light theme: #134e7a */
+
+  /* Glass cards (l8c-card surface="glass"); light theme: rgba(255, 255, 255, 0.62) / 0.85 */
+  --glass-bg: rgba(255, 255, 255, 0.07);
+  --glass-border: rgba(255, 255, 255, 0.14);
+  --glass-blur: 12px;
+  --glass-shadow: 0 4px 24px rgba(0, 0, 0, 0.18);
 
   /* Typography */
   --font-family: 'Inter', system-ui, sans-serif;

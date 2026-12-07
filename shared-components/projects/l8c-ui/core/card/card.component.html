@@ -4,20 +4,30 @@
   [class.clickable]="clickable()"
   [class.hovered]="isHovered()"
   [class.collapsed]="collapsed()"
+  [class.surface-glass]="surface() === 'glass'"
   (mouseenter)="isHovered.set(true)"
   (mouseleave)="isHovered.set(false)"
   (click)="onClick($event)"
 >
-  @if (title() || subtitle()) {
-    <div class="card-header">
-      <div class="card-header-content">
+  <!-- Always rendered so projected header content has a place; hidden by CSS while empty -->
+  <div class="card-header">
+    <div class="card-header-content">
+      @if (eyebrow()) {
+        <p class="card-eyebrow">{{ eyebrow() }}</p>
+      }
+      <!-- Title and the content next to it, left-aligned; wraps below the title on narrow cards -->
+      <div class="card-title-row">
         @if (title()) {
           <h3 class="card-title">{{ title() }}</h3>
         }
-        @if (subtitle()) {
-          <p class="card-subtitle">{{ subtitle() }}</p>
-        }
+        <ng-content select="[slot='title-addon']"></ng-content>
       </div>
+      @if (subtitle()) {
+        <p class="card-subtitle">{{ subtitle() }}</p>
+      }
+    </div>
+    <div class="card-header-actions">
+      <ng-content select="[slot='header-actions']"></ng-content>
       @if (collapsible()) {
         <button
           class="collapse-button"
@@ -33,7 +43,7 @@
         </button>
       }
     </div>
-  }
+  </div>
 
   @if (!collapsed()) {
     <div class="card-content">
