@@ -15,10 +15,13 @@ $text-muted: var(--text-muted, #98a3b8);
 $border: var(--border, rgba(255, 255, 255, 0.08));
 $border-strong: var(--border-strong, rgba(255, 255, 255, 0.16));
 $primary: var(--primary, #2a7ab8);
+$today-text: var(--eyebrow-color, #{$primary});
 $font-size-sm: var(--font-size-sm, 0.875rem);
 $font-size-xs: var(--font-size-xs, 0.75rem);
 
 $name-width: 176px;
+// Room for the focus ring of a bar on the first or the last day
+$days-inset: 4px;
 
 // Requested: orange stripes at 135deg on a faint orange ground
 @function requested-pattern($stripe) {
@@ -119,12 +122,19 @@ $off-pattern:
 .scroller {
   overflow-x: auto;
   overscroll-behavior-x: contain;
-  scroll-padding-inline-start: $name-width;
+  scroll-padding-inline: $name-width + $days-inset $days-inset;
+
+  &:focus-visible {
+    outline: 2px solid $primary;
+    outline-offset: 2px;
+  }
 }
 
 .grid {
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
+  padding-inline-end: $days-inset;
 }
 
 .header-row,
@@ -140,11 +150,13 @@ $off-pattern:
 // The name column stays in place while the days scroll beneath it
 .corner,
 .name {
+  box-sizing: border-box;
   grid-column: 1;
   position: sticky;
   left: 0;
   z-index: 3;
   align-self: stretch;
+  width: $name-width;
   background: $surface;
 }
 
@@ -226,7 +238,7 @@ $off-pattern:
   }
 
   &.today {
-    color: $primary;
+    color: $today-text;
     font-weight: 700;
   }
 }
@@ -281,6 +293,7 @@ $off-pattern:
   margin: 0 1px;
   border: 1px solid transparent;
   border-radius: 5px;
+  scroll-margin-inline: 6px;
   font-size: $font-size-xs;
   font-weight: 600;
   white-space: nowrap;
@@ -337,5 +350,60 @@ $off-pattern:
     position: sticky;
     left: 0;
     display: inline-block;
+  }
+}
+
+// In forced colors the states keep apart in system colors: absent filled,
+// requested striped, present outlined, today a highlighted line
+@media (forced-colors: active) {
+  .bar,
+  .swatch,
+  .today-line,
+  .off {
+    forced-color-adjust: none;
+  }
+
+  .bar,
+  .swatch,
+  .swatch.half span {
+    &[data-state='present'] {
+      background: Canvas;
+      border-color: GrayText;
+    }
+
+    &[data-state='absent'] {
+      background: Highlight;
+      border-color: Highlight;
+      color: HighlightText;
+    }
+
+    &[data-state='requested'] {
+      background: repeating-linear-gradient(135deg, CanvasText 0 2px, Canvas 2px 6px);
+      border-color: CanvasText;
+      color: CanvasText;
+      text-shadow:
+        0 0 2px Canvas,
+        0 0 3px Canvas,
+        0 0 4px Canvas;
+    }
+  }
+
+  .today-line,
+  .swatch.today {
+    background: Highlight;
+  }
+
+  .off,
+  .swatch[data-state='off'] {
+    background: repeating-linear-gradient(45deg, GrayText 0 1px, Canvas 1px 5px);
+  }
+
+  .swatch[data-state='off'] {
+    border-color: GrayText;
+  }
+
+  .bar:focus-visible {
+    outline-color: Highlight;
+    box-shadow: none;
   }
 }

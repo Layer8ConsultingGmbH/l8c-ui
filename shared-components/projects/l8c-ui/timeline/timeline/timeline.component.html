@@ -1,9 +1,11 @@
 @let view = layout();
 @if (showLegend()) {
   <ul class="legend">
-    <li>
-      <span class="swatch" data-state="present" aria-hidden="true"></span>{{ presentLabel() }}
-    </li>
+    @if (showPresent()) {
+      <li>
+        <span class="swatch" data-state="present" aria-hidden="true"></span>{{ presentLabel() }}
+      </li>
+    }
     <li><span class="swatch" data-state="absent" aria-hidden="true"></span>{{ absentLabel() }}</li>
     <li>
       <span class="swatch" data-state="requested" aria-hidden="true"></span>{{ requestedLabel() }}
@@ -20,7 +22,12 @@
     <li><span class="swatch today" aria-hidden="true"></span>{{ todayLabel() }}</li>
   </ul>
 }
-<div class="scroller">
+<div
+  class="scroller"
+  [attr.tabindex]="focusableScroller() ? 0 : null"
+  [attr.role]="focusableScroller() ? 'region' : null"
+  [attr.aria-label]="focusableScroller() ? ariaLabel() : null"
+>
   <div
     class="grid"
     [attr.data-level]="level()"
@@ -47,7 +54,7 @@
       }
     </div>
     @if (view.weeks.length) {
-      <div class="header-row weeks">
+      <div class="header-row weeks" aria-hidden="true">
         <span class="corner"></span>
         @for (cell of view.weeks; track cell.col) {
           <span class="week" [style.grid-column]="cell.col" [attr.title]="cell.title">{{
@@ -57,7 +64,7 @@
       </div>
     }
     @if (view.days.length) {
-      <div class="header-row days">
+      <div class="header-row days" aria-hidden="true">
         <span class="corner"></span>
         @for (cell of view.days; track cell.col) {
           <span
@@ -109,6 +116,7 @@
               [style.grid-column]="bar.col"
               [attr.aria-label]="bar.tip"
               [l8cTooltip]="bar.tip"
+              (focus)="revealOnKeyboardFocus($event)"
             >
               @if (bar.label) {
                 <span class="bar-label">{{ bar.label }}</span>

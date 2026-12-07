@@ -48,6 +48,7 @@ import {
 
 const SELECTOR = 'l8c-timeline';
 const NAME_WIDTH = 176;
+const DAYS_INSET = 4;
 const FALLBACK_WIDTH = 850;
 const MAX_DAYS = 366;
 const MIN_DAY_WIDTH: Record<TimelineLevel, number> = { days: 26, weeks: 8, months: 2 };
@@ -97,25 +98,37 @@ function isEntry(entry: TimelineEntry | null | undefined): boolean {
 }
 
 function readRows(value: readonly TimelineRow[] | null | undefined): TimelineRow[] {
-  const invalid: unknown[] = [];
+  const notObjects: unknown[] = [];
+  const notArrays: unknown[] = [];
+  const invalidEntries: unknown[] = [];
   const rows: TimelineRow[] = [];
   for (const row of rowsArray(value)) {
-    if (typeof row !== 'object') {
-      invalid.push(row);
+    if (typeof row !== 'object' || Array.isArray(row)) {
+      notObjects.push(row);
       continue;
     }
-    const entries = Array.isArray(row.entries) ? row.entries : [];
+    const given: unknown = row.entries;
+    const entries: TimelineEntry[] = Array.isArray(given) ? given : [];
+    if (!Array.isArray(given) && given !== null && given !== undefined) {
+      notArrays.push(given);
+    }
     const valid = entries.filter(isEntry);
-    invalid.push(...entries.filter((entry) => !isEntry(entry)));
+    invalidEntries.push(...entries.filter((entry) => !isEntry(entry)));
     rows.push(
-      entries === row.entries && valid.length === entries.length ? row : { ...row, entries: valid },
+      entries === given && valid.length === entries.length ? row : { ...row, entries: valid },
     );
   }
-  if (invalid.length) {
+  if (notObjects.length) {
+    warnInvalidInput(SELECTOR, 'rows', notObjects, 'ignored rows that are not objects');
+  }
+  if (notArrays.length) {
+    warnInvalidInput(SELECTOR, 'rows', notArrays, 'entries is not an array, using []');
+  }
+  if (invalidEntries.length) {
     warnInvalidInput(
       SELECTOR,
       'rows',
-      invalid,
+      invalidEntries,
       'ignored entries without a valid from, to and state',
     );
   }
@@ -149,6 +162,23 @@ function span(start: number, days: number): string {
   return `${2 + 2 * start} / span ${2 * days}`;
 }
 
+function isWeekend(date: Date): boolean {
+  const weekday = date.getUTCDay();
+  return weekday === 0 || weekday === 6;
+}
+
+function daysToWorkingDay(edge: string, step: 1 | -1, isOff: (iso: string) => boolean): number {
+  if (!isOff(edge)) {
+    return 0;
+  }
+  for (let days = 1; days <= MAX_DAYS; days++) {
+    if (!isOff(addDays(edge, step * days))) {
+      return days;
+    }
+  }
+  return 0;
+}
+
 /**
  * Availability of a team over a period, one row per person: present, absent
  * and requested as bars on half-day columns, weekends and closed days hatched,
@@ -179,10 +209,11 @@ export class L8cTimelineComponent {
   readonly to = input<string | undefined, string | Date | null | undefined>(undefined, {
     transform: isoDateInput(SELECTOR, 'to'),
   });
+  /** Detail level: header rows and the narrowest day; default `days` */
   readonly level = input<TimelineLevel, TimelineLevel | null | undefined>('days', {
     transform: oneOf(SELECTOR, 'level', TIMELINE_LEVELS, 'days'),
   });
-  /** The day marked as today (ISO date); default the local current date */
+  /** The day marked as today (ISO date); default the local current date, read once on creation */
   readonly today = input<string | undefined, string | Date | null | undefined>(undefined, {
     transform: isoDateInput(SELECTOR, 'today'),
   });
@@ -198,7 +229,7 @@ export class L8cTimelineComponent {
   readonly showLegend = input<boolean, BooleanInput>(true, {
     transform: booleanInput(SELECTOR, 'showLegend', true),
   });
-  /** Language of the month and weekday names: `en` or `de` */
+  /** Language of the month and weekday names: `en` (default) or `de` */
   readonly lang = input<TimelineLang, string | null | undefined>('en', { transform: readLang });
   /** Accessible name of the whole timeline */
   readonly ariaLabel = input<string, StringInput>('Availability', {
@@ -251,7 +282,8 @@ export class L8cTimelineComponent {
   private readonly width = signal(0);
   private cutRange = '';
 
-  private readonly currentDay = computed(() => this.today() ?? localToday());
+  private readonly createdDay = localToday();
+  private readonly currentDay = computed(() => this.today() ?? this.createdDay);
 
   private readonly range = computed(() => {
     const today = this.currentDay();
@@ -270,13 +302,14 @@ export class L8cTimelineComponent {
   });
 
   protected readonly layout = computed(() => {
-    const { from, count } = this.range();
+    const { from, to, count } = this.range();
     const level = this.level();
     const lang = this.lang();
     const today = this.currentDay();
     const closed = new Map(this.closedDays().map((day) => [day.date, day.label ?? '']));
     const minDay = MIN_DAY_WIDTH[level];
-    const available = this.width() > 0 ? this.width() - NAME_WIDTH : FALLBACK_WIDTH;
+    const available =
+      this.width() > 0 ? this.width() - NAME_WIDTH - 2 * DAYS_INSET : FALLBACK_WIDTH;
     const dayWidth = Math.max(minDay, available / count);
     const fine = dayWidth >= FINE_DAY_WIDTH;
 
@@ -292,7 +325,7 @@ export class L8cTimelineComponent {
       const iso = isoOf(date);
       const weekday = date.getUTCDay();
       const closedLabel = closed.get(iso);
-      const isOff = weekday === 0 || weekday === 6 || closedLabel !== undefined;
+      const isOff = isWeekend(date) || closedLabel !== undefined;
       isos.push(iso);
       off.push(isOff);
       if (i === 0 || (date.getUTCMonth() === 0 && date.getUTCDate() === 1)) {
@@ -343,28 +376,45 @@ export class L8cTimelineComponent {
       const label = px >= 130 ? full : px >= 84 ? `${short} ${year}` : px >= 44 ? short : '';
       return { label, title: full };
     });
+    const weekLabel = this.weekLabel();
+    const weekShortLabel = this.weekShortLabel();
+    const weekLongMin = 64 + 9 * Math.max(0, weekLabel.length - 'Week'.length);
+    const weekShortMin = 34 + 9 * Math.max(0, weekShortLabel.length - 'W'.length);
     const weeks =
       level === 'months'
         ? []
         : cells(weekStarts, (iso, px) => {
             const week = isoWeek(utcDate(iso));
-            const long = `${this.weekLabel()} ${week}`;
-            const short = `${this.weekShortLabel()}${week}`;
+            const long = `${weekLabel} ${week}`;
+            const short = `${weekShortLabel}${week}`;
             return {
-              label: level === 'days' && px >= 64 ? long : px >= 34 ? short : '',
+              label: level === 'days' && px >= weekLongMin ? long : px >= weekShortMin ? short : '',
               title: long,
             };
           });
 
+    const isOffDay = (iso: string): boolean => isWeekend(utcDate(iso)) || closed.has(iso);
+    const lead = daysToWorkingDay(from, -1, isOffDay);
+    const trail = daysToWorkingDay(to, 1, isOffDay);
     const todayIndex = daysBetween(from, today);
     return {
       count,
       isos,
-      off,
       dayWidth,
       fine,
-      columns: `${NAME_WIDTH}px repeat(${2 * count}, minmax(0, 1fr))`,
-      minWidth: Math.ceil(NAME_WIDTH + count * minDay),
+      scrolls: count * minDay > available,
+      bridging: {
+        from: addDays(from, -lead),
+        to: addDays(to, trail),
+        lead,
+        off: [
+          ...Array.from({ length: lead }, (_, k) => isOffDay(addDays(from, k - lead))),
+          ...off,
+          ...Array.from({ length: trail }, (_, k) => isOffDay(addDays(to, k + 1))),
+        ],
+      },
+      columns: `${NAME_WIDTH + DAYS_INSET}px repeat(${2 * count}, minmax(0, 1fr))`,
+      minWidth: Math.ceil(NAME_WIDTH + 2 * DAYS_INSET + count * minDay),
       years,
       months,
       weeks,
@@ -375,8 +425,8 @@ export class L8cTimelineComponent {
   });
 
   protected readonly rowViews = computed(() => {
-    const { from, to } = this.range();
-    const { count, isos, off, dayWidth, fine } = this.layout();
+    const { count, isos, bridging, dayWidth, fine } = this.layout();
+    const { from, to, lead, off } = bridging;
     const base: HalfDay = this.showPresent() ? 'present' : 'empty';
     const lang = this.lang();
     const labels = { absent: this.absentLabel(), requested: this.requestedLabel() };
@@ -385,7 +435,7 @@ export class L8cTimelineComponent {
     const separator = ` ${this.rangeSeparator()} `;
 
     return this.rows().map((row) => {
-      const rank = new Uint8Array(2 * count);
+      const rank = new Uint8Array(2 * off.length);
       for (const entry of row.entries) {
         if (entry.to < from || entry.from > to) {
           continue;
@@ -395,7 +445,7 @@ export class L8cTimelineComponent {
           entry.from < from ? 0 : 2 * daysBetween(from, entry.from) + (entry.startsAtNoon ? 1 : 0);
         const last =
           entry.to > to
-            ? 2 * count - 1
+            ? rank.length - 1
             : 2 * daysBetween(from, entry.to) + (entry.endsAtNoon && !afternoonOnly ? 0 : 1);
         const value = entry.state === 'absent' ? 2 : 1;
         for (let half = first; half <= last; half++) {
@@ -406,7 +456,7 @@ export class L8cTimelineComponent {
         off[half >> 1] ? 'off' : value === 2 ? 'absent' : value === 1 ? 'requested' : base,
       );
 
-      const filled = halves.slice();
+      const bridged = halves.slice();
       for (let start = 0; start < halves.length; start++) {
         if (halves[start] !== 'off') {
           continue;
@@ -417,11 +467,12 @@ export class L8cTimelineComponent {
         }
         const before = halves[start - 1];
         if (before !== undefined && before === halves[end + 1] && (before !== 'present' || !fine)) {
-          filled.fill(before, start, end + 1);
+          bridged.fill(before, start, end + 1);
         }
         start = end;
       }
 
+      const filled = bridged.slice(2 * lead, 2 * (lead + count));
       const bars: Bar[] = [];
       for (let start = 0; start < filled.length; start++) {
         const state = filled[start];
@@ -462,6 +513,12 @@ export class L8cTimelineComponent {
     });
   });
 
+  protected readonly focusableScroller = computed(
+    () =>
+      this.layout().scrolls &&
+      !this.rowViews().some((row) => row.bars.some((bar) => bar.state !== 'present')),
+  );
+
   constructor() {
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     const destroyRef = inject(DestroyRef);
@@ -474,5 +531,13 @@ export class L8cTimelineComponent {
       observer.observe(host);
       destroyRef.onDestroy(() => observer.disconnect());
     });
+  }
+
+  protected revealOnKeyboardFocus(event: FocusEvent): void {
+    const bar = event.target as HTMLElement;
+    if (bar.matches(':focus-visible')) {
+      // jsdom has no scrollIntoView
+      bar.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    }
   }
 }

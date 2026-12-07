@@ -30,10 +30,12 @@ const OFFSET = 6;
  * the same in every browser and also shows on keyboard focus.
  *
  * The tooltip adds a description (`aria-describedby` while it shows), it
- * does not name the control - keep the element's own accessible name. It
- * is rendered into `<body>` with a fixed position, so it is never clipped
- * by a scrolling table or a dialog. Shows after `tooltipDelay` (300 ms),
- * hides on leave, blur or Escape. Text only, at most a short sentence.
+ * does not name the control - keep the element's own accessible name. A
+ * text equal to the element's `aria-label` adds no description, so it is
+ * not read twice. It is rendered into `<body>` with a fixed position, so it
+ * is never clipped by a scrolling table or a dialog. Shows after
+ * `tooltipDelay` (300 ms), hides on leave, blur, Escape or when a scroll
+ * container around the element scrolls. Text only, at most a short sentence.
  *
  * @example
  * <l8c-button [icon]="'pencil'" [ariaLabel]="'Edit'" [l8cTooltip]="'Edit questionnaire'" />
@@ -64,7 +66,9 @@ export class L8cTooltipDirective {
 
   private tooltip: HTMLElement | null = null;
   private timer?: ReturnType<typeof setTimeout>;
+  private describing = false;
   private describedByBefore: string | null = null;
+  private stopListeningToScroll?: () => void;
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.hide());
@@ -120,10 +124,27 @@ export class L8cTooltipDirective {
     this.renderer.appendChild(document.body, tooltip);
     this.tooltip = tooltip;
     this.position(tooltip);
+    this.stopListeningToScroll = this.renderer.listen(
+      'document',
+      'scroll',
+      (event: Event) => this.hideWhenAncestorScrolls(event),
+      { capture: true, passive: true },
+    );
 
-    this.describedByBefore = element.getAttribute('aria-describedby');
-    const described = [this.describedByBefore, this.id].filter(Boolean).join(' ');
-    this.renderer.setAttribute(element, 'aria-describedby', described);
+    if (element.getAttribute('aria-label')?.trim() !== text) {
+      this.describing = true;
+      this.describedByBefore = element.getAttribute('aria-describedby');
+      const described = [this.describedByBefore, this.id].filter(Boolean).join(' ');
+      this.renderer.setAttribute(element, 'aria-describedby', described);
+    }
+  }
+
+  private hideWhenAncestorScrolls(event: Event): void {
+    const scrolled = event.target;
+    const element = this.host.nativeElement;
+    if (scrolled instanceof Element && scrolled !== element && scrolled.contains(element)) {
+      this.hide();
+    }
   }
 
   private hide(): void {
@@ -133,12 +154,18 @@ export class L8cTooltipDirective {
     }
     this.renderer.removeChild(document.body, this.tooltip);
     this.tooltip = null;
+    this.stopListeningToScroll?.();
+    this.stopListeningToScroll = undefined;
+    if (!this.describing) {
+      return;
+    }
     const element = this.host.nativeElement;
     if (this.describedByBefore) {
       this.renderer.setAttribute(element, 'aria-describedby', this.describedByBefore);
     } else {
       this.renderer.removeAttribute(element, 'aria-describedby');
     }
+    this.describing = false;
     this.describedByBefore = null;
   }
 

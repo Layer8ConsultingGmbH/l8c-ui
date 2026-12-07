@@ -25,6 +25,28 @@ class HostComponent {
 @Component({
   imports: [L8cTooltipDirective],
   template: `
+    <div class="scroller" style="overflow: auto">
+      <button
+        type="button"
+        [attr.aria-label]="label()"
+        [attr.aria-describedby]="describedBy()"
+        [l8cTooltip]="'Ada: Absent, Mon 14 Dec 2026'"
+        [tooltipDelay]="100"
+      >
+        Ada
+      </button>
+    </div>
+    <div class="elsewhere" style="overflow: auto"></div>
+  `,
+})
+class LabelledHostComponent {
+  label = signal<string | null>('Ada: Absent, Mon 14 Dec 2026');
+  describedBy = signal<string | null>('hint');
+}
+
+@Component({
+  imports: [L8cTooltipDirective],
+  template: `
     <button type="button" [l8cTooltip]="text" [tooltipPlacement]="placement" [tooltipDelay]="delay">
       Edit
     </button>
@@ -123,6 +145,85 @@ describe('L8cTooltipDirective', () => {
     fixture.destroy();
 
     expect(tooltip()).toBeNull();
+  });
+
+  describe('on an element named by the same text', () => {
+    let labelled: ComponentFixture<LabelledHostComponent>;
+    const labelledButton = (): HTMLButtonElement => labelled.nativeElement.querySelector('button');
+    const showTooltip = (): void => {
+      labelledButton().dispatchEvent(new Event('focusin'));
+      vi.advanceTimersByTime(100);
+    };
+
+    beforeEach(() => {
+      labelled = TestBed.createComponent(LabelledHostComponent);
+      labelled.detectChanges();
+    });
+
+    afterEach(() => {
+      labelled.destroy();
+    });
+
+    it('shows the tooltip but keeps the own description untouched', () => {
+      showTooltip();
+      expect(tooltip()?.textContent).toBe('Ada: Absent, Mon 14 Dec 2026');
+      expect(labelledButton().getAttribute('aria-describedby')).toBe('hint');
+
+      labelledButton().dispatchEvent(new Event('focusout'));
+      expect(tooltip()).toBeNull();
+      expect(labelledButton().getAttribute('aria-describedby')).toBe('hint');
+    });
+
+    it('adds no description without one of its own', () => {
+      labelled.componentInstance.describedBy.set(null);
+      labelled.detectChanges();
+      showTooltip();
+      expect(tooltip()).not.toBeNull();
+      expect(labelledButton().hasAttribute('aria-describedby')).toBe(false);
+    });
+
+    it('describes the element once its label differs from the text', () => {
+      labelled.componentInstance.label.set('Ada');
+      labelled.detectChanges();
+      showTooltip();
+      expect(labelledButton().getAttribute('aria-describedby')).toBe(`hint ${tooltip()!.id}`);
+    });
+
+    it('hides when a scroll container around the element scrolls', () => {
+      labelled.componentInstance.label.set('Ada');
+      labelled.detectChanges();
+      showTooltip();
+
+      labelled.nativeElement.querySelector('.scroller').dispatchEvent(new Event('scroll'));
+      expect(tooltip()).toBeNull();
+      expect(labelledButton().getAttribute('aria-describedby')).toBe('hint');
+    });
+
+    it('stays when the page or an unrelated element scrolls', () => {
+      showTooltip();
+      labelled.nativeElement.querySelector('.elsewhere').dispatchEvent(new Event('scroll'));
+      document.dispatchEvent(new Event('scroll'));
+      window.dispatchEvent(new Event('scroll'));
+      expect(tooltip()).not.toBeNull();
+    });
+
+    it('stays when the element scrolls its own content', () => {
+      showTooltip();
+      labelledButton().dispatchEvent(new Event('scroll'));
+      expect(tooltip()).not.toBeNull();
+    });
+
+    it('stops listening for scrolls once hidden', () => {
+      const removeListener = vi.spyOn(document, 'removeEventListener');
+      showTooltip();
+      labelledButton().dispatchEvent(new Event('focusout'));
+      expect(removeListener).toHaveBeenCalledWith(
+        'scroll',
+        expect.any(Function),
+        expect.objectContaining({ capture: true }),
+      );
+      removeListener.mockRestore();
+    });
   });
 
   describe('input validation', () => {
