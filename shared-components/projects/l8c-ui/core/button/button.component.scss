@@ -45,6 +45,19 @@ button {
   }
 }
 
+// Projected content is a row of centred items 0.5rem apart (DS Button children), so an
+// icon next to the text sits on the text's centre line like the icon input
+.btn-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  // At least one text line high, so a button holding only a small icon matches a text button
+  &:not(:empty) {
+    min-height: 1lh;
+  }
+}
+
 // Size variants
 .btn-mini {
   font-size: var(--font-size-sm, 0.875rem);
