@@ -67,6 +67,7 @@ The package is split into entry points, each built into its own file. Every symb
 | `@l8c/ui/table` | `l8c-table` (`TableColumn`, `PageableData`, `CellType`, `ColumnSort`, `CellBadge`), `l8c-pagination` (`PageChangeEvent`) |
 | `@l8c/ui/file-input` | `l8c-file-input` (`FileInputItem`) |
 | `@l8c/ui/brand` | `l8c-brand-editor`, `l8c-color-input`, `BRAND_EDITOR_LABELS`, `mergeBrandEditorLabels` |
+| `@l8c/ui/timeline` | `l8c-timeline` (`TimelineLevel`, `TimelineState`, `TimelineEntry`, `TimelineRow`, `TimelineClosedDay`) |
 | `@l8c/ui/internal` | Helpers shared by the entry points (input validation). Not part of the public API and may change in any release |
 
 The brand model is part of `@l8c/ui/core`, not of `@l8c/ui/brand`: an app that applies a brand at start-up with `applyBrand` does not load the brand editor for it.
@@ -88,6 +89,7 @@ import { L8cDatePickerComponent } from '@l8c/ui/pickers';
 | `l8c-search-field` | Search input |
 | `l8c-table` | Data table with sorting and pageable data |
 | `l8c-pagination` | Pagination controls |
+| `l8c-timeline` | Availability of a team over a period, one row per person: present, absent and requested on half days |
 | `l8c-carousel` / `l8c-carousel-slide` | Slide carousel |
 | `l8c-dialog` / `l8c-confirm-dialog` | Modal dialogs; the confirm dialog asks a question (`mode="confirm"`, cancel and confirm) or shows a message with a single close button (`mode="info"`) |
 | `l8c-navigation-bar` / `l8c-side-nav` | App navigation |
@@ -246,7 +248,7 @@ The open dialog is a flex column capped at 90vh: the header keeps its height, on
 
 ### Tooltips
 
-`[l8cTooltip]="'Edit questionnaire'"` on any element shows the text after `tooltipDelay` (300 ms) on hover or focus and hides on leave, blur or Escape. `tooltipPlacement` is `top` (default), `bottom`, `left` or `right`; there is no automatic flipping, but the tooltip stays inside the viewport. It is rendered into `<body>` with a fixed position, so tables and dialogs never clip it, and it adds `aria-describedby` to the element while it shows: keep the element's own accessible name (`ariaLabel`), the tooltip only describes. Text only, at most a short sentence.
+`[l8cTooltip]="'Edit questionnaire'"` on any element shows the text after `tooltipDelay` (300 ms) on hover or focus and hides on leave, blur, Escape or when a scroll container around the element scrolls. `tooltipPlacement` is `top` (default), `bottom`, `left` or `right`; there is no automatic flipping, but the tooltip stays inside the viewport. It is rendered into `<body>` with a fixed position, so tables and dialogs never clip it, and it adds `aria-describedby` to the element while it shows, unless its text equals the element's `aria-label`: keep the element's own accessible name (`ariaLabel`), the tooltip only describes. Text only, at most a short sentence.
 
 ### Notification badge
 
@@ -256,6 +258,34 @@ The open dialog is a flex column capped at 90vh: the header keeps its height, on
 <l8c-notification-badge [count]="unread()">
   <l8c-button icon="bell" [ariaLabel]="unread() ? 'Notifications, ' + unread() + ' unread' : 'Notifications'" />
 </l8c-notification-badge>
+```
+
+### Timeline
+
+`l8c-timeline` shows the availability of a team over a period, one row per person. Every day has two half columns, so an entry can start at noon (`startsAtNoon`) or end at noon (`endsAtNoon`); a single day with both covers the afternoon. Absent beats requested beats present on the same half-day. Entries of one state in a row form one bar, and an absence or a request continues across weekends and closed days when it goes on after them, also at the start and the end of the period: there the working day outside the period counts (closed days outside it only when they are in `closedDays`). With `showPresent` (default) every working half-day without an entry is present; weekends and `closedDays` never are. The timeline only displays: the page owns the period, the level and any filter.
+
+- **Period:** `from` and `to` are ISO dates (or `Date`), both inclusive. Without `from` the period starts on the first day of the month of `today`, and without `to` it ends on the last day of that month, so set both for a period outside the current month. `today` (ISO date or `Date`, default the local current date, read once when the timeline is created) is the day that is marked; bind it on a page that stays open over midnight. A `to` before `from` shows that one day; a period longer than 366 days is cut to 366 days with a warning.
+- **Level:** `days` (default) shows a month, an ISO week and a day row, `weeks` a month and a week row, `months` a year and a month row. The days share the width of the component, at least 26, 8 or 2px a day; a longer period scrolls sideways under the sticky names. Labels shorten with the space (December 2026, Dec 2026, Dec; Week 50, W50); a `weekLabel` or `weekShortLabel` longer than the English one needs about 9px more per letter.
+- **Marks:** weekends and closed days are hatched while a day is at least 6px wide, today is a 2px `--primary` line with its weekday and date in bold `--eyebrow-color` (fallback `--primary`), and bars from 76px on show their state. `showLegend` (default) explains the marks above the grid; it lists present only while `showPresent` is on.
+- **Texts:** `lang` (`en` default, `de`) names the months and weekdays. Every text is an input with an English default: `presentLabel`, `absentLabel`, `requestedLabel`, `halfDayLabel`, `closedLabel`, `todayLabel`, `weekLabel`, `weekShortLabel` (a German page passes `KW`), `fromNoonLabel`, `untilNoonLabel`, `rangeSeparator`, `emptyLabel` and `ariaLabel`.
+- **Accessibility:** the timeline is a `group` named by `ariaLabel`. Absent and requested bars are focusable images named by their text, for example "Ada: Absent, Mon 08 Mar 2027 (from noon) to Fri 12 Mar 2027", which `l8cTooltip` shows on hover and focus; a bar that gets keyboard focus scrolls into view next to the names. Present bars, hatching, the today line, the legend swatches and the week and day rows are `aria-hidden`; the year and month rows stay readable. When the grid scrolls sideways without an absent or requested bar, the grid itself is a focusable `region` named by `ariaLabel`, so the keyboard can scroll it. In forced colors (high contrast) absent is filled with `Highlight`, requested striped in `CanvasText`, present outlined in `GrayText`, and today is a `Highlight` line.
+
+```ts
+team: TimelineRow[] = [
+  {
+    id: 'ada',
+    name: 'Ada',
+    suffix: '(you)',
+    entries: [{ from: '2027-03-08', to: '2027-03-12', state: 'absent', startsAtNoon: true }],
+  },
+  { id: 'ben', name: 'Ben', entries: [{ from: '2027-03-22', to: '2027-03-24', state: 'requested' }] },
+  { id: 'chris', name: 'Chris', entries: [] },
+];
+closed: TimelineClosedDay[] = [{ date: '2027-03-19', label: 'Office closed' }];
+```
+
+```html
+<l8c-timeline [rows]="team" from="2027-03-01" to="2027-03-31" level="days" [closedDays]="closed" />
 ```
 
 ### File input, copy field and status
@@ -361,6 +391,17 @@ Components style themselves through CSS custom properties and ship with fallback
   --glass-border: rgba(255, 255, 255, 0.14);
   --glass-blur: 12px;
   --glass-shadow: 0 4px 24px rgba(0, 0, 0, 0.18);
+
+  /* Availability (l8c-timeline) */
+  --availability-present-bg: rgba(16, 185, 129, 0.24); /* light theme: rgba(16, 185, 129, 0.20) */
+  --availability-present-border: rgba(16, 185, 129, 0.80); /* light theme: #059669 */
+  --availability-absent: #7c3aed;
+  --on-availability-absent: #ffffff;
+  --availability-absent-border: #a78bfa; /* light theme: #6d28d9 */
+  --availability-requested-stripe: rgba(255, 149, 0, 0.45); /* light theme: rgba(255, 149, 0, 0.55) */
+  --availability-requested-bg: rgba(255, 149, 0, 0.12); /* light theme: rgba(255, 149, 0, 0.14) */
+  --availability-requested-border: #ff9500; /* light theme: #d97706 */
+  --availability-off-stripe: rgba(152, 163, 184, 0.18); /* light theme: rgba(100, 116, 139, 0.24) */
 
   /* Typography */
   --font-family: 'Inter', system-ui, sans-serif;

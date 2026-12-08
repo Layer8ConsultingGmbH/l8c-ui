@@ -1,0 +1,134 @@
+@let view = layout();
+@if (showLegend()) {
+  <ul class="legend">
+    @if (showPresent()) {
+      <li>
+        <span class="swatch" data-state="present" aria-hidden="true"></span>{{ presentLabel() }}
+      </li>
+    }
+    <li><span class="swatch" data-state="absent" aria-hidden="true"></span>{{ absentLabel() }}</li>
+    <li>
+      <span class="swatch" data-state="requested" aria-hidden="true"></span>{{ requestedLabel() }}
+    </li>
+    <li>
+      <span class="swatch half" aria-hidden="true">
+        <span data-state="present"></span><span data-state="absent"></span>
+      </span>
+      {{ halfDayLabel() }}
+    </li>
+    @if (view.fine) {
+      <li><span class="swatch" data-state="off" aria-hidden="true"></span>{{ closedLabel() }}</li>
+    }
+    <li><span class="swatch today" aria-hidden="true"></span>{{ todayLabel() }}</li>
+  </ul>
+}
+<div
+  class="scroller"
+  [attr.tabindex]="focusableScroller() ? 0 : null"
+  [attr.role]="focusableScroller() ? 'region' : null"
+  [attr.aria-label]="focusableScroller() ? ariaLabel() : null"
+>
+  <div
+    class="grid"
+    [attr.data-level]="level()"
+    [class.coarse]="!view.fine"
+    [style.min-width.px]="view.minWidth"
+    [style.--_columns]="view.columns"
+  >
+    @if (view.years.length) {
+      <div class="header-row years">
+        <span class="corner"></span>
+        @for (cell of view.years; track cell.col) {
+          <span class="mark" [style.grid-column]="cell.col" [attr.title]="cell.title">
+            <span class="mark-label">{{ cell.label }}</span>
+          </span>
+        }
+      </div>
+    }
+    <div class="header-row months">
+      <span class="corner"></span>
+      @for (cell of view.months; track cell.col) {
+        <span class="mark" [style.grid-column]="cell.col" [attr.title]="cell.title">
+          <span class="mark-label">{{ cell.label }}</span>
+        </span>
+      }
+    </div>
+    @if (view.weeks.length) {
+      <div class="header-row weeks" aria-hidden="true">
+        <span class="corner"></span>
+        @for (cell of view.weeks; track cell.col) {
+          <span class="week" [style.grid-column]="cell.col" [attr.title]="cell.title">{{
+            cell.label
+          }}</span>
+        }
+      </div>
+    }
+    @if (view.days.length) {
+      <div class="header-row days" aria-hidden="true">
+        <span class="corner"></span>
+        @for (cell of view.days; track cell.col) {
+          <span
+            class="day"
+            [class.closed]="cell.closed"
+            [class.today]="cell.today"
+            [style.grid-column]="cell.col"
+            [attr.title]="cell.title"
+          >
+            <span>{{ cell.weekday }}</span>
+            <span>{{ cell.day }}</span>
+          </span>
+        }
+      </div>
+    }
+    @for (row of rowViews(); track row.id) {
+      <div class="row">
+        <span class="name" [attr.title]="row.title">
+          <span class="name-text">{{ row.name }}</span>
+          @if (row.suffix) {
+            <span class="suffix">{{ row.suffix }}</span>
+          }
+        </span>
+        @for (off of view.offDays; track off.col) {
+          <span
+            class="off"
+            [style.grid-column]="off.col"
+            [attr.title]="off.title"
+            aria-hidden="true"
+          ></span>
+        }
+        @if (view.todayCol) {
+          <span class="today-line" [style.grid-column]="view.todayCol" aria-hidden="true"></span>
+        }
+        @for (bar of row.bars; track bar.start) {
+          @if (bar.state === 'present') {
+            <span
+              class="bar"
+              data-state="present"
+              [style.grid-column]="bar.col"
+              aria-hidden="true"
+            ></span>
+          } @else {
+            <span
+              class="bar"
+              role="img"
+              tabindex="0"
+              [attr.data-state]="bar.state"
+              [style.grid-column]="bar.col"
+              [attr.aria-label]="bar.tip"
+              [l8cTooltip]="bar.tip"
+              (focus)="revealOnKeyboardFocus($event)"
+            >
+              @if (bar.label) {
+                <span class="bar-label">{{ bar.label }}</span>
+              }
+            </span>
+          }
+        }
+      </div>
+    } @empty {
+      <p class="empty">
+        <span>{{ emptyLabel() }}</span>
+      </p>
+    }
+  </div>
+</div>
