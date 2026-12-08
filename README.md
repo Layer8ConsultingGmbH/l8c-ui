@@ -79,7 +79,7 @@ import { L8cDatePickerComponent } from '@l8c/ui/pickers';
 
 | Component | Description |
 | --- | --- |
-| `l8c-button` | Button with actions (`primary`, `secondary`, `ghost`, `danger`, …), sizes, tones, optional icon and `pill` shape |
+| `l8c-button` | Button with actions (`primary`, `secondary`, `ghost`, `danger`, …), sizes, tones, optional icon and `pill` shape; projected content is a row of centred items 0.5rem apart, so an `l8c-icon` in the button text sits like the `icon` input |
 | `l8c-card` | Content card container; header content next to the title, header actions, optional eyebrow and glass surface |
 | `l8c-input` / `l8c-number-input` | Text and number form fields |
 | `l8c-checkbox` / `l8c-radio` | Selection controls |

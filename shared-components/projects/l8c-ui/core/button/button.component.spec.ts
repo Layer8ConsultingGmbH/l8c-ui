@@ -1,5 +1,26 @@
-﻿import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { L8cButtonComponent } from './button.component';
+﻿import { Component, signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { L8cIconComponent } from '../icon/icon.component';
+import { ButtonIconType, L8cButtonComponent } from './button.component';
+
+@Component({
+  imports: [L8cButtonComponent, L8cIconComponent],
+  template: `
+    <l8c-button [icon]="icon()">
+      @if (projectedIcon()) {
+        <l8c-icon name="plus" [size]="16" />
+      }
+      @if (projectedText()) {
+        New item
+      }
+    </l8c-button>
+  `,
+})
+class ProjectedContentHostComponent {
+  readonly icon = signal<ButtonIconType>('none');
+  readonly projectedIcon = signal(true);
+  readonly projectedText = signal(true);
+}
 
 describe('L8cButtonComponent', () => {
   let component: L8cButtonComponent;
@@ -120,6 +141,68 @@ describe('L8cButtonComponent', () => {
     fixture.detectChanges();
     expect(host.classList.contains('button-hovered')).toBe(false);
   });
+
+  describe('projected content', () => {
+    let host: ComponentFixture<ProjectedContentHostComponent>;
+    const q = (selector: string): HTMLElement => host.nativeElement.querySelector(selector);
+
+    beforeEach(() => {
+      host = TestBed.createComponent(ProjectedContentHostComponent);
+    });
+
+    it('lays out a projected icon and the text as centred items 0.5rem apart', () => {
+      host.detectChanges();
+
+      const label = q('.btn-label');
+      expect(label.firstElementChild!.tagName).toBe('L8C-ICON');
+      expect(label.textContent!.trim()).toBe('New item');
+      const style = getComputedStyle(label);
+      expect(style.display).toBe('inline-flex');
+      expect(style.alignItems).toBe('center');
+      expect(style.gap).toBe('0.5rem');
+      expect(style.minHeight).toBe('1lh');
+      expect(q('button').classList.contains('btn-icon-only')).toBe(false);
+    });
+
+    it('keeps a label that holds only a projected icon one text line high', () => {
+      host.componentInstance.projectedText.set(false);
+      host.detectChanges();
+
+      const label = q('.btn-label');
+      expect(label.firstElementChild!.tagName).toBe('L8C-ICON');
+      expect(label.textContent!.trim()).toBe('');
+      expect(getComputedStyle(label).minHeight).toBe('1lh');
+      expect(q('button').classList.contains('btn-icon-only')).toBe(false);
+    });
+
+    it('leaves the empty label of an icon-only button without a minimum height', () => {
+      host.componentInstance.icon.set('save');
+      host.componentInstance.projectedIcon.set(false);
+      host.componentInstance.projectedText.set(false);
+      host.detectChanges();
+
+      const label = q('.btn-label');
+      expect(label.matches(':empty')).toBe(true);
+      expect(getComputedStyle(label).minHeight).not.toBe('1lh');
+      expect(q('button').classList.contains('btn-icon-only')).toBe(true);
+    });
+
+    it('keeps the icon input before the label, outside the projected content', () => {
+      host.componentInstance.icon.set('save');
+      host.componentInstance.projectedIcon.set(false);
+      host.detectChanges();
+
+      const button = q('button');
+      const icon = button.firstElementChild as HTMLElement;
+      expect(icon.tagName).toBe('L8C-ICON');
+      expect(icon.querySelector('svg')!.getAttribute('width')).toBe('18');
+      expect(icon.nextElementSibling!.classList.contains('btn-label')).toBe(true);
+      expect(q('.btn-label l8c-icon')).toBeNull();
+      expect(getComputedStyle(button).gap).toBe('0.5rem');
+      expect(button.classList.contains('btn-icon-only')).toBe(false);
+    });
+  });
+
   describe('input validation', () => {
     let warn: ReturnType<typeof vi.spyOn>;
     beforeEach(() => {
