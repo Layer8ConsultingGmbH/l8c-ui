@@ -88,8 +88,8 @@ describe('L8cNotificationSettingsComponent', () => {
 
   it('renders one column per channel and the caption', () => {
     fixture.componentRef.setInput('channels', [
-      { key: 'app', label: 'In Helper' },
-      { key: 'teams', label: 'Teams' },
+      { key: 'app', label: 'In app' },
+      { key: 'email', label: 'Email' },
     ]);
     fixture.componentRef.setInput('caption', 'Notifications');
     fixture.detectChanges();

@@ -287,7 +287,7 @@ Notifications inside an app use three components; the app owns the data and the 
 />
 <l8c-notification-settings
   [events]="events"
-  [channels]="[{ key: 'app', label: 'In Helper' }]"
+  [channels]="[{ key: 'app', label: 'In app' }, { key: 'email', label: 'Email' }]"
   [value]="settings()"
   (settingChange)="save($event)"
 />
