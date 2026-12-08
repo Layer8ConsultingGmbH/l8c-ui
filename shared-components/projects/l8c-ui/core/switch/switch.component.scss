@@ -1,0 +1,119 @@
+:host {
+  display: inline-flex;
+}
+
+.switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  user-select: none;
+  font-family: var(--font-family, inherit);
+  font-size: var(--font-size-sm, 0.875rem);
+  color: var(--text, #e6e9f2);
+
+  &.label-start {
+    flex-direction: row-reverse;
+  }
+
+  &.disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+
+  &:not(.disabled):hover .switch-track {
+    border-color: var(--primary, #2a7ab8);
+    box-shadow: 0 0 6px rgba(var(--primary-rgb, 42, 122, 184), 0.25);
+  }
+}
+
+// The native input stays in the accessibility tree but is drawn by .switch-track
+.switch-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+// A 36 by 20 track with a 12px thumb; on, the track turns primary and the thumb moves right
+.switch-track {
+  position: relative;
+  flex-shrink: 0;
+  width: 36px;
+  height: 20px;
+  box-sizing: border-box;
+  border: 1px solid var(--text-muted, #98a3b8);
+  border-radius: var(--radius-pill, 999px);
+  background: var(--surface-2, #0f1726);
+  transition:
+    background var(--transition-fast, 0.15s ease),
+    border-color var(--transition-fast, 0.15s ease),
+    box-shadow var(--transition-fast, 0.15s ease);
+}
+
+.switch-thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--text-muted, #98a3b8);
+  transition:
+    transform var(--transition-fast, 0.15s ease),
+    background var(--transition-fast, 0.15s ease);
+}
+
+.switch-input:checked + .switch-track {
+  background: var(--primary, #2a7ab8);
+  border-color: var(--primary, #2a7ab8);
+
+  .switch-thumb {
+    transform: translateX(16px);
+    background: var(--on-primary, #ffffff);
+  }
+}
+
+.switch-input:focus-visible + .switch-track {
+  outline: 2px solid var(--primary, #2a7ab8);
+  outline-offset: 2px;
+}
+
+.switch-label {
+  overflow-wrap: anywhere;
+
+  &:empty {
+    display: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .switch-track {
+    border-color: ButtonText;
+  }
+
+  .switch-thumb {
+    forced-color-adjust: none;
+    background: ButtonText;
+  }
+
+  .switch-input:checked + .switch-track {
+    forced-color-adjust: none;
+    background: Highlight;
+    border-color: Highlight;
+
+    .switch-thumb {
+      background: HighlightText;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .switch-track,
+  .switch-thumb {
+    transition: none;
+  }
+}

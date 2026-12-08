@@ -1,0 +1,67 @@
+<l8c-notification-badge [count]="unread()" [max]="max()">
+  <button
+    #bell
+    type="button"
+    class="bell"
+    [class.open]="open()"
+    [attr.aria-label]="bellLabel()"
+    [title]="bellLabel()"
+    aria-haspopup="dialog"
+    [attr.aria-expanded]="open()"
+    [attr.aria-controls]="open() ? panelId : null"
+    (click)="toggle()"
+  >
+    <l8c-icon name="bell" [size]="18" />
+  </button>
+</l8c-notification-badge>
+
+@if (open()) {
+  <div
+    #panel
+    class="panel"
+    role="dialog"
+    tabindex="-1"
+    [id]="panelId"
+    [attr.aria-labelledby]="titleId"
+    [style.width.px]="panelWidth()"
+  >
+    <div class="panel-head">
+      <h2 class="panel-title" [id]="titleId">{{ label() }}</h2>
+      @if (unread() > 0) {
+        <l8c-button action="ghost" size="mini" icon="check" (clicked)="markAllRead.emit()">
+          {{ markAllReadLabel() }}
+        </l8c-button>
+      }
+      @if (settingsButton()) {
+        <l8c-button
+          icon="settings"
+          size="mini"
+          pill
+          [ariaLabel]="settingsLabel()"
+          (clicked)="closeThen(settings)"
+        />
+      }
+    </div>
+    <div class="panel-body">
+      @if (loading()) {
+        <div class="panel-loading" role="status" [attr.aria-label]="loadingLabel()">
+          <l8c-spinner size="small" />
+        </div>
+      } @else {
+        <l8c-notification-list
+          selectable
+          [items]="items()"
+          [lang]="lang()"
+          [emptyLabel]="emptyLabel()"
+          [unreadLabel]="unreadLabel()"
+          (itemSelected)="select($event)"
+        />
+      }
+    </div>
+    @if (showAllButton()) {
+      <button type="button" class="panel-all" (click)="closeThen(showAll)">
+        {{ showAllLabel() }}
+      </button>
+    }
+  </div>
+}

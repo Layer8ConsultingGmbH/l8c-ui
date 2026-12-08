@@ -1,0 +1,150 @@
+:host {
+  display: block;
+}
+
+.notification-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 2rem 1rem;
+  color: var(--text-muted, #98a3b8);
+  font-family: var(--font-family, inherit);
+  font-size: var(--font-size-sm, 0.875rem);
+  text-align: center;
+}
+
+.notification-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+
+  li + li {
+    border-top: 1px solid var(--border, rgba(255, 255, 255, 0.08));
+  }
+}
+
+// The whole row is the button; unread rows carry a faint primary wash
+.notification-item {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border: 0;
+  background: transparent;
+  color: var(--text, #e6e9f2);
+  font-family: var(--font-family, inherit);
+  text-align: left;
+
+  &.unread {
+    background: rgba(var(--primary-rgb, 42, 122, 184), 0.06);
+
+    .notification-text {
+      font-weight: var(--font-weight-semibold, 600);
+    }
+
+    .notification-dot {
+      background: var(--primary, #2a7ab8);
+    }
+  }
+}
+
+button.notification-item {
+  cursor: pointer;
+  transition: background var(--transition-fast, 0.15s ease);
+
+  &:hover {
+    background: var(--text-hover, rgba(255, 255, 255, 0.04));
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary, #2a7ab8);
+    outline-offset: -2px;
+  }
+}
+
+// A 32px round chip in the tone of the event
+.notification-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: var(--text-muted, #98a3b8);
+  background: var(--surface-3, #1a2436);
+
+  &[data-tone='primary'] {
+    color: var(--primary, #2a7ab8);
+    background: var(--info-bg, rgba(42, 122, 184, 0.16));
+  }
+
+  &[data-tone='success'] {
+    color: var(--success, #10b981);
+    background: var(--success-bg, rgba(16, 185, 129, 0.14));
+  }
+
+  &[data-tone='warning'] {
+    color: var(--warning, #ff9500);
+    background: var(--warning-bg, rgba(255, 149, 0, 0.14));
+  }
+
+  &[data-tone='error'] {
+    color: var(--error, #f44336);
+    background: var(--error-bg, rgba(244, 67, 54, 0.14));
+  }
+}
+
+.notification-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.notification-text {
+  font-size: var(--font-size-sm, 0.875rem);
+  line-height: 1.45;
+  font-weight: var(--font-weight-normal, 400);
+  color: var(--text, #e6e9f2);
+  overflow-wrap: anywhere;
+}
+
+.notification-date {
+  font-size: var(--font-size-xs, 0.75rem);
+  color: var(--text-muted, #98a3b8);
+}
+
+.notification-dot {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: transparent;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (forced-colors: active) {
+  .notification-item.unread .notification-dot {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+}

@@ -1,0 +1,45 @@
+@if (rows().length === 0) {
+  <div class="notification-empty">
+    <l8c-icon name="bell" [size]="24" />
+    <span>{{ emptyLabel() }}</span>
+  </div>
+} @else {
+  <ul class="notification-list">
+    @for (row of rows(); track row.item.id) {
+      <li>
+        @if (selectable()) {
+          <button
+            type="button"
+            class="notification-item"
+            [class.unread]="row.unread"
+            (click)="itemSelected.emit(row.item)"
+          >
+            <ng-container *ngTemplateOutlet="content; context: { $implicit: row }" />
+          </button>
+        } @else {
+          <div class="notification-item" [class.unread]="row.unread">
+            <ng-container *ngTemplateOutlet="content; context: { $implicit: row }" />
+          </div>
+        }
+      </li>
+    }
+  </ul>
+}
+
+<ng-template #content let-row>
+  <span class="notification-icon" [attr.data-tone]="row.tone" aria-hidden="true">
+    <l8c-icon [name]="row.item.icon ?? 'bell'" [size]="16" />
+  </span>
+  <span class="notification-body">
+    <span class="notification-text">
+      @if (row.unread) {
+        <span class="visually-hidden">{{ unreadLabel() }}: </span>
+      }
+      {{ row.item.text }}
+    </span>
+    @if (row.date) {
+      <span class="notification-date">{{ row.date }}</span>
+    }
+  </span>
+  <span class="notification-dot" aria-hidden="true"></span>
+</ng-template>

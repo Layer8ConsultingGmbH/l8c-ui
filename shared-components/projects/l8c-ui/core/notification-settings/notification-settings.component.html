@@ -1,0 +1,55 @@
+<div class="settings-scroll">
+  <table class="settings-table">
+    @if (caption()) {
+      <caption>
+        {{
+          caption()
+        }}
+      </caption>
+    }
+    <thead>
+      <tr>
+        <th scope="col" class="head head-event">{{ eventLabel() }}</th>
+        @for (channel of channels(); track channel.key) {
+          <th scope="col" class="head head-channel">{{ channel.label }}</th>
+        }
+      </tr>
+    </thead>
+    @for (group of groups(); track group.name) {
+      <tbody>
+        @if (group.name) {
+          <tr>
+            <th scope="rowgroup" class="group" [attr.colspan]="channels().length + 1">
+              {{ group.name }}
+            </th>
+          </tr>
+        }
+        @for (event of group.events; track event.key) {
+          <tr>
+            <th scope="row" class="cell event">
+              <span class="event-label">
+                {{ event.label }}
+                @if (event.tag) {
+                  <span class="tag">{{ event.tag }}</span>
+                }
+              </span>
+              @if (event.description) {
+                <span class="event-description">{{ event.description }}</span>
+              }
+            </th>
+            @for (channel of channels(); track channel.key) {
+              <td class="cell channel">
+                <l8c-switch
+                  [checked]="isOn(event.key, channel.key)"
+                  [disabled]="disabled() || !!event.disabled"
+                  [ariaLabel]="channel.label + ': ' + event.label"
+                  (checkedChange)="toggle(event.key, channel.key, $event)"
+                />
+              </td>
+            }
+          </tr>
+        }
+      </tbody>
+    }
+  </table>
+</div>

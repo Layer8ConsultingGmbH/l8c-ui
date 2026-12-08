@@ -11,3 +11,4 @@ export * from './product-switcher/product-switcher.component';
 export type { PlatformProduct } from './product-switcher/product-switcher.model';
 export * from './tabs/tabs.component';
 export type { TabItem, TabsSize } from './tabs/tabs.component';
+export * from './notification-center/notification-center.component';

@@ -37,6 +37,21 @@ export type { WorkflowStatus } from './status/status.component';
 export * from './copy-field/copy-field.component';
 export * from './notification-badge/notification-badge.component';
 export type { NotificationBadgeTone } from './notification-badge/notification-badge.component';
+export * from './switch/switch.component';
+export type { SwitchLabelPosition } from './switch/switch.component';
+export * from './notification-list/notification-list.component';
+export type {
+  NotificationItem,
+  NotificationListLang,
+  NotificationTone,
+} from './notification-list/notification-list.component';
+export * from './notification-settings/notification-settings.component';
+export type {
+  NotificationSettingChange,
+  NotificationSettingsChannel,
+  NotificationSettingsEvent,
+  NotificationSettingsValue,
+} from './notification-settings/notification-settings.component';
 export {
   BRAND_COLOR_TOKENS,
   BRAND_COLOR_GROUPS,

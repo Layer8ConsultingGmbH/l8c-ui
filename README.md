@@ -61,8 +61,8 @@ The package is split into entry points, each built into its own file. Every symb
 | Entry point | Exports |
 | --- | --- |
 | `@l8c/ui` | Everything below, except `@l8c/ui/internal` |
-| `@l8c/ui/core` | `l8c-button`, `l8c-icon` (`IconName`, `isIconName`), `l8c-input`, `l8c-number-input`, `l8c-select` (`SelectOption`), `l8c-checkbox`, `l8c-radio`, `l8c-radio-group` (`RadioGroupOption`, `RadioGroupLayout`), `l8c-card`, `l8c-dialog`, `l8c-confirm-dialog`, `l8c-toast`, `l8c-toast-container`, `L8cToastService`, `l8c-spinner`, `l8c-status` (`StatusTone`, `WorkflowStatus`), `l8c-notification-badge` (`NotificationBadgeTone`), `l8cTooltip`, `l8c-copy-field`, `l8c-search-field`, `l8c-dropdown`, `l8c-carousel`, `l8c-carousel-slide`, and the brand model (`BrandConfig`, `applyBrand`, `readBrandDefaults`, `mergeBrandConfig`, `compactBrandConfig`, `hexToRgb`, token lists) |
-| `@l8c/ui/navigation` | `l8c-side-nav` (`SideNavItem`, `SideNavSubItem`), `l8c-navigation-bar`, `l8c-account-menu` (`AccountMenuOption`, `AccountMenuButton`), `l8c-product-switcher` (`PlatformProduct`), `l8c-tabs` (`TabItem`, `TabsSize`) |
+| `@l8c/ui/core` | `l8c-button`, `l8c-icon` (`IconName`, `isIconName`), `l8c-input`, `l8c-number-input`, `l8c-select` (`SelectOption`), `l8c-checkbox`, `l8c-radio`, `l8c-radio-group` (`RadioGroupOption`, `RadioGroupLayout`), `l8c-card`, `l8c-dialog`, `l8c-confirm-dialog`, `l8c-toast`, `l8c-toast-container`, `L8cToastService`, `l8c-spinner`, `l8c-status` (`StatusTone`, `WorkflowStatus`), `l8c-notification-badge` (`NotificationBadgeTone`), `l8c-switch` (`SwitchLabelPosition`), `l8c-notification-list` (`NotificationItem`, `NotificationTone`, `NotificationListLang`, `formatNotificationDate`), `l8c-notification-settings` (`NotificationSettingsEvent`, `NotificationSettingsChannel`, `NotificationSettingsValue`, `NotificationSettingChange`), `l8cTooltip`, `l8c-copy-field`, `l8c-search-field`, `l8c-dropdown`, `l8c-carousel`, `l8c-carousel-slide`, and the brand model (`BrandConfig`, `applyBrand`, `readBrandDefaults`, `mergeBrandConfig`, `compactBrandConfig`, `hexToRgb`, token lists) |
+| `@l8c/ui/navigation` | `l8c-side-nav` (`SideNavItem`, `SideNavSubItem`), `l8c-navigation-bar`, `l8c-account-menu` (`AccountMenuOption`, `AccountMenuButton`), `l8c-product-switcher` (`PlatformProduct`), `l8c-tabs` (`TabItem`, `TabsSize`), `l8c-notification-center` |
 | `@l8c/ui/pickers` | `l8c-date-picker`, `l8c-time-picker`, `l8c-year-month-picker` (`YearMonthValue`, `YearMonthPickerKind`), `l8c-duration-input`, the `l8cFormatDate` pipe, `formatDate`, `parseIsoDate`, `toIsoDate`, `parseDuration`, `formatDuration`, `durationToSegments`, `durationFromSegments` |
 | `@l8c/ui/table` | `l8c-table` (`TableColumn`, `PageableData`, `CellType`, `ColumnSort`, `CellBadge`), `l8c-pagination` (`PageChangeEvent`) |
 | `@l8c/ui/file-input` | `l8c-file-input` (`FileInputItem`) |
@@ -84,6 +84,7 @@ import { L8cDatePickerComponent } from '@l8c/ui/pickers';
 | `l8c-card` | Content card container; header content next to the title, header actions, optional eyebrow and glass surface |
 | `l8c-input` / `l8c-number-input` | Text and number form fields |
 | `l8c-checkbox` / `l8c-radio` | Selection controls |
+| `l8c-switch` | On and off control for a setting that applies at once |
 | `l8c-radio-group` | A required choice between a few options as one form field: label, radios, hint or error |
 | `l8c-select` / `l8c-dropdown` | Option pickers |
 | `l8c-search-field` | Search input |
@@ -108,6 +109,9 @@ import { L8cDatePickerComponent } from '@l8c/ui/pickers';
 | `l8c-copy-field` | Read-only value with a copy button; announces the copy |
 | `l8c-status` | Workflow / row status chip with a tone dot; known statuses map to a color |
 | `l8c-notification-badge` | Unread count or dot on the corner of an icon button, avatar or navigation entry |
+| `l8c-notification-center` | Bell of the top bar with the unread count and a panel of the newest notifications |
+| `l8c-notification-list` | Notifications of one person with icon, text, date and an unread mark |
+| `l8c-notification-settings` | Which notifications a person gets: one switch per event and channel |
 | `l8cTooltip` | Directive: text hint on hover and keyboard focus, replaces native `title` attributes |
 | `l8c-brand-editor` | Organization branding: configurations, logos, theme colors, typography and design tokens; host-controlled |
 
@@ -260,6 +264,33 @@ Closing: Escape always closes the dialog, and with dialogs on top of each other 
 <l8c-notification-badge [count]="unread()">
   <l8c-button icon="bell" [ariaLabel]="unread() ? 'Notifications, ' + unread() + ' unread' : 'Notifications'" />
 </l8c-notification-badge>
+```
+
+### Notifications
+
+Notifications inside an app use three components; the app owns the data and the requests (Design System v0.5.29).
+
+- `l8c-notification-center` is the bell of the top bar, left of `l8c-account-menu`. Its badge shows `unreadCount` (unset: the unread entries of `items`, above `max` read `99+`) and the bell is named after it ("Notifications, 3 unread"). A click opens a panel under the bell (`[(open)]`, `panelWidth` 400px at most the viewport) with the `items` as a list, "Mark all as read" while something is unread (`markAllRead`), a gear (`settings`, hide it with `settingsButton="false"`) and "Show all notifications" at the bottom (`showAll`, `showAllButton="false"`). A pick (`itemSelected`), the gear and the footer close the panel; Escape closes it and returns the focus to the bell, a click outside or Tab out of it closes it too. `loading` shows a spinner in place of the list. Every text is an input: `label`, `unreadCountLabel` (`{count}` is replaced), `markAllReadLabel`, `settingsLabel`, `showAllLabel`, `emptyLabel`, `unreadLabel`, `loadingLabel`.
+- `l8c-notification-list` shows `items` (`id`, `text`, `date`, `read`, `icon`, `tone` `neutral`, `primary`, `success`, `warning` or `error`) newest first: an icon chip in the tone, the text, date and time ("09 Dec 2026, 14:05", a date without time "09 Dec 2026", `lang` `en` or `de`) and for unread ones semibold text, a faint primary wash, a dot and the hidden prefix `unreadLabel` for screen readers. With `selectable` every row is a button that emits `itemSelected`; without items it shows `emptyLabel`. The panel uses it, and so can a page with all notifications.
+- `l8c-notification-settings` lists `events` (`key`, `label`, `description`, `group`, `tag` such as "Admin", `disabled`) with one `l8c-switch` per channel (`channels`, default one column "In app"). `value` holds per event and channel whether the notification is on, missing entries are off. A switch emits `settingChange` (`event`, `channel`, `on`) at once; apply it to `value`, and set it back if saving fails. Events with a `group` are listed under that heading; every switch is named "channel: event".
+- `l8c-switch` is the on and off control of the settings, also on its own: `[(checked)]`, a projected label (`labelPosition` `end` or `start`), `disabled` and `ariaLabel` when there is no label. It is a checkbox with `role="switch"`; use `l8c-checkbox` for a choice that a form sends later.
+
+```html
+<l8c-notification-center
+  [items]="latest()"
+  [unreadCount]="unread()"
+  [(open)]="panelOpen"
+  (itemSelected)="openNotification($event)"
+  (markAllRead)="markAllRead()"
+  (settings)="router.navigate(['/notifications/settings'])"
+  (showAll)="router.navigate(['/notifications'])"
+/>
+<l8c-notification-settings
+  [events]="events"
+  [channels]="[{ key: 'app', label: 'In Helper' }]"
+  [value]="settings()"
+  (settingChange)="save($event)"
+/>
 ```
 
 ### Timeline
