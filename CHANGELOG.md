@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-08
+
 ### Added
 
 - `l8c-timeline` in `@l8c/ui/timeline`, a new entry point that `@l8c/ui` re-exports (Design System v0.5.28 Timeline): the availability of a team over a period, one row per person. `rows` (`id`, `name`, `suffix` such as "(you)", `entries` with `from`, `to`, `state` `absent` or `requested`, `startsAtNoon`, `endsAtNoon`); every day has two half columns, absent beats requested beats present on the same half-day, entries of one state in a row form one bar, and an absence or a request continues across weekends and closed days when it goes on after them, also at the start and the end of the period (closed days outside the period count when they are in `closedDays`). `showPresent` (default on) draws present on every working half-day without an entry. `from` and `to` (ISO dates, default the month of `today`, at most 366 days), `level` (default `days`: month, ISO week and day rows; `weeks`: month and week rows; `months`: year and month rows), `today` (default the local current date, read once; a 2px `--primary` line, its weekday and date in bold `--eyebrow-color` with `--primary` as fallback), `closedDays` (`date`, `label`) besides Saturday and Sunday, `showLegend` (present only while `showPresent` is on), `lang` (default `en`, `de`) and every text as an input (`weekShortLabel="KW"` for German; longer week labels need more room before they show). Rows that are not objects and `entries` that are not an array are ignored with a warning. The days share the width of the component with at least 26, 8 or 2px a day; a longer period scrolls sideways under the sticky names; weekends and closed days are hatched while a day is at least 6px wide. The component is a `group` named by `ariaLabel`; absent and requested bars are focusable images named by their text, which `l8cTooltip` also shows ("Ada: Absent, Mon 14 Dec 2026 (from noon) to Fri 18 Dec 2026"), and a bar that gets keyboard focus scrolls into view next to the names; present bars, hatching, the today line, the legend swatches and the week and day rows are `aria-hidden`. A grid that scrolls sideways without an absent or requested bar is a focusable `region`. In forced colors the states keep apart in system colors (absent `Highlight`, requested striped, present outlined, today a `Highlight` line). Exports `L8cTimelineComponent`, `TimelineLevel`, `TimelineState`, `TimelineEntry`, `TimelineRow` and `TimelineClosedDay`.
@@ -158,7 +160,8 @@ Deprecated on npm in favour of 1.0.1 because of incorrect peer dependency ranges
 
 - Initial public release with standalone components: button, card, input, number-input, checkbox, radio, select, dropdown, search-field, table, pagination, carousel, dialog, confirm-dialog, navigation-bar, side-nav, account-menu, product-switcher, icon and spinner.
 
-[Unreleased]: https://github.com/Layer8ConsultingGmbH/l8c-ui/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/Layer8ConsultingGmbH/l8c-ui/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/Layer8ConsultingGmbH/l8c-ui/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/Layer8ConsultingGmbH/l8c-ui/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/Layer8ConsultingGmbH/l8c-ui/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/Layer8ConsultingGmbH/l8c-ui/compare/v1.1.0...v1.2.0
