@@ -7,9 +7,11 @@ import {
   computed,
   inject,
   input,
+  model,
   signal,
 } from '@angular/core';
-import { L8cTooltipDirective } from '@l8c/ui/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { L8cIconComponent, L8cTooltipDirective } from '@l8c/ui/core';
 import {
   BooleanInput,
   StringInput,
@@ -39,11 +41,13 @@ import {
 } from './timeline-dates';
 import {
   TIMELINE_LEVELS,
+  TIMELINE_SORTS,
   TIMELINE_STATES,
   TimelineClosedDay,
   TimelineEntry,
   TimelineLevel,
   TimelineRow,
+  TimelineSort,
 } from './timeline.model';
 
 const SELECTOR = 'l8c-timeline';
@@ -182,12 +186,14 @@ function daysToWorkingDay(edge: string, step: 1 | -1, isOff: (iso: string) => bo
 /**
  * Availability of a team over a period, one row per person: present, absent
  * and requested as bars on half-day columns, weekends and closed days hatched,
- * today as a line. The detail level sets the header rows; a long period
- * scrolls sideways under the sticky names. Display only: the page owns the controls.
+ * today as a line, thin lines at the columns of the detail level. The detail
+ * level sets the header rows; a long period scrolls sideways under the sticky
+ * names, which a switch above them sorts A to Z or Z to A. The page owns the
+ * other controls.
  */
 @Component({
   selector: 'l8c-timeline',
-  imports: [L8cTooltipDirective],
+  imports: [NgTemplateOutlet, L8cIconComponent, L8cTooltipDirective],
   templateUrl: './timeline.component.html',
   styleUrls: ['./timeline.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -197,7 +203,7 @@ function daysToWorkingDay(edge: string, step: 1 | -1, isOff: (iso: string) => bo
   },
 })
 export class L8cTimelineComponent {
-  /** One row per person, in the given order */
+  /** One row per person; sorted by name unless `sortable` is off, rows with `pinned` first */
   readonly rows = input<TimelineRow[], readonly TimelineRow[] | null | undefined>([], {
     transform: readRows,
   });
@@ -278,9 +284,26 @@ export class L8cTimelineComponent {
   readonly emptyLabel = input<string, StringInput>('No entries', {
     transform: stringInput(SELECTOR, 'emptyLabel', 'No entries'),
   });
+  /** Sorts the rows by name with a switch above the names; off keeps the given order */
+  readonly sortable = input<boolean, BooleanInput>(true, {
+    transform: booleanInput(SELECTOR, 'sortable', true),
+  });
+  /** Order of the names, `asc` (default) or `desc`; the switch changes it, `[(sort)]` follows it */
+  readonly sort = model<TimelineSort>('asc');
+  /** Accessible name of the sort switch, followed by the current order: "Sort names: A–Z" */
+  readonly sortLabel = input<string, StringInput>('Sort names', {
+    transform: stringInput(SELECTOR, 'sortLabel', 'Sort names'),
+  });
+  readonly sortAscLabel = input<string, StringInput>('A–Z', {
+    transform: stringInput(SELECTOR, 'sortAscLabel', 'A–Z'),
+  });
+  readonly sortDescLabel = input<string, StringInput>('Z–A', {
+    transform: stringInput(SELECTOR, 'sortDescLabel', 'Z–A'),
+  });
 
   private readonly width = signal(0);
   private cutRange = '';
+  private invalidSort: unknown = 'asc';
 
   private readonly createdDay = localToday();
   private readonly currentDay = computed(() => this.today() ?? this.createdDay);
@@ -393,6 +416,17 @@ export class L8cTimelineComponent {
             };
           });
 
+    const lines =
+      level === 'days'
+        ? days.map((day) => day.col)
+        : (level === 'weeks' ? weeks : months).map((cell) => cell.col);
+    const monthLines =
+      level === 'months'
+        ? []
+        : monthStarts
+            .filter((start) => start > 0 && !weekStarts.includes(start))
+            .map((start) => span(start, 1));
+
     const isOffDay = (iso: string): boolean => isWeekend(utcDate(iso)) || closed.has(iso);
     const lead = daysToWorkingDay(from, -1, isOffDay);
     const trail = daysToWorkingDay(to, 1, isOffDay);
@@ -420,8 +454,54 @@ export class L8cTimelineComponent {
       weeks,
       days,
       offDays,
+      lines,
+      monthLines,
       todayCol: todayIndex >= 0 && todayIndex < count ? span(todayIndex, 1) : null,
     };
+  });
+
+  protected readonly order = computed<TimelineSort>(() => {
+    const sort = this.sort();
+    if ((TIMELINE_SORTS as readonly unknown[]).includes(sort)) {
+      return sort;
+    }
+    if (this.invalidSort !== sort) {
+      this.invalidSort = sort;
+      warnInvalidInput(SELECTOR, 'sort', sort, 'expected "asc" or "desc", using "asc"');
+    }
+    return 'asc';
+  });
+
+  protected readonly sortView = computed(() => {
+    const descending = this.order() === 'desc';
+    const current = descending ? this.sortDescLabel() : this.sortAscLabel();
+    const next = descending ? this.sortAscLabel() : this.sortDescLabel();
+    return {
+      icon: descending ? ('arrow-up' as const) : ('arrow-down' as const),
+      text: current,
+      label: `${this.sortLabel()}: ${current}`,
+      title: `${this.sortLabel()}: ${next}`,
+    };
+  });
+
+  private readonly orderedRows = computed(() => {
+    const rows = this.rows();
+    if (!this.sortable()) {
+      return rows;
+    }
+    const collator = new Intl.Collator(this.lang(), { sensitivity: 'base', numeric: true });
+    const direction = this.order() === 'desc' ? -1 : 1;
+    return rows
+      .map((row, index) => ({ row, index }))
+      .sort(
+        (a, b) =>
+          Number(!!b.row.pinned) - Number(!!a.row.pinned) ||
+          (a.row.pinned
+            ? 0
+            : direction * collator.compare(String(a.row.name ?? ''), String(b.row.name ?? ''))) ||
+          a.index - b.index,
+      )
+      .map(({ row }) => row);
   });
 
   protected readonly rowViews = computed(() => {
@@ -434,7 +514,7 @@ export class L8cTimelineComponent {
     const untilNoon = ` (${this.untilNoonLabel()})`;
     const separator = ` ${this.rangeSeparator()} `;
 
-    return this.rows().map((row) => {
+    return this.orderedRows().map((row) => {
       const rank = new Uint8Array(2 * off.length);
       for (const entry of row.entries) {
         if (entry.to < from || entry.from > to) {
@@ -531,6 +611,10 @@ export class L8cTimelineComponent {
       observer.observe(host);
       destroyRef.onDestroy(() => observer.disconnect());
     });
+  }
+
+  protected toggleSort(): void {
+    this.sort.set(this.order() === 'asc' ? 'desc' : 'asc');
   }
 
   protected revealOnKeyboardFocus(event: FocusEvent): void {

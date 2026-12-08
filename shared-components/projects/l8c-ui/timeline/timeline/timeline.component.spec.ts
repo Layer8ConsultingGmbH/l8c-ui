@@ -2,7 +2,13 @@ import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { L8cTimelineComponent } from './timeline.component';
 import { isoWeek, utcDate } from './timeline-dates';
-import { TimelineClosedDay, TimelineEntry, TimelineLevel, TimelineRow } from './timeline.model';
+import {
+  TimelineClosedDay,
+  TimelineEntry,
+  TimelineLevel,
+  TimelineRow,
+  TimelineSort,
+} from './timeline.model';
 
 @Component({
   imports: [L8cTimelineComponent],
@@ -19,6 +25,8 @@ import { TimelineClosedDay, TimelineEntry, TimelineLevel, TimelineRow } from './
       [lang]="lang()"
       [weekLabel]="weekLabel()"
       [weekShortLabel]="weekShortLabel()"
+      [sortable]="sortable()"
+      [(sort)]="sort"
     />
   `,
 })
@@ -34,6 +42,8 @@ class HostComponent {
   lang = signal('en');
   weekLabel = signal('Week');
   weekShortLabel = signal('W');
+  sortable = signal(true);
+  sort = signal<TimelineSort>('asc');
 }
 
 const ada = (entries: TimelineEntry[], suffix?: string): TimelineRow => ({
@@ -588,10 +598,12 @@ describe('L8cTimelineComponent', () => {
     }
   });
 
-  it('hides the week and day rows from screen readers and keeps the period readable', () => {
-    expect(all('.header-row.weeks')[0].getAttribute('aria-hidden')).toBe('true');
-    expect(all('.header-row.days')[0].getAttribute('aria-hidden')).toBe('true');
-    expect(all('.header-row.months')[0].hasAttribute('aria-hidden')).toBe(false);
+  it('hides the week and day cells from screen readers and keeps the period and the sort switch readable', () => {
+    const cells = [...all('.weeks .week'), ...all('.days .day')];
+    expect(cells.length).toBe(36);
+    expect(cells.every((cell) => cell.getAttribute('aria-hidden') === 'true')).toBe(true);
+    expect(all('.header-row').some((header) => header.hasAttribute('aria-hidden'))).toBe(false);
+    expect(all('.sort')[0].closest('[aria-hidden]')).toBeNull();
 
     update(() => {
       host.level.set('months');
@@ -741,6 +753,7 @@ describe('L8cTimelineComponent', () => {
   it('shows the empty label below the header without rows', () => {
     expect(texts('.empty')).toEqual(['No entries']);
     expect(all('.header-row').length).toBe(3);
+    expect(all('.body .empty').length).toBe(0);
 
     update(() => host.rows.set([ada([])]));
     expect(all('.empty').length).toBe(0);
@@ -751,6 +764,145 @@ describe('L8cTimelineComponent', () => {
     const name = row().querySelector<HTMLElement>('.name');
     expect(name?.title).toBe('Ada (you)');
     expect(name?.querySelector('.suffix')?.textContent).toBe('(you)');
+  });
+
+  describe('column lines', () => {
+    const lowestHeader = (): string => all('.body > .header-row')[0].classList[1];
+
+    it('draws a line per day from the top of the day row on', () => {
+      expect(lowestHeader()).toBe('days');
+      expect(cols(all('.gridlines > span'))).toEqual(cols(all('.days .day')));
+      expect(all('.gridlines')[0].getAttribute('aria-hidden')).toBe('true');
+    });
+
+    it('draws a line per week by weeks and per month by months', () => {
+      update(() => {
+        host.level.set('weeks');
+        host.from.set('2026-12-01');
+        host.to.set('2027-02-28');
+      });
+      expect(lowestHeader()).toBe('weeks');
+      expect(cols(all('.gridlines > span'))).toEqual(cols(all('.weeks .week')));
+      expect(all('.gridlines > span').length).toBe(13);
+
+      update(() => {
+        host.level.set('months');
+        host.to.set('2027-11-30');
+      });
+      expect(lowestHeader()).toBe('months');
+      expect(cols(all('.gridlines > span'))).toEqual(cols(all('.months .mark')));
+      expect(all('.gridlines > span').length).toBe(12);
+    });
+
+    it('runs a month line through the week row where a month starts inside a week', () => {
+      update(() => {
+        host.level.set('weeks');
+        host.from.set('2026-12-01');
+        host.to.set('2027-02-28');
+      });
+      expect(cols(all('.weeks .month-line'))).toEqual(['64 / span 2']);
+      expect(all('.weeks .month-line')[0].getAttribute('aria-hidden')).toBe('true');
+
+      update(() => {
+        host.level.set('days');
+        host.from.set('2026-12-15');
+        host.to.set('2027-01-15');
+      });
+      expect(cols(all('.weeks .month-line'))).toEqual(['36 / span 2']);
+
+      update(() => {
+        host.from.set('2026-12-01');
+        host.to.set('2026-12-31');
+      });
+      expect(all('.month-line').length).toBe(0);
+    });
+
+    it('keeps the lines in the header without rows', () => {
+      expect(all('.gridlines > span').length).toBe(31);
+      expect(all('.body .row').length).toBe(0);
+    });
+  });
+
+  describe('sorting', () => {
+    const person = (id: string, name: string, extra: Partial<TimelineRow> = {}): TimelineRow => ({
+      id,
+      name,
+      entries: [],
+      ...extra,
+    });
+    const names = (): string[] => texts('.row .name-text');
+    const sortSwitch = (): HTMLButtonElement => all('.sort')[0] as HTMLButtonElement;
+
+    beforeEach(() => {
+      update(() =>
+        host.rows.set([
+          person('kim', 'kim'),
+          person('robin', 'Robin', { suffix: '(you)', pinned: true }),
+          person('ben10', 'Ben 10'),
+          person('emile', 'Émile'),
+          person('ben9', 'ben 9'),
+          person('ada', 'Ada'),
+        ]),
+      );
+    });
+
+    it('sorts by name A to Z by default: pinned rows first, case and accents aside, numbers by value', () => {
+      expect(names()).toEqual(['Robin', 'Ada', 'ben 9', 'Ben 10', 'Émile', 'kim']);
+    });
+
+    it('sorts Z to A after a click on the switch and back, and reports the order', () => {
+      sortSwitch().click();
+      fixture.detectChanges();
+      expect(names()).toEqual(['Robin', 'kim', 'Émile', 'Ben 10', 'ben 9', 'Ada']);
+      expect(host.sort()).toBe('desc');
+
+      sortSwitch().click();
+      fixture.detectChanges();
+      expect(names()).toEqual(['Robin', 'Ada', 'ben 9', 'Ben 10', 'Émile', 'kim']);
+      expect(host.sort()).toBe('asc');
+    });
+
+    it('names the switch with the current order and offers the next one as title', () => {
+      expect(sortSwitch().getAttribute('aria-label')).toBe('Sort names: A–Z');
+      expect(sortSwitch().title).toBe('Sort names: Z–A');
+      expect(sortSwitch().textContent?.trim()).toBe('A–Z');
+      expect(sortSwitch().type).toBe('button');
+
+      update(() => host.sort.set('desc'));
+      expect(sortSwitch().getAttribute('aria-label')).toBe('Sort names: Z–A');
+      expect(sortSwitch().title).toBe('Sort names: A–Z');
+      expect(names()[1]).toBe('kim');
+    });
+
+    it('keeps pinned rows in their given order above the others', () => {
+      update(() =>
+        host.rows.set([
+          person('b', 'Bea', { pinned: true }),
+          person('c', 'Cem'),
+          person('a', 'Ada', { pinned: true }),
+        ]),
+      );
+      expect(names()).toEqual(['Bea', 'Ada', 'Cem']);
+    });
+
+    it('puts the switch in the corner of the lowest header row at every level', () => {
+      expect(all('.sort').length).toBe(1);
+      expect(sortSwitch().closest('.header-row')?.classList[1]).toBe('days');
+
+      update(() => host.level.set('weeks'));
+      expect(all('.sort').length).toBe(1);
+      expect(sortSwitch().closest('.header-row')?.classList[1]).toBe('weeks');
+
+      update(() => host.level.set('months'));
+      expect(all('.sort').length).toBe(1);
+      expect(sortSwitch().closest('.header-row')?.classList[1]).toBe('months');
+    });
+
+    it('keeps the given order and shows no switch with sortable off', () => {
+      update(() => host.sortable.set(false));
+      expect(all('.sort').length).toBe(0);
+      expect(names()).toEqual(['kim', 'Robin', 'Ben 10', 'Émile', 'ben 9', 'Ada']);
+    });
   });
 
   describe('measured width', () => {
@@ -893,6 +1045,21 @@ describe('L8cTimelineComponent', () => {
   });
 
   describe('input validation', () => {
+    it('sorts A to Z for an unknown sort, with one warning', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      update(() => {
+        host.rows.set([
+          { id: 'b', name: 'Bea', entries: [] },
+          { id: 'a', name: 'Ada', entries: [] },
+        ]);
+        host.sort.set('up' as unknown as TimelineSort);
+      });
+      fixture.detectChanges();
+      expect(texts('.row .name-text')).toEqual(['Ada', 'Bea']);
+      expect(warn).toHaveBeenCalledTimes(1);
+      warn.mockRestore();
+    });
+
     let warn: ReturnType<typeof vi.spyOn>;
     let plain: ComponentFixture<L8cTimelineComponent>;
 

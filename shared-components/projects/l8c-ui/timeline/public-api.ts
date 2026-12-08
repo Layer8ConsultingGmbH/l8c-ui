@@ -9,4 +9,5 @@ export type {
   TimelineEntry,
   TimelineRow,
   TimelineClosedDay,
+  TimelineSort,
 } from './timeline/timeline.model';

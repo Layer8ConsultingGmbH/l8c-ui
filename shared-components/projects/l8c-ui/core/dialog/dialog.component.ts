@@ -25,7 +25,8 @@ type ContentLayout = (typeof CONTENT_LAYOUTS)[number];
  * Modal dialog with a blurred backdrop: header (title + close) and a
  * scrollable content area. Open and close it imperatively via `open()` and
  * `close()`. `closed` is emitted once per closing, whether through `close()`,
- * the header button or the browser (Escape).
+ * the header button, the browser (Escape, which closes the top dialog only)
+ * or, with `closeOnBackdrop`, a click on the backdrop.
  *
  * Width: the `width` input (px number or any CSS length) or the custom
  * property `--dialog-width` on any ancestor; default 520px. The dialog is
@@ -68,6 +69,10 @@ export class L8cDialogComponent {
   contentLayout = input<ContentLayout, ContentLayout | null | undefined>('scroll', {
     transform: oneOf('l8c-dialog', 'contentLayout', CONTENT_LAYOUTS, 'scroll'),
   });
+  /** A click on the backdrop closes the dialog; the press must start and end there. Default false */
+  closeOnBackdrop = input<boolean, BooleanInput>(false, {
+    transform: booleanInput('l8c-dialog', 'closeOnBackdrop', false),
+  });
   closed = output<void>();
 
   /** The width as a CSS length for the `--dialog-width` property, or null to inherit */
@@ -81,6 +86,7 @@ export class L8cDialogComponent {
 
   /** True once `close()` has reported the closing, so the native event does not report it again */
   private closeReported = false;
+  private pressOnBackdrop = false;
 
   open(): void {
     this.closeReported = false;
@@ -93,6 +99,18 @@ export class L8cDialogComponent {
     this.closed.emit();
   }
 
+  protected onMouseDown(event: MouseEvent): void {
+    this.pressOnBackdrop = this.isOnBackdrop(event);
+  }
+
+  protected onClick(event: MouseEvent): void {
+    const onBackdrop = this.pressOnBackdrop && this.isOnBackdrop(event);
+    this.pressOnBackdrop = false;
+    if (onBackdrop && this.closeOnBackdrop()) {
+      this.close();
+    }
+  }
+
   /** The browser closed the dialog: Escape, or the native event that follows `close()` */
   protected onNativeClose(): void {
     if (this.closeReported) {
@@ -100,5 +118,19 @@ export class L8cDialogComponent {
       return;
     }
     this.closed.emit();
+  }
+
+  private isOnBackdrop(event: MouseEvent): boolean {
+    const dialog = this.dialogElement.nativeElement;
+    if (event.target !== dialog) {
+      return false;
+    }
+    const box = dialog.getBoundingClientRect();
+    return (
+      event.clientX < box.left ||
+      event.clientX > box.right ||
+      event.clientY < box.top ||
+      event.clientY > box.bottom
+    );
   }
 }

@@ -6,6 +6,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- `l8c-timeline`: the rows are sorted by name, A to Z by default (`Intl.Collator` of `lang`: case and accents aside, numbers by value), with a switch in the corner of the lowest header row that turns the order to Z to A and back (Design System v0.5.28 Timeline). Rows with the new `pinned` flag of `TimelineRow` (for example the own row) stay first in their given order. `[(sort)]` (`asc`, `desc`) sets and follows the order, `sortable="false"` keeps the given order and hides the switch; texts `sortLabel` ("Sort names", read with the current order), `sortAscLabel` ("A–Z") and `sortDescLabel` ("Z–A"). The switch is a button and the first tab stop. Exports `TimelineSort`. Rows used to show in the given order: pass `sortable="false"` to keep that.
+- `l8c-timeline`: thin column lines in `--border-strong`, one at the start of every day, week or month of the level, from the top of the lowest header row through all rows, behind the hatching, the bars and the today line; in that header row they take the place of the cell borders. A month that starts inside a week carries its line on through the week row. `GrayText` in forced colors.
+- `l8c-dialog` and `l8c-confirm-dialog`: new `closeOnBackdrop` input (default off). With it a click on the backdrop closes the dialog; the press has to start and end on the backdrop. `l8c-confirm-dialog` reports it like Escape: `cancelled` in confirm mode, `closed` in info mode. Escape closes as before, with dialogs on top of each other the top one only.
+
+### Changed
+
+- `l8c-timeline`: the cells of the week and day rows are `aria-hidden` instead of the whole rows, so the sort switch in their corner stays readable.
+
+### Fixed
+
+- `l8c-product-switcher`: a long product name ends in an ellipsis when the button is too narrow, for example in a side navigation; before, it pushed the chevron out of the button. The full name stays in the menu and in the accessible name of the button.
+
 ## [1.5.0] - 2026-12-08
 
 ### Added

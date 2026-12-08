@@ -4,6 +4,8 @@
   [class.content-flex]="contentLayout() === 'flex'"
   [style.--dialog-width]="cssWidth()"
   (close)="onNativeClose()"
+  (mousedown)="onMouseDown($event)"
+  (click)="onClick($event)"
 >
   <div class="lib-dialog-header">
     <h2>{{ title() }}</h2>

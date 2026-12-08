@@ -140,6 +140,61 @@ describe('L8cDialogComponent', () => {
     expect(closedEmitted).toBe(true);
   });
 
+  describe('backdrop', () => {
+    let closedCount: number;
+
+    function mouse(type: 'mousedown' | 'click', x: number, y: number, target?: Element): void {
+      const element = target ?? component.dialogElement.nativeElement;
+      element.dispatchEvent(new MouseEvent(type, { bubbles: true, clientX: x, clientY: y }));
+    }
+
+    beforeEach(() => {
+      const dialog = component.dialogElement.nativeElement;
+      dialog.getBoundingClientRect = () =>
+        ({ left: 100, top: 100, right: 500, bottom: 400, width: 400, height: 300 }) as DOMRect;
+      closedCount = 0;
+      component.closed.subscribe(() => closedCount++);
+      component.open();
+    });
+
+    it('ignores a click on the backdrop by default', () => {
+      mouse('mousedown', 20, 20);
+      mouse('click', 20, 20);
+
+      expect(isDialogOpen()).toBe(true);
+      expect(closedCount).toBe(0);
+    });
+
+    it('closes on a click on the backdrop with closeOnBackdrop and emits closed once', () => {
+      fixture.componentRef.setInput('closeOnBackdrop', true);
+      fixture.detectChanges();
+      mouse('mousedown', 20, 20);
+      mouse('click', 20, 20);
+
+      expect(isDialogOpen()).toBe(false);
+      expect(closedCount).toBe(1);
+    });
+
+    it('stays open when a press starts inside the dialog and ends on the backdrop', () => {
+      fixture.componentRef.setInput('closeOnBackdrop', true);
+      fixture.detectChanges();
+      mouse('mousedown', 150, 150, fixture.nativeElement.querySelector('.lib-dialog-content'));
+      mouse('click', 20, 20);
+
+      expect(isDialogOpen()).toBe(true);
+    });
+
+    it('stays open after a click on the padding of the dialog', () => {
+      fixture.componentRef.setInput('closeOnBackdrop', true);
+      fixture.detectChanges();
+      mouse('mousedown', 110, 110);
+      mouse('click', 110, 110);
+
+      expect(isDialogOpen()).toBe(true);
+      expect(closedCount).toBe(0);
+    });
+  });
+
   describe('input validation', () => {
     let warn: ReturnType<typeof vi.spyOn>;
 

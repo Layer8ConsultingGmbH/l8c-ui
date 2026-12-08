@@ -149,6 +149,25 @@ describe('L8cConfirmDialogComponent', () => {
         expect(events).toEqual(['closed']);
       });
 
+      it('emits cancelled for a click on the backdrop with closeOnBackdrop', () => {
+        nativeDialog.getBoundingClientRect = () =>
+          ({ left: 100, top: 100, right: 500, bottom: 400, width: 400, height: 300 }) as DOMRect;
+        const click = (type: string) =>
+          nativeDialog.dispatchEvent(
+            new MouseEvent(type, { bubbles: true, clientX: 20, clientY: 20 }),
+          );
+        component.open('Title', 'Message');
+        click('mousedown');
+        click('click');
+        expect(events).toEqual([]);
+
+        fixture.componentRef.setInput('closeOnBackdrop', true);
+        fixture.detectChanges();
+        click('mousedown');
+        click('click');
+        expect(events).toEqual(['cancelled']);
+      });
+
       it('emits each outcome once when a button closes the dialog', () => {
         component.open('Title', 'Message');
         component.onConfirm();

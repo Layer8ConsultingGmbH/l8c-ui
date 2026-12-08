@@ -81,14 +81,19 @@
   }
 }
 
+// A long name ends in an ellipsis when the button is too narrow, so the chevron stays inside;
+// the vertical padding keeps descenders clear of the clipping edge
 .switcher-label {
+  min-width: 0;
+  padding-block: 0.15em;
+  margin-block: -0.15em;
+  overflow: hidden;
   font-family: var(--font-display);
   font-size: var(--font-size-base);
   font-weight: var(--font-weight-semibold);
   line-height: 1;
   white-space: nowrap;
-  display: flex;
-  align-items: center;
+  text-overflow: ellipsis;
 }
 
 .switcher-chevron {

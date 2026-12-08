@@ -23,8 +23,15 @@ export interface TimelineRow {
   id: string;
   name: string;
   suffix?: string;
+  /** Stays above the rows sorted by name, for example the own row */
+  pinned?: boolean;
   entries: TimelineEntry[];
 }
+
+export const TIMELINE_SORTS = ['asc', 'desc'] as const;
+
+/** Order of the names: `asc` A to Z, `desc` Z to A */
+export type TimelineSort = (typeof TIMELINE_SORTS)[number];
 
 /** A non-working day besides Saturday and Sunday, for example a public holiday */
 export interface TimelineClosedDay {
