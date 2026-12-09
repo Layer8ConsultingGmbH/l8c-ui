@@ -3,13 +3,14 @@
   display: inline-flex;
 }
 
-// A round icon-only button like the header actions; open, it takes the active tint
+// A round icon-only button as high as the account menu toggle next to it
+// (22px icon, 0.3rem padding, 1px border); open, it takes the active tint
 .bell {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: calc(22px + 0.6rem + 2px);
+  height: calc(22px + 0.6rem + 2px);
   padding: 0;
   box-sizing: border-box;
   border-radius: var(--radius-pill, 999px);
