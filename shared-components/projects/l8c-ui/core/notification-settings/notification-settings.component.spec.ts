@@ -77,6 +77,39 @@ describe('L8cNotificationSettingsComponent', () => {
     expect(changes).toEqual([{ event: 'leave_waiting', channel: 'app', on: true }]);
   });
 
+  it('turns a switch only when the value follows the change', () => {
+    switches()[1].dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(switches()[1].checked).toBe(false);
+
+    fixture.componentRef.setInput('value', {
+      leave_decided: { app: true },
+      leave_waiting: { app: true },
+    });
+    fixture.detectChanges();
+    expect(switches()[1].checked).toBe(true);
+  });
+
+  it('shows the value again when the app takes a change back', () => {
+    fixture.componentRef.setInput('value', {
+      leave_decided: { app: true },
+      leave_waiting: { app: true },
+    });
+    fixture.detectChanges();
+    switches()[1].dispatchEvent(new Event('change'));
+    fixture.componentRef.setInput('value', {
+      leave_decided: { app: true },
+      leave_waiting: { app: false },
+    });
+    fixture.componentRef.setInput('value', {
+      leave_decided: { app: true },
+      leave_waiting: { app: true },
+    });
+    fixture.detectChanges();
+
+    expect(switches()[1].checked).toBe(true);
+  });
+
   it('disables a disabled event and every switch when disabled', () => {
     expect(switches().map((input) => input.disabled)).toEqual([false, false, true]);
 

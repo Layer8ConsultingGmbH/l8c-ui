@@ -56,7 +56,8 @@ function settingsValue(
 
 /**
  * Which notifications a person gets (Design System NotificationSettings): one row per event and
- * one `l8c-switch` per channel. A change applies at once and is emitted as `settingChange`.
+ * one `l8c-switch` per channel. A change applies at once and is emitted as `settingChange`; the
+ * switches always show `value`, so a switch turns only when the app applies the change.
  * Events with a `group` are listed under that heading; every switch is named after channel and
  * event.
  */
@@ -116,7 +117,12 @@ export class L8cNotificationSettingsComponent {
     return this.value()[event]?.[channel] === true;
   }
 
-  protected toggle(event: string, channel: string, on: boolean): void {
+  protected toggle(event: string, channel: string, on: boolean, control: L8cSwitchComponent): void {
+    const current = this.isOn(event, channel);
+    if (on === current) {
+      return;
+    }
     this.settingChange.emit({ event, channel, on });
+    control.checked.set(current);
   }
 }

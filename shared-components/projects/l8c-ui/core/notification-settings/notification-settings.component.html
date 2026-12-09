@@ -40,10 +40,11 @@
             @for (channel of channels(); track channel.key) {
               <td class="cell channel">
                 <l8c-switch
+                  #control
                   [checked]="isOn(event.key, channel.key)"
                   [disabled]="disabled() || !!event.disabled"
                   [ariaLabel]="channel.label + ': ' + event.label"
-                  (checkedChange)="toggle(event.key, channel.key, $event)"
+                  (checkedChange)="toggle(event.key, channel.key, $event, control)"
                 />
               </td>
             }
