@@ -1,5 +1,7 @@
 ﻿import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { L8cAccountMenuComponent, AccountMenuOption } from './account-menu.component';
+import { L8cAccountMenuComponent } from './account-menu.component';
+import { AccountMenuOption } from './account-menu.model';
+import { spyOnConsoleWarn } from '../../testing/console-warn';
 
 describe('L8cAccountMenuComponent', () => {
   let component: L8cAccountMenuComponent;
@@ -20,6 +22,11 @@ describe('L8cAccountMenuComponent', () => {
     },
     { label: 'Logout', value: 'logout' },
   ];
+
+  function openMenu(): void {
+    component.toggle();
+    fixture.detectChanges();
+  }
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -59,8 +66,7 @@ describe('L8cAccountMenuComponent', () => {
   });
 
   it('should render headers, dividers, button groups and items', () => {
-    component.toggle();
-    fixture.detectChanges();
+    openMenu();
 
     expect(fixture.nativeElement.querySelectorAll('.menu-header').length).toBe(1);
     expect(fixture.nativeElement.querySelectorAll('.menu-divider').length).toBe(1);
@@ -68,37 +74,33 @@ describe('L8cAccountMenuComponent', () => {
     expect(fixture.nativeElement.querySelectorAll('.account-menu-item').length).toBe(2);
   });
 
-  it('should emit the selected option and close the menu', () => {
+  it.each([
+    {
+      name: 'should emit the selected option and close the menu',
+      selector: '.account-menu-item',
+      value: 'logout',
+      staysOpen: false,
+    },
+    {
+      name: 'should keep the menu open for toggle values like theme buttons',
+      selector: '.group-button',
+      value: 'Dark',
+      staysOpen: true,
+    },
+  ])('$name', ({ selector, value, staysOpen }) => {
     let selected: string | undefined;
-    component.optionSelected.subscribe((value) => (selected = value));
-    component.toggle();
+    component.optionSelected.subscribe((option) => (selected = option));
+    openMenu();
+
+    fixture.nativeElement.querySelectorAll(selector)[1].click();
     fixture.detectChanges();
 
-    const items = fixture.nativeElement.querySelectorAll('.account-menu-item');
-    items[items.length - 1].click();
-    fixture.detectChanges();
-
-    expect(selected).toBe('logout');
-    expect(component.isOpen()).toBe(false);
-  });
-
-  it('should keep the menu open for toggle values like theme buttons', () => {
-    let selected: string | undefined;
-    component.optionSelected.subscribe((value) => (selected = value));
-    component.toggle();
-    fixture.detectChanges();
-
-    const groupButtons = fixture.nativeElement.querySelectorAll('.group-button');
-    groupButtons[1].click();
-    fixture.detectChanges();
-
-    expect(selected).toBe('Dark');
-    expect(component.isOpen()).toBe(true);
+    expect(selected).toBe(value);
+    expect(component.isOpen()).toBe(staysOpen);
   });
 
   it('should track the hovered option', () => {
-    component.toggle();
-    fixture.detectChanges();
+    openMenu();
 
     const item = fixture.nativeElement.querySelector('.account-menu-item');
     item.dispatchEvent(new MouseEvent('mouseenter'));
@@ -112,8 +114,7 @@ describe('L8cAccountMenuComponent', () => {
   });
 
   it('should close when clicking outside the menu', () => {
-    component.toggle();
-    fixture.detectChanges();
+    openMenu();
 
     document.body.click();
     fixture.detectChanges();
@@ -122,8 +123,7 @@ describe('L8cAccountMenuComponent', () => {
   });
 
   it('should stay open when clicking inside the menu', () => {
-    component.toggle();
-    fixture.detectChanges();
+    openMenu();
 
     const dropdown = fixture.nativeElement.querySelector('.account-menu-dropdown');
     dropdown.dispatchEvent(new MouseEvent('click', { bubbles: true }));
@@ -133,15 +133,7 @@ describe('L8cAccountMenuComponent', () => {
   });
 
   describe('input validation', () => {
-    let warn: ReturnType<typeof vi.spyOn>;
-
-    beforeEach(() => {
-      warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    });
-
-    afterEach(() => {
-      warn.mockRestore();
-    });
+    const warn = spyOnConsoleWarn();
 
     it('reads a non-array menuOptions value as an empty list and warns', () => {
       fixture.componentRef.setInput('menuOptions', 'profile' as unknown as AccountMenuOption[]);

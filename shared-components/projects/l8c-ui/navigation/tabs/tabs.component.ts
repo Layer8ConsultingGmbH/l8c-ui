@@ -11,42 +11,17 @@ import {
   model,
   viewChild,
 } from '@angular/core';
-import { IconName, L8cIconComponent } from '@l8c/ui/core';
+import { L8cIconComponent } from '@l8c/ui/display/icon';
 import { StringInput, arrayInput, oneOf, optionalStringInput } from '@l8c/ui/internal';
 
+import { TABS_SIZES, TabItem, TabsSize } from './tabs.model';
 const SELECTOR = 'l8c-tabs';
-const SIZES = ['large', 'medium'] as const;
-
-/** `large` (default) for page sections, `medium` inside cards */
-export type TabsSize = (typeof SIZES)[number];
-
-/** One tab: `key` identifies it in `active`, `icon` stands before the label, `count` after it */
-export interface TabItem {
-  key: string;
-  label: string;
-  icon?: IconName;
-  count?: number | string | null;
-  disabled?: boolean;
-}
-
 let nextId = 0;
 
 /**
- * Section tabs that switch between views of one page, for example
- * Personal overview · Team overview. The tabs sit on a rail, a hairline
- * across the full width that is the top edge of the content below; the
- * active tab carries a 3px brand underline on the rail. Hover and focus fill
- * the whole tab, so label and underline are always inside them.
- *
- * Project the content of the active tab: it is rendered as the tab panel
- * below the rail. On narrow screens the row scrolls sideways and keeps the
- * active tab in view.
- *
- * Keyboard (automatic activation): Tab enters at the active tab, ArrowLeft /
- * ArrowRight move to the previous / next tab and show it, Home / End to the
- * first / last. Disabled tabs are skipped. Works with `[(active)]`.
- *
- * Not for navigation between pages (that is `l8c-side-nav`).
+ * Section tabs that switch between views of one page; the projected content
+ * of the active tab is the tab panel below them. Arrow keys, Home and End
+ * move to another tab and show it. Not for navigation between pages.
  */
 @Component({
   selector: 'l8c-tabs',
@@ -62,7 +37,7 @@ export class L8cTabsComponent {
   /** Key of the shown tab */
   readonly active = model<string>('');
   readonly size = input<TabsSize, TabsSize | null | undefined>('large', {
-    transform: oneOf(SELECTOR, 'size', SIZES, 'large'),
+    transform: oneOf(SELECTOR, 'size', TABS_SIZES, 'large'),
   });
   /** Accessible name of the tab list, e.g. the page title */
   readonly label = input<string | undefined, StringInput>(undefined, {
@@ -73,7 +48,6 @@ export class L8cTabsComponent {
   protected readonly panelId = `${this.base}-panel`;
   protected readonly iconSize = computed(() => (this.size() === 'large' ? 18 : 16));
   private readonly enabled = computed(() => this.tabs().filter((tab) => !tab.disabled));
-  /** The tab that Tab enters at: the active one, or the first enabled one without an active tab */
   protected readonly focusKey = computed(() => {
     const active = this.enabled().find((tab) => tab.key === this.active());
     return (active ?? this.enabled()[0])?.key ?? null;
@@ -83,7 +57,6 @@ export class L8cTabsComponent {
   private readonly injector = inject(Injector);
 
   constructor() {
-    // Keep the active tab in view when the row scrolls on narrow screens
     effect(() => {
       this.active();
       afterNextRender(

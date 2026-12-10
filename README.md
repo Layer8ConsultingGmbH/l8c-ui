@@ -28,7 +28,7 @@ A small, standalone Angular UI component library by [Layer8 Consulting](https://
 npm install @l8c/ui
 ```
 
-Peer dependencies: `@angular/common` and `@angular/core` `^22.0.0`.
+Peer dependencies: `@angular/common`, `@angular/core`, `@angular/forms` and `@angular/platform-browser` `^22.0.0`.
 
 ## Usage
 
@@ -56,26 +56,29 @@ Supporting types such as `TableColumn`, `SelectOption` or `SideNavItem` are expo
 
 ## Entry points
 
-The package is split into entry points, each built into its own file. Every symbol can be imported from `@l8c/ui`; importing from the entry point that owns it says where it comes from and gives the same result. An application bundler puts the code of an entry point into the chunk of a lazy route when only that route uses it, so a page that never opens the brand editor or a date picker does not load them.
+Every component is an entry point of its own, built into its own file and named after its folder: `@l8c/ui/<group>/<component>`. Every symbol can also be imported from `@l8c/ui`, which gives the same result. An application bundler puts a component into the chunk of a lazy route when only that route uses it, so an application loads at start-up only the components its shell uses.
 
-| Entry point | Exports |
+The groups are folders, not entry points: there is no `@l8c/ui/forms`.
+
+| Group | Entry points |
 | --- | --- |
-| `@l8c/ui` | Everything below, except `@l8c/ui/internal` |
-| `@l8c/ui/core` | `l8c-button`, `l8c-icon` (`IconName`, `isIconName`), `l8c-input`, `l8c-number-input`, `l8c-select` (`SelectOption`), `l8c-checkbox`, `l8c-radio`, `l8c-radio-group` (`RadioGroupOption`, `RadioGroupLayout`), `l8c-card`, `l8c-dialog`, `l8c-confirm-dialog`, `l8c-toast`, `l8c-toast-container`, `L8cToastService`, `l8c-spinner`, `l8c-status` (`StatusTone`, `WorkflowStatus`), `l8c-notification-badge` (`NotificationBadgeTone`), `l8cTooltip`, `l8c-copy-field`, `l8c-search-field`, `l8c-dropdown`, `l8c-carousel`, `l8c-carousel-slide`, and the brand model (`BrandConfig`, `applyBrand`, `readBrandDefaults`, `mergeBrandConfig`, `compactBrandConfig`, `hexToRgb`, token lists) |
-| `@l8c/ui/navigation` | `l8c-side-nav` (`SideNavItem`, `SideNavSubItem`), `l8c-navigation-bar`, `l8c-account-menu` (`AccountMenuOption`, `AccountMenuButton`), `l8c-product-switcher` (`PlatformProduct`), `l8c-tabs` (`TabItem`, `TabsSize`) |
-| `@l8c/ui/pickers` | `l8c-date-picker`, `l8c-time-picker`, `l8c-year-month-picker` (`YearMonthValue`, `YearMonthPickerKind`), `l8c-duration-input`, the `l8cFormatDate` pipe, `formatDate`, `parseIsoDate`, `toIsoDate`, `parseDuration`, `formatDuration`, `durationToSegments`, `durationFromSegments` |
-| `@l8c/ui/table` | `l8c-table` (`TableColumn`, `PageableData`, `CellType`, `ColumnSort`, `CellBadge`), `l8c-pagination` (`PageChangeEvent`) |
-| `@l8c/ui/file-input` | `l8c-file-input` (`FileInputItem`) |
-| `@l8c/ui/brand` | `l8c-brand-editor`, `l8c-color-input`, `BRAND_EDITOR_LABELS`, `mergeBrandEditorLabels` |
-| `@l8c/ui/timeline` | `l8c-timeline` (`TimelineLevel`, `TimelineState`, `TimelineEntry`, `TimelineRow`, `TimelineClosedDay`) |
-| `@l8c/ui/internal` | Helpers shared by the entry points (input validation). Not part of the public API and may change in any release |
+| `actions` | `@l8c/ui/actions/button`, `@l8c/ui/actions/dropdown` |
+| `forms` | `@l8c/ui/forms/input`, `number-input`, `select` (`SelectOption`), `checkbox`, `radio`, `radio-group` (`RadioGroupOption`, `RadioGroupLayout`), `switch` (`SwitchLabelPosition`), `search-field`, `file-input` (`FileInputItem`), `color-input`, `date-picker` (with the `l8cFormatDate` pipe, `formatDate`, `parseIsoDate`, `toIsoDate`), `time-picker`, `year-month-picker` (`YearMonthValue`, `YearMonthPickerKind`), `duration-input` (with `parseDuration`, `formatDuration`, `durationToSegments`, `durationFromSegments`) |
+| `feedback` | `@l8c/ui/feedback/dialog`, `confirm-dialog`, `toast` (`l8c-toast`, `l8c-toast-container`, `L8cToastService`), `tooltip` (`l8cTooltip`), `spinner`, `status` (`StatusTone`, `WorkflowStatus`) |
+| `notifications` | `@l8c/ui/notifications/notification-badge` (`NotificationBadgeTone`), `notification-list` (`NotificationItem`, `NotificationTone`, `NotificationListLang`, `formatNotificationDate`), `notification-settings` (`NotificationSettingsEvent`, `NotificationSettingsChannel`, `NotificationSettingsValue`, `NotificationSettingChange`), `notification-center` |
+| `navigation` | `@l8c/ui/navigation/side-nav` (`SideNavItem`, `SideNavSubItem`), `navigation-bar`, `tabs` (`TabItem`, `TabsSize`), `account-menu` (`AccountMenuOption`, `AccountMenuButton`), `product-switcher` (`PlatformProduct`) |
+| `data` | `@l8c/ui/data/table` (`TableColumn`, `PageableData`, `CellType`, `ColumnSort`, `CellBadge`), `pagination` (`PageChangeEvent`), `timeline` (`TimelineLevel`, `TimelineState`, `TimelineEntry`, `TimelineRow`, `TimelineClosedDay`), `copy-field` |
+| `display` | `@l8c/ui/display/card`, `carousel` (`l8c-carousel`, `l8c-carousel-slide`), `icon` (`IconName`, `isIconName`) |
+| `brand` | `@l8c/ui/brand/brand-model` (`BrandConfig`, `applyBrand`, `readBrandDefaults`, `mergeBrandConfig`, `compactBrandConfig`, `hexToRgb`, token lists), `@l8c/ui/brand/brand-editor` (`BRAND_EDITOR_LABELS`, `mergeBrandEditorLabels`) |
+| `internal` | `@l8c/ui/internal` (input validation) and `@l8c/ui/internal/picker` (helpers of the pickers). Not part of the public API and may change in any release |
 
-The brand model is part of `@l8c/ui/core`, not of `@l8c/ui/brand`: an app that applies a brand at start-up with `applyBrand` does not load the brand editor for it.
+The brand model and the brand editor are two entry points: an app that applies a brand at start-up with `applyBrand` does not load the brand editor for it.
 
 ```ts
 import { L8cButtonComponent } from '@l8c/ui';
-import { L8cDatePickerComponent } from '@l8c/ui/pickers';
+import { L8cDatePickerComponent } from '@l8c/ui/forms/date-picker';
 ```
+
 ## Components
 
 | Component | Description |
@@ -84,6 +87,7 @@ import { L8cDatePickerComponent } from '@l8c/ui/pickers';
 | `l8c-card` | Content card container; header content next to the title, header actions, optional eyebrow and glass surface |
 | `l8c-input` / `l8c-number-input` | Text and number form fields |
 | `l8c-checkbox` / `l8c-radio` | Selection controls |
+| `l8c-switch` | On and off control for a setting that applies at once |
 | `l8c-radio-group` | A required choice between a few options as one form field: label, radios, hint or error |
 | `l8c-select` / `l8c-dropdown` | Option pickers |
 | `l8c-search-field` | Search input |
@@ -108,6 +112,9 @@ import { L8cDatePickerComponent } from '@l8c/ui/pickers';
 | `l8c-copy-field` | Read-only value with a copy button; announces the copy |
 | `l8c-status` | Workflow / row status chip with a tone dot; known statuses map to a color |
 | `l8c-notification-badge` | Unread count or dot on the corner of an icon button, avatar or navigation entry |
+| `l8c-notification-center` | Bell of the top bar with the unread count and a panel of the newest notifications |
+| `l8c-notification-list` | Notifications of one person with icon, text, date and an unread mark |
+| `l8c-notification-settings` | Which notifications a person gets: one switch per event and channel |
 | `l8cTooltip` | Directive: text hint on hover and keyboard focus, replaces native `title` attributes |
 | `l8c-brand-editor` | Organization branding: configurations, logos, theme colors, typography and design tokens; host-controlled |
 
@@ -222,6 +229,8 @@ Give a `SideNavItem` or `SideNavSubItem` a `helpLink` (such as the matching user
 
 The open dialog is a flex column capped at 90vh: the header keeps its height, only the content scrolls, and the content keeps an 8px gutter so focus rings and hover glows at its edge are not clipped. `contentLayout="flex"` makes the content area a non-scrolling flex column, for projected content that scrolls a part of itself and pins the rest.
 
+Closing: Escape always closes the dialog, and with dialogs on top of each other only the top one. A click on the backdrop closes it only with `closeOnBackdrop` (default off); the press has to start and end on the backdrop, so selecting text inside and releasing outside keeps it open, and so does a click on the padding of the dialog. `closed` reports either way. `l8c-confirm-dialog` takes `closeOnBackdrop` too and treats such a click like Escape: `cancelled` in confirm mode, `closed` in info mode.
+
 ### Select placeholder
 
 `l8c-select` keeps the chosen value; the `placeholder` is an empty first option that shows only while nothing is chosen. For an "Add …" picker that should return to its placeholder after each pick, set `resetAfterSelect`: `(valueChange)` and the form get the chosen value, then the form gets `""` again. Without a `placeholder` there is nothing to return to and `resetAfterSelect` has no effect.
@@ -260,15 +269,44 @@ The open dialog is a flex column capped at 90vh: the header keeps its height, on
 </l8c-notification-badge>
 ```
 
+### Notifications
+
+Notifications inside an app use three components; the app owns the data and the requests (Design System v0.5.29).
+
+- `l8c-notification-center` is the bell of the top bar, left of `l8c-account-menu`, as high as its toggle and round. Its badge shows `unreadCount` (unset: the unread entries of `items`, above `max` read `99+`) and the bell is named after it ("Notifications, 3 unread"). A click opens a panel under the bell (`[(open)]`, `panelWidth` 400px at most the viewport) with the `items` as a list, "Mark all as read" while something is unread (`markAllRead`), a gear (`settings`, hide it with `settingsButton="false"`) and "Show all notifications" at the bottom (`showAll`, `showAllButton="false"`). A pick (`itemSelected`), the gear and the footer close the panel; Escape closes it and returns the focus to the bell, a click outside or Tab out of it closes it too. `loading` shows a spinner in place of the list. Every text is an input: `label`, `unreadCountLabel` (`{count}` is replaced), `markAllReadLabel`, `settingsLabel`, `showAllLabel`, `emptyLabel`, `unreadLabel`, `loadingLabel`.
+- `l8c-notification-list` shows `items` (`id`, `text`, `date`, `read`, `icon`, `tone` `neutral`, `primary`, `success`, `warning` or `error`) newest first: an icon chip in the tone, the text, date and time ("09 Dec 2026, 14:05", a date without time "09 Dec 2026", `lang` `en` or `de`) and for unread ones semibold text, a faint primary wash, a dot and the hidden prefix `unreadLabel` for screen readers. With `selectable` every row is a button that emits `itemSelected`; without items it shows `emptyLabel`. The panel uses it, and so can a page with all notifications.
+- `l8c-notification-settings` lists `events` (`key`, `label`, `description`, `group`, `tag` such as "Admin", `disabled`) with one `l8c-switch` per channel (`channels`, default one column "In app"). `value` holds per event and channel whether the notification is on, missing entries are off. A switch emits `settingChange` (`event`, `channel`, `on`) at once; apply it to `value`, and set it back if saving fails. Events with a `group` are listed under that heading; every switch is named "channel: event".
+- `l8c-switch` is the on and off control of the settings, also on its own: `[(checked)]`, a projected label (`labelPosition` `end` or `start`), `disabled` and `ariaLabel` when there is no label. It is a checkbox with `role="switch"`; use `l8c-checkbox` for a choice that a form sends later.
+
+```html
+<l8c-notification-center
+  [items]="latest()"
+  [unreadCount]="unread()"
+  [(open)]="panelOpen"
+  (itemSelected)="openNotification($event)"
+  (markAllRead)="markAllRead()"
+  (settings)="router.navigate(['/notifications/settings'])"
+  (showAll)="router.navigate(['/notifications'])"
+/>
+<l8c-notification-settings
+  [events]="events"
+  [channels]="[{ key: 'app', label: 'In app' }, { key: 'email', label: 'Email' }]"
+  [value]="settings()"
+  (settingChange)="save($event)"
+/>
+```
+
 ### Timeline
 
-`l8c-timeline` shows the availability of a team over a period, one row per person. Every day has two half columns, so an entry can start at noon (`startsAtNoon`) or end at noon (`endsAtNoon`); a single day with both covers the afternoon. Absent beats requested beats present on the same half-day. Entries of one state in a row form one bar, and an absence or a request continues across weekends and closed days when it goes on after them, also at the start and the end of the period: there the working day outside the period counts (closed days outside it only when they are in `closedDays`). With `showPresent` (default) every working half-day without an entry is present; weekends and `closedDays` never are. The timeline only displays: the page owns the period, the level and any filter.
+`l8c-timeline` shows the availability of a team over a period, one row per person. Every day has two half columns, so an entry can start at noon (`startsAtNoon`) or end at noon (`endsAtNoon`); a single day with both covers the afternoon. Absent beats requested beats present on the same half-day. Entries of one state in a row form one bar, and an absence or a request continues across weekends and closed days when it goes on after them, also at the start and the end of the period: there the working day outside the period counts (closed days outside it only when they are in `closedDays`). With `showPresent` (default) every working half-day without an entry is present; weekends and `closedDays` never are. The page owns the period, the level and any filter; the timeline sorts the names.
 
 - **Period:** `from` and `to` are ISO dates (or `Date`), both inclusive. Without `from` the period starts on the first day of the month of `today`, and without `to` it ends on the last day of that month, so set both for a period outside the current month. `today` (ISO date or `Date`, default the local current date, read once when the timeline is created) is the day that is marked; bind it on a page that stays open over midnight. A `to` before `from` shows that one day; a period longer than 366 days is cut to 366 days with a warning.
 - **Level:** `days` (default) shows a month, an ISO week and a day row, `weeks` a month and a week row, `months` a year and a month row. The days share the width of the component, at least 26, 8 or 2px a day; a longer period scrolls sideways under the sticky names. Labels shorten with the space (December 2026, Dec 2026, Dec; Week 50, W50); a `weekLabel` or `weekShortLabel` longer than the English one needs about 9px more per letter.
+- **Order:** the rows are sorted by name, A to Z (`Intl.Collator` of `lang`: case and accents aside, numbers by value), and a switch in the corner above the names turns the order to Z to A and back (an arrow and the current order, 22px high). Rows with `pinned` (for example the own row) stay first in their given order; equal names keep it too. `[(sort)]` (`asc` default, `desc`) sets and follows the order; a filter of the page keeps it. `sortable="false"` keeps the given order and hides the switch.
+- **Column lines:** a thin `--border-strong` line at the start of every day, week or month of the level runs from the top of the lowest header row (the day, week or month row) through all rows, behind the hatching, the bars and the today line. In that header row the lines take the place of the cell borders. A month that starts inside a week carries its line on through the week row, as a year line runs into the month row.
 - **Marks:** weekends and closed days are hatched while a day is at least 6px wide, today is a 2px `--primary` line with its weekday and date in bold `--eyebrow-color` (fallback `--primary`), and bars from 76px on show their state. `showLegend` (default) explains the marks above the grid; it lists present only while `showPresent` is on.
-- **Texts:** `lang` (`en` default, `de`) names the months and weekdays. Every text is an input with an English default: `presentLabel`, `absentLabel`, `requestedLabel`, `halfDayLabel`, `closedLabel`, `todayLabel`, `weekLabel`, `weekShortLabel` (a German page passes `KW`), `fromNoonLabel`, `untilNoonLabel`, `rangeSeparator`, `emptyLabel` and `ariaLabel`.
-- **Accessibility:** the timeline is a `group` named by `ariaLabel`. Absent and requested bars are focusable images named by their text, for example "Ada: Absent, Mon 08 Mar 2027 (from noon) to Fri 12 Mar 2027", which `l8cTooltip` shows on hover and focus; a bar that gets keyboard focus scrolls into view next to the names. Present bars, hatching, the today line, the legend swatches and the week and day rows are `aria-hidden`; the year and month rows stay readable. When the grid scrolls sideways without an absent or requested bar, the grid itself is a focusable `region` named by `ariaLabel`, so the keyboard can scroll it. In forced colors (high contrast) absent is filled with `Highlight`, requested striped in `CanvasText`, present outlined in `GrayText`, and today is a `Highlight` line.
+- **Texts:** `lang` (`en` default, `de`) names the months and weekdays. Every text is an input with an English default: `presentLabel`, `absentLabel`, `requestedLabel`, `halfDayLabel`, `closedLabel`, `todayLabel`, `weekLabel`, `weekShortLabel` (a German page passes `KW`), `fromNoonLabel`, `untilNoonLabel`, `rangeSeparator`, `emptyLabel`, `ariaLabel` and for the switch `sortLabel` (its accessible name, read with the current order: "Sort names: A–Z"), `sortAscLabel` and `sortDescLabel`.
+- **Accessibility:** the timeline is a `group` named by `ariaLabel`. Absent and requested bars are focusable images named by their text, for example "Ada: Absent, Mon 08 Mar 2027 (from noon) to Fri 12 Mar 2027", which `l8cTooltip` shows on hover and focus; a bar that gets keyboard focus scrolls into view next to the names. The sort switch is a button and the first tab stop. Present bars, hatching, the today line, the column lines, the legend swatches and the cells of the week and day rows are `aria-hidden`; the year and month rows and the switch stay readable. When the grid scrolls sideways without an absent or requested bar, the grid itself is a focusable `region` named by `ariaLabel`, so the keyboard can scroll it. In forced colors (high contrast) absent is filled with `Highlight`, requested striped in `CanvasText`, present outlined in `GrayText`, today is a `Highlight` line and the column lines are `GrayText`.
 
 ```ts
 team: TimelineRow[] = [
@@ -276,6 +314,7 @@ team: TimelineRow[] = [
     id: 'ada',
     name: 'Ada',
     suffix: '(you)',
+    pinned: true,
     entries: [{ from: '2027-03-08', to: '2027-03-12', state: 'absent', startsAtNoon: true }],
   },
   { id: 'ben', name: 'Ben', entries: [{ from: '2027-03-22', to: '2027-03-24', state: 'requested' }] },
@@ -495,3 +534,5 @@ Found a security issue? Please follow the process in [SECURITY.md](SECURITY.md) 
 ## License
 
 [MIT](LICENSE) © 2026 Layer8 Consulting GmbH
+
+The icons of `l8c-icon` come from [Lucide](https://lucide.dev) (ISC License, parts MIT from Feather). [THIRD_PARTY_NOTICES.md](shared-components/projects/l8c-ui/THIRD_PARTY_NOTICES.md) lists what the package contains from others; the license texts are in [licenses/](shared-components/projects/l8c-ui/licenses) and ship with the package.

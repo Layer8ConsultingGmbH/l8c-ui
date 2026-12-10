@@ -1,0 +1,106 @@
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { L8cSwitchComponent } from '@l8c/ui/forms/switch';
+import {
+  BooleanInput,
+  StringInput,
+  arrayInput,
+  booleanInput,
+  optionalStringInput,
+  stringInput,
+  warnInvalidInput,
+} from '@l8c/ui/internal';
+
+import {
+  NotificationSettingChange,
+  NotificationSettingsChannel,
+  NotificationSettingsEvent,
+  NotificationSettingsValue,
+} from './notification-settings.model';
+const SELECTOR = 'l8c-notification-settings';
+
+const DEFAULT_CHANNELS: readonly NotificationSettingsChannel[] = [{ key: 'app', label: 'In app' }];
+const channelsArray = arrayInput<NotificationSettingsChannel>(SELECTOR, 'channels');
+
+function settingsValue(
+  value: NotificationSettingsValue | null | undefined,
+): NotificationSettingsValue {
+  if (value === null || value === undefined) {
+    return {};
+  }
+  if (typeof value !== 'object' || Array.isArray(value)) {
+    warnInvalidInput(SELECTOR, 'value', value, 'expected an object, using {}');
+    return {};
+  }
+  return value;
+}
+
+/**
+ * Which notifications a person gets (Design System NotificationSettings): one row per event and
+ * one `l8c-switch` per channel, events with a `group` under that heading. A change is emitted
+ * as `settingChange`; a switch turns only when the app applies it to `value`.
+ */
+@Component({
+  selector: 'l8c-notification-settings',
+  imports: [L8cSwitchComponent],
+  templateUrl: './notification-settings.component.html',
+  styleUrls: ['./notification-settings.component.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class L8cNotificationSettingsComponent {
+  events = input<
+    NotificationSettingsEvent[],
+    readonly NotificationSettingsEvent[] | null | undefined
+  >([], { transform: arrayInput(SELECTOR, 'events') });
+  /** Columns of switches; unset, one column "In app" */
+  channels = input<
+    NotificationSettingsChannel[],
+    readonly NotificationSettingsChannel[] | null | undefined
+  >([...DEFAULT_CHANNELS], {
+    transform: (value) =>
+      value === null || value === undefined ? [...DEFAULT_CHANNELS] : channelsArray(value),
+  });
+  /** Missing entries read as off; apply every `settingChange` to it */
+  value = input<NotificationSettingsValue, NotificationSettingsValue | null | undefined>(
+    {},
+    { transform: settingsValue },
+  );
+  disabled = input<boolean, BooleanInput>(false, {
+    transform: booleanInput(SELECTOR, 'disabled'),
+  });
+  /** Heading of the event column */
+  eventLabel = input<string, StringInput>('Event', {
+    transform: stringInput(SELECTOR, 'eventLabel', 'Event'),
+  });
+  caption = input<string | undefined, StringInput>(undefined, {
+    transform: optionalStringInput(SELECTOR, 'caption'),
+  });
+
+  settingChange = output<NotificationSettingChange>();
+
+  protected groups = computed(() => {
+    const groups: { name: string; events: NotificationSettingsEvent[] }[] = [];
+    for (const event of this.events()) {
+      const name = event.group ?? '';
+      let group = groups.find((entry) => entry.name === name);
+      if (!group) {
+        group = { name, events: [] };
+        groups.push(group);
+      }
+      group.events.push(event);
+    }
+    return groups;
+  });
+
+  protected isOn(event: string, channel: string): boolean {
+    return this.value()[event]?.[channel] === true;
+  }
+
+  protected toggle(event: string, channel: string, on: boolean, control: L8cSwitchComponent): void {
+    const current = this.isOn(event, channel);
+    if (on === current) {
+      return;
+    }
+    this.settingChange.emit({ event, channel, on });
+    control.checked.set(current);
+  }
+}

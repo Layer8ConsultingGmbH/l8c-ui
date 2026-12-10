@@ -1,0 +1,18 @@
+@for (month of months(); track month.index) {
+  <button
+    type="button"
+    class="option"
+    role="gridcell"
+    [class.selected]="month.selected"
+    [class.current]="month.current"
+    [attr.data-month]="month.index"
+    [attr.tabindex]="month.cursor ? 0 : -1"
+    [attr.aria-selected]="month.selected"
+    [attr.aria-current]="month.current ? 'date' : null"
+    [attr.aria-label]="month.name"
+    [disabled]="month.disabled"
+    (click)="pick(month.index)"
+  >
+    {{ month.label }}
+  </button>
+}

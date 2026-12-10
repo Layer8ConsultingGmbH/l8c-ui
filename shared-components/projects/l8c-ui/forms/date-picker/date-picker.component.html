@@ -1,0 +1,151 @@
+<div class="picker-container" [style.width]="cssWidth()">
+  @if (label()) {
+    <label class="picker-label" [for]="id">
+      {{ label() }}
+      @if (required()) {
+        <span class="required-indicator">*</span>
+      }
+    </label>
+  }
+
+  <div class="picker-anchor">
+    <button
+      #trigger
+      type="button"
+      class="picker-field"
+      [id]="id"
+      [disabled]="disabled()"
+      [class.open]="isOpen()"
+      [class.error]="error()"
+      [class.empty]="!value()"
+      aria-haspopup="dialog"
+      [attr.aria-expanded]="isOpen()"
+      [attr.aria-label]="label() ? undefined : openLabel()"
+      [attr.min]="min()"
+      [attr.max]="max()"
+      [attr.data-value]="value()"
+      (click)="toggle()"
+    >
+      <span class="picker-value">{{ displayValue() || placeholder() }}</span>
+      <span class="picker-icon" [title]="openLabel()">
+        <l8c-icon [name]="'calendar-days'" [size]="16" />
+      </span>
+    </button>
+
+    @if (isOpen()) {
+      <div
+        #panel
+        class="picker-panel"
+        popover="manual"
+        role="dialog"
+        [attr.aria-label]="label() || openLabel()"
+        [attr.data-view]="view()"
+        (keydown)="onPanelKeydown($event)"
+      >
+        <div class="calendar-header">
+          <button
+            type="button"
+            class="nav-button"
+            [attr.aria-label]="prevStepLabel()"
+            [title]="prevStepLabel()"
+            (click)="stepPrev()"
+          >
+            <l8c-icon [name]="'chevron-left'" [size]="16" />
+          </button>
+          @if (titleLabel(); as titleLabel) {
+            <button
+              type="button"
+              class="title-button"
+              aria-live="polite"
+              [attr.aria-label]="titleLabel + ': ' + title()"
+              [title]="titleLabel"
+              (click)="onTitleClick()"
+            >
+              {{ title() }}
+              <l8c-icon [name]="'chevron-down'" [size]="14" />
+            </button>
+          } @else {
+            <span class="title-text" aria-live="polite">{{ title() }}</span>
+          }
+          <button
+            type="button"
+            class="nav-button"
+            [attr.aria-label]="nextStepLabel()"
+            [title]="nextStepLabel()"
+            (click)="stepNext()"
+          >
+            <l8c-icon [name]="'chevron-right'" [size]="16" />
+          </button>
+        </div>
+
+        @switch (view()) {
+          @case ('days') {
+            <div class="calendar-grid" role="grid" (keydown)="onGridKeydown($event)">
+              @for (weekday of weekdays(); track weekday) {
+                <span class="weekday" role="columnheader">{{ weekday }}</span>
+              }
+              @for (day of days(); track day.iso) {
+                <button
+                  type="button"
+                  class="day"
+                  role="gridcell"
+                  [class.in-month]="day.inMonth"
+                  [class.selected]="day.selected"
+                  [class.today]="day.today"
+                  [attr.data-date]="day.iso"
+                  [attr.tabindex]="day.cursor ? 0 : -1"
+                  [attr.aria-selected]="day.selected"
+                  [attr.aria-current]="day.today ? 'date' : null"
+                  [attr.aria-label]="day.iso | l8cFormatDate: language()"
+                  [disabled]="day.disabled"
+                  (click)="pick(day.date)"
+                >
+                  {{ day.label }}
+                </button>
+              }
+            </div>
+          }
+          @case ('months') {
+            <l8c-picker-month-grid
+              [cursor]="cursorMonth()"
+              [selected]="selectedMonth()"
+              [min]="minMonth()"
+              [max]="maxMonth()"
+              [lang]="language()"
+              (cursorChange)="moveCursorToMonth($event)"
+              (picked)="pickMonth($event)"
+            />
+          }
+          @case ('years') {
+            <l8c-picker-year-grid
+              [cursor]="cursorMonth().y"
+              [selected]="selectedMonth()?.y ?? null"
+              [min]="minMonth()?.y ?? null"
+              [max]="maxMonth()?.y ?? null"
+              (cursorChange)="moveCursorToYear($event)"
+              (picked)="pickYear($event)"
+            />
+          }
+        }
+
+        <div class="calendar-footer">
+          <button type="button" class="text-action" (click)="clear()">{{ clearLabel() }}</button>
+          <button
+            type="button"
+            class="text-action"
+            [disabled]="todayDisabled()"
+            (click)="pickToday()"
+          >
+            {{ todayLabel() }}
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+
+  @if (error(); as message) {
+    <span class="error-message">{{ message }}</span>
+  } @else if (hint()) {
+    <span class="hint-message">{{ hint() }}</span>
+  }
+</div>

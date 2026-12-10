@@ -8,8 +8,7 @@
   computed,
   ChangeDetectionStrategy,
 } from '@angular/core';
-import { L8cIconComponent } from '@l8c/ui/core';
-import { IconName } from '@l8c/ui/core';
+import { L8cIconComponent, IconName } from '@l8c/ui/display/icon';
 import { PlatformProduct } from './product-switcher.model';
 import {
   arrayInput,
@@ -21,6 +20,7 @@ import {
 
 const C = 'l8c-product-switcher';
 
+/** Button with the active product that opens a menu to switch to another product */
 @Component({
   selector: 'l8c-product-switcher',
   imports: [L8cIconComponent],

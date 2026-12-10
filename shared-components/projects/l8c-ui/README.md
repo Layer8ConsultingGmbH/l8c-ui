@@ -8,7 +8,7 @@ Standalone Angular UI components by [Layer8 Consulting](https://l8c.io). Signal-
 npm install @l8c/ui
 ```
 
-Peer dependencies: `@angular/common` and `@angular/core` `^22.0.0`.
+Peer dependencies: `@angular/common`, `@angular/core`, `@angular/forms` and `@angular/platform-browser` `^22.0.0`.
 
 ## Usage
 
@@ -32,7 +32,7 @@ export class SaveBarComponent {
 
 ## Entry points
 
-Every symbol can be imported from `@l8c/ui`. The package is also split into `@l8c/ui/core`, `@l8c/ui/navigation`, `@l8c/ui/pickers`, `@l8c/ui/table`, `@l8c/ui/file-input`, `@l8c/ui/brand` and `@l8c/ui/timeline`, each built into its own file, so a bundler can load the components of a lazy route together with that route. The exports of each entry point are listed in the [repository README](https://github.com/Layer8ConsultingGmbH/l8c-ui#entry-points).
+Every symbol can be imported from `@l8c/ui`. Every component is also an entry point of its own, for example `@l8c/ui/actions/button` or `@l8c/ui/forms/date-picker`, each built into its own file, so a bundler can load the components of a lazy route together with that route. The entry points are listed in the [repository README](https://github.com/Layer8ConsultingGmbH/l8c-ui#entry-points).
 
 ## Theming
 
@@ -45,3 +45,5 @@ Full documentation, the token reference and the development guide live in the [G
 ## License
 
 [MIT](https://github.com/Layer8ConsultingGmbH/l8c-ui/blob/main/LICENSE) © 2026 Layer8 Consulting GmbH
+
+The icons of `l8c-icon` come from [Lucide](https://lucide.dev) (ISC License, parts MIT from Feather); see `THIRD_PARTY_NOTICES.md` and `licenses/` in this package.

@@ -1,0 +1,42 @@
+import { ChangeDetectionStrategy, Component, input, model } from '@angular/core';
+import {
+  BooleanInput,
+  booleanInput,
+  oneOf,
+  optionalStringInput,
+  stringInput,
+  StringInput,
+} from '@l8c/ui/internal';
+
+import { RADIO_APPEARANCES, RadioAppearance } from './radio.model';
+/**
+ * Custom-styled radio button with a projected label. The parent owns the
+ * selection: bind `[checked]` per option and react to `(checkedChange)`.
+ * Appearance `plain` is circle and label, `row` a framed, selectable row.
+ */
+@Component({
+  selector: 'l8c-radio',
+  templateUrl: './radio.component.html',
+  styleUrls: ['./radio.component.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class L8cRadioComponent {
+  checked = model<boolean>(false);
+  /** Native radio group name */
+  name = input<string, StringInput>('', { transform: stringInput('l8c-radio', 'name', '') });
+  appearance = input<RadioAppearance, RadioAppearance | null | undefined>('plain', {
+    transform: oneOf('l8c-radio', 'appearance', RADIO_APPEARANCES, 'plain'),
+  });
+  disabled = input<boolean, BooleanInput>(false, {
+    transform: booleanInput('l8c-radio', 'disabled'),
+  });
+  ariaLabel = input<string | undefined, StringInput>(undefined, {
+    transform: optionalStringInput('l8c-radio', 'ariaLabel'),
+  });
+
+  onSelect(): void {
+    if (!this.disabled()) {
+      this.checked.set(true);
+    }
+  }
+}

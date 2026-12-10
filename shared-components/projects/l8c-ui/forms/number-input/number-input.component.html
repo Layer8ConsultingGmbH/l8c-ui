@@ -1,0 +1,52 @@
+<div class="number-input-container">
+  <div class="number-input-row">
+    <div class="number-input" [class.disabled]="disabled()" [class.focused]="isFocused()">
+      <input
+        type="text"
+        class="number-field"
+        role="spinbutton"
+        [attr.inputmode]="decimals() > 0 ? 'decimal' : 'numeric'"
+        autocomplete="off"
+        [attr.aria-label]="ariaLabel()"
+        [attr.aria-valuemin]="min()"
+        [attr.aria-valuemax]="max()"
+        [attr.aria-valuenow]="value()"
+        [disabled]="disabled()"
+        [value]="displayValue()"
+        (keydown)="onKeydown($event)"
+        (paste)="onPaste($event)"
+        (input)="onInput($event)"
+        (focus)="onFocus()"
+        (blur)="onBlur()"
+      />
+      <div class="number-arrows">
+        <button
+          type="button"
+          class="arrow-btn up"
+          tabindex="-1"
+          aria-hidden="true"
+          [disabled]="disabled()"
+          (click)="increment()"
+        >
+          <l8c-icon [name]="'chevron-up'" [size]="12" />
+        </button>
+        <button
+          type="button"
+          class="arrow-btn down"
+          tabindex="-1"
+          aria-hidden="true"
+          [disabled]="disabled()"
+          (click)="decrement()"
+        >
+          <l8c-icon [name]="'chevron-down'" [size]="12" />
+        </button>
+      </div>
+    </div>
+    @if (suffix()) {
+      <span class="number-suffix">{{ suffix() }}</span>
+    }
+  </div>
+  @if (hint()) {
+    <p class="number-hint">{{ hint() }}</p>
+  }
+</div>

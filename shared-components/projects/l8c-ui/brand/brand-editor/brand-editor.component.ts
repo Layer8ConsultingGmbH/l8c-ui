@@ -13,14 +13,14 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { L8cButtonComponent } from '@l8c/ui/core';
-import { L8cCardComponent } from '@l8c/ui/core';
-import { L8cColorInputComponent } from '../color-input/color-input.component';
-import { L8cConfirmDialogComponent } from '@l8c/ui/core';
-import { L8cFileInputComponent } from '@l8c/ui/file-input';
-import { L8cInputComponent } from '@l8c/ui/core';
-import { L8cNumberInputComponent } from '@l8c/ui/core';
-import { L8cSelectComponent, SelectOption } from '@l8c/ui/core';
+import { L8cButtonComponent } from '@l8c/ui/actions/button';
+import { L8cCardComponent } from '@l8c/ui/display/card';
+import { L8cColorInputComponent } from '@l8c/ui/forms/color-input';
+import { L8cConfirmDialogComponent } from '@l8c/ui/feedback/confirm-dialog';
+import { L8cFileInputComponent } from '@l8c/ui/forms/file-input';
+import { L8cInputComponent } from '@l8c/ui/forms/input';
+import { L8cNumberInputComponent } from '@l8c/ui/forms/number-input';
+import { L8cSelectComponent, SelectOption } from '@l8c/ui/forms/select';
 import {
   BRAND_COLOR_GROUPS,
   BRAND_COLOR_TOKENS,
@@ -39,8 +39,8 @@ import {
   RadiusKey,
   compactBrandConfig,
   mergeBrandConfig,
-} from '@l8c/ui/core';
-import { BrandEditorLabelsInput, mergeBrandEditorLabels } from '../brand-labels/brand-labels';
+} from '@l8c/ui/brand/brand-model';
+import { BrandEditorLabelsInput, mergeBrandEditorLabels } from './brand-labels';
 import {
   BooleanInput,
   NumberInput,
@@ -53,9 +53,7 @@ import {
   warnInvalidInput,
 } from '@l8c/ui/internal';
 
-/** Image fields of the brand: the two theme logos and the favicon */
-export type BrandImageSlot = BrandTheme | 'favicon';
-
+import { BrandImageSlot } from './brand-editor.model';
 type ColorGroup = FormGroup<Record<BrandColorToken, FormControl<string>>>;
 type NumberGroup<K extends string> = FormGroup<Record<K, FormControl<number | null>>>;
 type TextGroup<K extends string> = FormGroup<Record<K, FormControl<string>>>;
@@ -92,8 +90,7 @@ function textGroup<K extends string>(keys: readonly K[]): TextGroup<K> {
   return new FormGroup(controls);
 }
 
-/** `{{name}}` in a label becomes the configuration name */
-function fill(text: string, name: string | null | undefined): string {
+function insertName(text: string, name: string | null | undefined): string {
   return text.replace(/\{\{\s*name\s*\}\}/g, name ?? '');
 }
 
@@ -104,7 +101,6 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-/** A brand config object; `null`/`undefined` and anything that is no object read as `fallback` */
 function configInput<F extends BrandConfig | null>(
   name: string,
   fallback: F,
@@ -121,7 +117,6 @@ function configInput<F extends BrandConfig | null>(
   };
 }
 
-/** The labels object; anything that is no object reads as null (English defaults) */
 function labelsInput(
   value: BrandEditorLabelsInput | Record<string, unknown> | null | undefined,
 ): BrandEditorLabelsInput | Record<string, unknown> | null {
@@ -136,19 +131,9 @@ function labelsInput(
 }
 
 /**
- * Organization branding in one page: configurations (select, new, activate,
- * delete), name and description, logos and favicon, theme colors for dark
- * and light, typography and design tokens.
- *
- * The host owns the data. The editor keeps only the draft (the stored
- * `config` on top of `defaults`) and reports intents: `selected`, `created`,
- * `saved`, `activated`, `deleted`. Load, store and toast in the host, then
- * pass the new `configs` / `config`. `preview` fires with every change of
- * the draft (null while nothing is selected) - pass it to `applyBrand()`.
- *
- * All texts are finished strings: `labels` takes the l8c-survey
- * `brandEditor` translation object (partial is fine, English defaults are
- * built in).
+ * Organization branding in one page: configurations, name and description,
+ * logos and favicon, theme colors, typography and design tokens. The host
+ * owns the data; the editor keeps only the draft and reports intents.
  */
 @Component({
   selector: 'l8c-brand-editor',
@@ -173,7 +158,6 @@ export class L8cBrandEditorComponent {
 
   private destroyRef = inject(DestroyRef);
 
-  /** The configurations on offer */
   configs = input<BrandConfigItem[], readonly BrandConfigItem[] | null | undefined>([], {
     transform: arrayInput(SELECTOR, 'configs'),
   });
@@ -186,10 +170,7 @@ export class L8cBrandEditorComponent {
   config = input<BrandConfig | null, BrandConfig | null | undefined>(null, {
     transform: configInput('config', null),
   });
-  /**
-   * An unsaved draft of the open configuration to resume (e.g. the host's
-   * preview after navigating back); read whenever the selection changes
-   */
+  /** Unsaved draft of the open configuration to resume; read whenever the selection changes */
   draft = input<BrandConfig | null, BrandConfig | null | undefined>(null, {
     transform: configInput('draft', null),
   });
@@ -206,7 +187,7 @@ export class L8cBrandEditorComponent {
   });
   /** Disables the actions while a request runs */
   saving = input<boolean, BooleanInput>(false, { transform: booleanInput(SELECTOR, 'saving') });
-  /** Texts, shape of the l8c-survey `brandEditor` translation object */
+  /** Texts; a partial object is fine, missing keys fall back to the English defaults */
   labels = input<
     BrandEditorLabelsInput | Record<string, unknown> | null,
     BrandEditorLabelsInput | Record<string, unknown> | null | undefined
@@ -254,13 +235,11 @@ export class L8cBrandEditorComponent {
       dropdown: textGroup(['minWidth'] as const),
     }),
   });
+  // The select gets no placeholder on purpose: l8c-select falls back to it after every pick
   protected readonly selectionControl = new FormControl('', { nonNullable: true });
 
-  /** Logos and favicon are not form controls; they come from file inputs */
   protected readonly images = signal<Partial<Record<BrandImageSlot, string>>>({});
-  /** Config the form currently describes; feeds the live preview */
   protected readonly currentDraft = signal<BrandConfig>({});
-  /** Values the form started from (the stored configuration on top of the defaults) */
   private readonly baseline = signal<BrandConfig>({});
   protected readonly dirty = computed(
     () => JSON.stringify(this.currentDraft()) !== JSON.stringify(this.baseline()),
@@ -291,7 +270,6 @@ export class L8cBrandEditorComponent {
   });
   protected readonly canDelete = computed(() => this.hasSelection() && !this.saving());
 
-  // What the confirm dialog will run when confirmed or cancelled
   private pendingConfirm: (() => void) | null = null;
   private pendingCancel: (() => void) | null = null;
 
@@ -302,7 +280,6 @@ export class L8cBrandEditorComponent {
     this.selectionControl.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((value) => this.onSelectionChange(value ? Number(value) : null));
-    // A new selection or a new stored config replaces form and baseline
     effect(() => {
       const id = this.selectedId();
       const config = this.config();
@@ -331,7 +308,6 @@ export class L8cBrandEditorComponent {
     }
     this.withDiscardCheck(
       () => this.selected.emit(target),
-      // Cancelled: the dropdown goes back to what is still open
       () => this.syncSelectionControl(),
     );
   }
@@ -351,7 +327,7 @@ export class L8cBrandEditorComponent {
     this.pendingCancel = onCancel ?? null;
     this.confirmDialog?.open(
       labels.title,
-      fill(labels.message, this.selectedItem()?.name),
+      insertName(labels.message, this.selectedItem()?.name),
       labels.confirm,
     );
   }
@@ -447,8 +423,6 @@ export class L8cBrandEditorComponent {
     this.preview.emit(this.currentDraft());
   }
 
-  // ---- colors ----
-
   protected colorGroup(theme: BrandTheme): ColorGroup {
     return this.form.controls.colors.controls[theme];
   }
@@ -457,8 +431,6 @@ export class L8cBrandEditorComponent {
     const labels = this.L().colors;
     return `${labels.token[token]?.label ?? token} (${labels[theme]})`;
   }
-
-  // ---- logos and favicon ----
 
   protected image(slot: BrandImageSlot): string | undefined {
     return this.images()[slot];
@@ -513,8 +485,6 @@ export class L8cBrandEditorComponent {
     });
   }
 
-  // ---- typography and design tokens (template helpers) ----
-
   protected fontWeightControl(key: FontWeightKey): FormControl<number | null> {
     return this.form.controls.typography.controls.fontWeight.controls[key];
   }
@@ -527,8 +497,6 @@ export class L8cBrandEditorComponent {
     return this.form.controls.designTokens.controls.radius.controls[key];
   }
 
-  // ---- actions ----
-
   protected newConfig(): void {
     this.withDiscardCheck(() => this.created.emit(this.L().configs.newName));
   }
@@ -540,7 +508,6 @@ export class L8cBrandEditorComponent {
     this.saved.emit(this.currentDraft());
   }
 
-  /** Back to the stored configuration; the live preview follows */
   protected reset(): void {
     this.currentDraft.set(this.fillForm(this.config() ?? {}));
     this.imageErrors.set({});
@@ -565,7 +532,7 @@ export class L8cBrandEditorComponent {
     this.pendingCancel = null;
     this.confirmDialog?.open(
       labels.deleteTitle,
-      fill(item.isCurrent ? labels.deleteActiveMessage : labels.deleteMessage, item.name),
+      insertName(item.isCurrent ? labels.deleteActiveMessage : labels.deleteMessage, item.name),
       this.deleteLabel(),
     );
   }

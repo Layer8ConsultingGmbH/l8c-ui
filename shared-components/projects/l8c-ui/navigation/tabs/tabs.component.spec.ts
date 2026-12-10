@@ -1,6 +1,8 @@
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { L8cTabsComponent, TabItem, TabsSize } from './tabs.component';
+import { L8cTabsComponent } from './tabs.component';
+import { TabItem, TabsSize } from './tabs.model';
+import { spyOnConsoleWarn } from '../../testing/console-warn';
 
 const TABS: TabItem[] = [
   { key: 'personal', label: 'Personal overview' },
@@ -129,13 +131,7 @@ describe('L8cTabsComponent', () => {
   });
 
   describe('input validation', () => {
-    let warn: ReturnType<typeof vi.spyOn>;
-
-    beforeEach(() => {
-      warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    });
-
-    afterEach(() => warn.mockRestore());
+    const warn = spyOnConsoleWarn();
 
     it('falls back to the large size for an unknown size', () => {
       host.size.set('small' as unknown as TabsSize);

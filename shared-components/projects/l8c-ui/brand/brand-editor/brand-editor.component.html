@@ -1,6 +1,5 @@
 @let labels = L();
 <div class="brand-editor-body" [formGroup]="form">
-  <!-- Header: title, status, the configuration dropdown and the actions -->
   <l8c-card [elevation]="'medium'" [padding]="'large'">
     <div class="card-header">
       <div class="card-heading">
@@ -22,7 +21,6 @@
 
     <div class="selection-row">
       <div class="selection-select">
-        <!-- No placeholder on purpose: l8c-select falls back to it after every pick -->
         <l8c-select
           [label]="labels.selection.label"
           [options]="selectionOptions()"
@@ -59,7 +57,6 @@
   </l8c-card>
 
   @if (hasSelection()) {
-    <!-- Name and description -->
     <l8c-card [title]="labels.general.title" [elevation]="'medium'" [padding]="'large'">
       <div class="field-grid general-grid">
         <div class="field">
@@ -87,7 +84,6 @@
       </div>
     </l8c-card>
 
-    <!-- Logos -->
     <l8c-card
       [title]="labels.logos.title"
       [elevation]="'medium'"
@@ -132,7 +128,6 @@
       </div>
     </l8c-card>
 
-    <!-- Theme colors -->
     <l8c-card
       [title]="labels.colors.title"
       [elevation]="'medium'"
@@ -174,7 +169,6 @@
       </div>
     </l8c-card>
 
-    <!-- Typography -->
     <l8c-card
       [title]="labels.typography.title"
       [elevation]="'medium'"
@@ -241,7 +235,6 @@
       </div>
     </l8c-card>
 
-    <!-- Design tokens -->
     <l8c-card
       [title]="labels.designTokens.title"
       [elevation]="'medium'"

@@ -31,3 +31,7 @@ jobs:
       - name: Check formatting
         working-directory: shared-components
         run: npx prettier --check "projects/**/*.{ts,html,scss}"
+
+      - name: Check imports between entry points
+        working-directory: shared-components
+        run: npm run lint:imports

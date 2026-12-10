@@ -7,6 +7,7 @@
     "build": "ng build l8c-ui --configuration production",
     "build:dev": "ng build l8c-ui --configuration development",
     "watch": "ng build l8c-ui --watch --configuration development",
+    "lint:imports": "node scripts/check-imports.mjs",
     "test": "ng test",
     "test:ci": "ng test --watch=false",
     "test:coverage": "ng test --watch=false --coverage --coverage-reporters text-summary --coverage-reporters html --coverage-reporters lcov --coverage-exclude \"**/*.spec.ts\" --coverage-exclude \"**/public-api.ts\"",

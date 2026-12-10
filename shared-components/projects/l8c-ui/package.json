@@ -1,6 +1,6 @@
 {
   "name": "@l8c/ui",
-  "version": "1.5.0",
+  "version": "2.0.0",
   "description": "Standalone, signal-based Angular UI components by Layer8 Consulting. Themeable via CSS custom properties.",
   "license": "MIT",
   "author": "Layer8 Consulting GmbH (https://l8c.io)",
@@ -28,7 +28,9 @@
   },
   "peerDependencies": {
     "@angular/common": "^22.0.0",
-    "@angular/core": "^22.0.0"
+    "@angular/core": "^22.0.0",
+    "@angular/forms": "^22.0.0",
+    "@angular/platform-browser": "^22.0.0"
   },
   "dependencies": {
     "tslib": "^2.3.0"

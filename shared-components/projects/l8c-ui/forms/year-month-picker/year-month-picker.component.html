@@ -1,0 +1,131 @@
+<div #control class="ym-control">
+  @if (stepper()) {
+    <button
+      type="button"
+      class="step-button"
+      data-step="prev"
+      [attr.aria-label]="labels().prev"
+      [title]="labels().prev"
+      [disabled]="prevDisabled()"
+      (click)="stepValue(-1)"
+    >
+      <l8c-icon [name]="'chevron-left'" [size]="16" />
+    </button>
+  }
+
+  <button
+    #trigger
+    type="button"
+    class="ym-trigger"
+    [class.open]="isOpen()"
+    [disabled]="disabled()"
+    aria-haspopup="dialog"
+    [attr.aria-expanded]="isOpen()"
+    [attr.aria-label]="labels().choose + ': ' + display()"
+    [attr.data-value]="value()"
+    (click)="toggle()"
+    (keydown)="onTriggerKeydown($event)"
+  >
+    <span class="ym-value" aria-live="polite">{{ display() }}</span>
+    <span class="ym-chevron"><l8c-icon [name]="'chevron-down'" [size]="16" /></span>
+  </button>
+
+  @if (stepper()) {
+    <button
+      type="button"
+      class="step-button"
+      data-step="next"
+      [attr.aria-label]="labels().next"
+      [title]="labels().next"
+      [disabled]="nextDisabled()"
+      (click)="stepValue(1)"
+    >
+      <l8c-icon [name]="'chevron-right'" [size]="16" />
+    </button>
+  }
+
+  @if (isOpen()) {
+    <div
+      #panel
+      class="picker-panel"
+      popover="manual"
+      role="dialog"
+      [attr.aria-label]="labels().choose"
+      [attr.data-view]="view()"
+      (keydown)="onPanelKeydown($event)"
+    >
+      <div class="calendar-header">
+        <button
+          type="button"
+          class="nav-button"
+          data-nav="prev"
+          [attr.aria-label]="header().prevLabel"
+          [title]="header().prevLabel"
+          [disabled]="header().prevDisabled"
+          (click)="stepPanel(-1)"
+        >
+          <l8c-icon [name]="'chevron-left'" [size]="16" />
+        </button>
+        @if (header().titleLabel; as titleLabel) {
+          <button
+            type="button"
+            class="title-button"
+            aria-live="polite"
+            [attr.aria-label]="titleLabel + ': ' + header().title"
+            [title]="titleLabel"
+            (click)="onTitleClick()"
+          >
+            {{ header().title }}
+            <l8c-icon [name]="'chevron-down'" [size]="14" />
+          </button>
+        } @else {
+          <span class="title-text" aria-live="polite">{{ header().title }}</span>
+        }
+        <button
+          type="button"
+          class="nav-button"
+          data-nav="next"
+          [attr.aria-label]="header().nextLabel"
+          [title]="header().nextLabel"
+          [disabled]="header().nextDisabled"
+          (click)="stepPanel(1)"
+        >
+          <l8c-icon [name]="'chevron-right'" [size]="16" />
+        </button>
+      </div>
+
+      @if (view() === 'months') {
+        <l8c-picker-month-grid
+          [fullNames]="true"
+          [cursor]="cursor()"
+          [selected]="selectedMonth()"
+          [min]="min()"
+          [max]="max()"
+          [lang]="lang()"
+          (cursorChange)="moveCursor($event)"
+          (picked)="pickMonth($event)"
+        />
+      } @else {
+        <l8c-picker-year-grid
+          [cursor]="cursor().y"
+          [selected]="selected().y"
+          [min]="min()?.y ?? null"
+          [max]="max()?.y ?? null"
+          (cursorChange)="moveCursorToYear($event)"
+          (picked)="pickYear($event)"
+        />
+      }
+
+      <div class="calendar-footer">
+        <button
+          type="button"
+          class="text-action"
+          [disabled]="currentDisabled()"
+          (click)="pickCurrent()"
+        >
+          {{ labels().current }}
+        </button>
+      </div>
+    </div>
+  }
+</div>

@@ -6,6 +6,36 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-10
+
+### Upgrading from 1.5.0
+
+- Imports from `@l8c/ui` work as before; nothing was removed or renamed there. Imports from a group entry point (`@l8c/ui/core`, `@l8c/ui/pickers`, `@l8c/ui/table`, …) have to change to `@l8c/ui` or to the entry point of the component, see "Changed".
+- `@angular/forms` and `@angular/platform-browser` are peer dependencies now; an application needs both installed.
+- `l8c-timeline` sorts its rows by name. Pass `sortable="false"` to keep the given order.
+
+### Added
+
+- `l8c-timeline`: the rows are sorted by name, A to Z by default (`Intl.Collator` of `lang`: case and accents aside, numbers by value), with a switch in the corner of the lowest header row that turns the order to Z to A and back (Design System v0.5.28 Timeline). Rows with the new `pinned` flag of `TimelineRow` (for example the own row) stay first in their given order. `[(sort)]` (`asc`, `desc`) sets and follows the order, `sortable="false"` keeps the given order and hides the switch; texts `sortLabel` ("Sort names", read with the current order), `sortAscLabel` ("A–Z") and `sortDescLabel` ("Z–A"). The switch is a button and the first tab stop. Exports `TimelineSort`. Rows used to show in the given order: pass `sortable="false"` to keep that.
+- `l8c-timeline`: thin column lines in `--border-strong`, one at the start of every day, week or month of the level, from the top of the lowest header row through all rows, behind the hatching, the bars and the today line; in that header row they take the place of the cell borders. A month that starts inside a week carries its line on through the week row. `GrayText` in forced colors.
+- `l8c-dialog` and `l8c-confirm-dialog`: new `closeOnBackdrop` input (default off). With it a click on the backdrop closes the dialog; the press has to start and end on the backdrop. `l8c-confirm-dialog` reports it like Escape: `cancelled` in confirm mode, `closed` in info mode. Escape closes as before, with dialogs on top of each other the top one only.
+- `l8c-notification-center` in `@l8c/ui/notifications/notification-center` (Design System v0.5.29 NotificationCenter): the bell of the top bar with the unread count on an `l8c-notification-badge` and a panel under it. The bell is as high as the `l8c-account-menu` toggle next to it and as wide, so it stays round (`calc(22px + 0.6rem + 2px)`, 33.6px at a 16px root). Inputs `items`, `unreadCount` (unset: the unread entries of `items`), `max` (99), `[(open)]`, `loading`, `settingsButton` and `showAllButton` (both on), `lang`, `panelWidth` (400) and the texts `label`, `unreadCountLabel`, `markAllReadLabel`, `settingsLabel`, `showAllLabel`, `emptyLabel`, `unreadLabel` and `loadingLabel`; outputs `itemSelected`, `markAllRead`, `settings` and `showAll`. The panel is a `dialog` named by its title and takes the focus when it opens. A pick, the gear and the footer close it; Escape closes it and returns the focus to the bell, a click outside or Tab out of it closes it too.
+- `l8c-notification-list` in `@l8c/ui/notifications/notification-list` (Design System NotificationList): notifications with an icon chip in their tone, text, date and time, and for unread ones semibold text, a wash, a dot and a hidden "Unread:" prefix. `selectable` makes every row a button that emits `itemSelected`; `lang`, `emptyLabel`, `unreadLabel`. Exports `NotificationItem`, `NotificationTone`, `NotificationListLang` and `formatNotificationDate`.
+- `l8c-notification-settings` in `@l8c/ui/notifications/notification-settings` (Design System NotificationSettings): one row per event, one `l8c-switch` per channel, grouped by `group`, with an optional `tag` and `description`. Inputs `events`, `channels` (default "In app"), `value`, `disabled`, `eventLabel`, `caption`; output `settingChange` (`event`, `channel`, `on`). Exports `NotificationSettingsEvent`, `NotificationSettingsChannel`, `NotificationSettingsValue` and `NotificationSettingChange`.
+- `l8c-switch` in `@l8c/ui/forms/switch` (Design System Switch): an on and off control for a setting that applies at once, a checkbox with `role="switch"`. `[(checked)]`, a projected label, `labelPosition` (`end`, `start`), `disabled` and `ariaLabel`; forced colors and reduced motion. Exports `SwitchLabelPosition`.
+- The package ships `THIRD_PARTY_NOTICES.md` and the license text of [Lucide](https://lucide.dev) in `licenses/`; the icons of `l8c-icon` come from Lucide.
+
+### Changed
+
+- **Breaking:** one entry point per component, in folders by purpose: `actions`, `forms`, `feedback`, `notifications`, `navigation`, `data`, `display` and `brand`, for example `@l8c/ui/actions/button`, `@l8c/ui/forms/date-picker` or `@l8c/ui/data/table`. The group entry points `@l8c/ui/core`, `@l8c/ui/navigation`, `@l8c/ui/pickers`, `@l8c/ui/table`, `@l8c/ui/file-input`, `@l8c/ui/brand` and `@l8c/ui/timeline` are gone; import from `@l8c/ui`, which exports everything as before, or from the entry point of the component (the README lists them). An application bundler no longer puts a whole group into the initial chunks when the shell uses one component of it. Measured in the production build of l8c-survey: the initial chunks went from 609 kB to 578 kB, the navigation bar, number input, status, radio, checkbox and spinner moved into lazy chunks.
+- `@angular/forms` and `@angular/platform-browser` are named as peer dependencies; the library imported them before without saying so.
+- `l8c-timeline`: the cells of the week and day rows are `aria-hidden` instead of the whole rows, so the sort switch in their corner stays readable.
+
+### Fixed
+
+- `l8c-product-switcher`: a long product name ends in an ellipsis when the button is too narrow, for example in a side navigation; before, it pushed the chevron out of the button. The full name stays in the menu and in the accessible name of the button.
+- `l8cTooltip`: a text without spaces, for example a long name, wraps inside the tooltip; before, it ran out of the 260px box.
+
 ## [1.5.0] - 2026-12-08
 
 ### Added
@@ -160,7 +190,8 @@ Deprecated on npm in favour of 1.0.1 because of incorrect peer dependency ranges
 
 - Initial public release with standalone components: button, card, input, number-input, checkbox, radio, select, dropdown, search-field, table, pagination, carousel, dialog, confirm-dialog, navigation-bar, side-nav, account-menu, product-switcher, icon and spinner.
 
-[Unreleased]: https://github.com/Layer8ConsultingGmbH/l8c-ui/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/Layer8ConsultingGmbH/l8c-ui/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/Layer8ConsultingGmbH/l8c-ui/compare/v1.5.0...v2.0.0
 [1.5.0]: https://github.com/Layer8ConsultingGmbH/l8c-ui/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/Layer8ConsultingGmbH/l8c-ui/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/Layer8ConsultingGmbH/l8c-ui/compare/v1.2.0...v1.3.0

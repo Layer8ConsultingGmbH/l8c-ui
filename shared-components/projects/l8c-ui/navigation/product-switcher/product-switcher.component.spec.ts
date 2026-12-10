@@ -1,6 +1,7 @@
 ﻿import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { L8cProductSwitcherComponent } from './product-switcher.component';
 import { PlatformProduct } from './product-switcher.model';
+import { spyOnConsoleWarn } from '../../testing/console-warn';
 
 describe('L8cProductSwitcherComponent', () => {
   let component: L8cProductSwitcherComponent;
@@ -10,6 +11,11 @@ describe('L8cProductSwitcherComponent', () => {
     { key: 'survey', label: 'Survey', icon: 'clipboard-list', desc: 'Questionnaires' },
     { key: 'toolbox', label: 'Toolbox', desc: 'Security tools' },
   ];
+
+  function openMenu(): void {
+    component.toggleMenu();
+    fixture.detectChanges();
+  }
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -64,8 +70,7 @@ describe('L8cProductSwitcherComponent', () => {
   });
 
   it('should mark the active product in the menu', () => {
-    component.toggleMenu();
-    fixture.detectChanges();
+    openMenu();
 
     const activeItems = fixture.nativeElement.querySelectorAll('.menu-item.active');
     expect(activeItems.length).toBe(1);
@@ -75,8 +80,7 @@ describe('L8cProductSwitcherComponent', () => {
   it('should emit onSwitch and close the menu when a product is selected', () => {
     let switchedTo: string | undefined;
     component.onSwitch.subscribe((key) => (switchedTo = key));
-    component.toggleMenu();
-    fixture.detectChanges();
+    openMenu();
 
     const items = fixture.nativeElement.querySelectorAll('.menu-item');
     items[1].click();
@@ -86,21 +90,21 @@ describe('L8cProductSwitcherComponent', () => {
     expect(component.open()).toBe(false);
   });
 
-  it('should close the menu on escape', () => {
-    component.toggleMenu();
-    fixture.detectChanges();
+  it.each([
+    {
+      name: 'should close the menu on escape',
+      target: () => document,
+      event: new KeyboardEvent('keydown', { key: 'Escape' }),
+    },
+    {
+      name: 'should close the menu when clicking outside',
+      target: () => document.body,
+      event: new MouseEvent('mousedown', { bubbles: true }),
+    },
+  ])('$name', ({ target, event }) => {
+    openMenu();
 
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    fixture.detectChanges();
-
-    expect(component.open()).toBe(false);
-  });
-
-  it('should close the menu when clicking outside', () => {
-    component.toggleMenu();
-    fixture.detectChanges();
-
-    document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    target().dispatchEvent(event);
     fixture.detectChanges();
 
     expect(component.open()).toBe(false);
@@ -112,15 +116,7 @@ describe('L8cProductSwitcherComponent', () => {
   });
 
   describe('input validation', () => {
-    let warn: ReturnType<typeof vi.spyOn>;
-
-    beforeEach(() => {
-      warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    });
-
-    afterEach(() => {
-      warn.mockRestore();
-    });
+    const warn = spyOnConsoleWarn();
 
     it('drops empty entries from products and warns', () => {
       fixture.componentRef.setInput('products', [
