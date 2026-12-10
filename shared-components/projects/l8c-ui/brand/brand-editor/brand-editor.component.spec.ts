@@ -2,7 +2,7 @@ import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, FormGroup } from '@angular/forms';
 import { L8cBrandEditorComponent } from './brand-editor.component';
-import { BrandConfig, BrandConfigItem } from '@l8c/ui/core';
+import { BrandConfig, BrandConfigItem } from '@l8c/ui/brand/brand-model';
 
 const DEFAULTS: BrandConfig = {
   colors: {

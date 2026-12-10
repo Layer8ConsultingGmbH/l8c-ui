@@ -32,7 +32,7 @@ export class SaveBarComponent {
 
 ## Entry points
 
-Every symbol can be imported from `@l8c/ui`. The package is also split into `@l8c/ui/core`, `@l8c/ui/navigation`, `@l8c/ui/pickers`, `@l8c/ui/table`, `@l8c/ui/file-input`, `@l8c/ui/brand` and `@l8c/ui/timeline`, each built into its own file, so a bundler can load the components of a lazy route together with that route. The exports of each entry point are listed in the [repository README](https://github.com/Layer8ConsultingGmbH/l8c-ui#entry-points).
+Every symbol can be imported from `@l8c/ui`. Every component is also an entry point of its own, for example `@l8c/ui/actions/button` or `@l8c/ui/forms/date-picker`, each built into its own file, so a bundler can load the components of a lazy route together with that route. The entry points are listed in the [repository README](https://github.com/Layer8ConsultingGmbH/l8c-ui#entry-points).
 
 ## Theming
 

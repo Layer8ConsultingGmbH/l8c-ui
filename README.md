@@ -56,26 +56,28 @@ Supporting types such as `TableColumn`, `SelectOption` or `SideNavItem` are expo
 
 ## Entry points
 
-The package is split into entry points, each built into its own file. Every symbol can be imported from `@l8c/ui`; importing from the entry point that owns it says where it comes from and gives the same result. An application bundler puts the code of an entry point into the chunk of a lazy route when only that route uses it, so a page that never opens the brand editor or a date picker does not load them.
+Every component is an entry point of its own, built into its own file and named after its folder: `@l8c/ui/<group>/<component>`. Every symbol can also be imported from `@l8c/ui`, which gives the same result. An application bundler puts a component into the chunk of a lazy route when only that route uses it, so an application loads at start-up only the components its shell uses.
 
-| Entry point | Exports |
+The groups are folders, not entry points: there is no `@l8c/ui/forms`.
+
+| Group | Entry points |
 | --- | --- |
-| `@l8c/ui` | Everything below, except `@l8c/ui/internal` |
-| `@l8c/ui/core` | `l8c-button`, `l8c-icon` (`IconName`, `isIconName`), `l8c-input`, `l8c-number-input`, `l8c-select` (`SelectOption`), `l8c-checkbox`, `l8c-radio`, `l8c-radio-group` (`RadioGroupOption`, `RadioGroupLayout`), `l8c-card`, `l8c-dialog`, `l8c-confirm-dialog`, `l8c-toast`, `l8c-toast-container`, `L8cToastService`, `l8c-spinner`, `l8c-status` (`StatusTone`, `WorkflowStatus`), `l8c-notification-badge` (`NotificationBadgeTone`), `l8c-switch` (`SwitchLabelPosition`), `l8c-notification-list` (`NotificationItem`, `NotificationTone`, `NotificationListLang`, `formatNotificationDate`), `l8c-notification-settings` (`NotificationSettingsEvent`, `NotificationSettingsChannel`, `NotificationSettingsValue`, `NotificationSettingChange`), `l8cTooltip`, `l8c-copy-field`, `l8c-search-field`, `l8c-dropdown`, `l8c-carousel`, `l8c-carousel-slide`, and the brand model (`BrandConfig`, `applyBrand`, `readBrandDefaults`, `mergeBrandConfig`, `compactBrandConfig`, `hexToRgb`, token lists) |
-| `@l8c/ui/navigation` | `l8c-side-nav` (`SideNavItem`, `SideNavSubItem`), `l8c-navigation-bar`, `l8c-account-menu` (`AccountMenuOption`, `AccountMenuButton`), `l8c-product-switcher` (`PlatformProduct`), `l8c-tabs` (`TabItem`, `TabsSize`), `l8c-notification-center` |
-| `@l8c/ui/pickers` | `l8c-date-picker`, `l8c-time-picker`, `l8c-year-month-picker` (`YearMonthValue`, `YearMonthPickerKind`), `l8c-duration-input`, the `l8cFormatDate` pipe, `formatDate`, `parseIsoDate`, `toIsoDate`, `parseDuration`, `formatDuration`, `durationToSegments`, `durationFromSegments` |
-| `@l8c/ui/table` | `l8c-table` (`TableColumn`, `PageableData`, `CellType`, `ColumnSort`, `CellBadge`), `l8c-pagination` (`PageChangeEvent`) |
-| `@l8c/ui/file-input` | `l8c-file-input` (`FileInputItem`) |
-| `@l8c/ui/brand` | `l8c-brand-editor`, `l8c-color-input`, `BRAND_EDITOR_LABELS`, `mergeBrandEditorLabels` |
-| `@l8c/ui/timeline` | `l8c-timeline` (`TimelineLevel`, `TimelineState`, `TimelineEntry`, `TimelineRow`, `TimelineClosedDay`) |
-| `@l8c/ui/internal` | Helpers shared by the entry points (input validation). Not part of the public API and may change in any release |
+| `actions` | `@l8c/ui/actions/button`, `@l8c/ui/actions/dropdown` |
+| `forms` | `@l8c/ui/forms/input`, `number-input`, `select` (`SelectOption`), `checkbox`, `radio`, `radio-group` (`RadioGroupOption`, `RadioGroupLayout`), `switch` (`SwitchLabelPosition`), `search-field`, `file-input` (`FileInputItem`), `color-input`, `date-picker` (with the `l8cFormatDate` pipe, `formatDate`, `parseIsoDate`, `toIsoDate`), `time-picker`, `year-month-picker` (`YearMonthValue`, `YearMonthPickerKind`), `duration-input` (with `parseDuration`, `formatDuration`, `durationToSegments`, `durationFromSegments`) |
+| `feedback` | `@l8c/ui/feedback/dialog`, `confirm-dialog`, `toast` (`l8c-toast`, `l8c-toast-container`, `L8cToastService`), `tooltip` (`l8cTooltip`), `spinner`, `status` (`StatusTone`, `WorkflowStatus`) |
+| `notifications` | `@l8c/ui/notifications/notification-badge` (`NotificationBadgeTone`), `notification-list` (`NotificationItem`, `NotificationTone`, `NotificationListLang`, `formatNotificationDate`), `notification-settings` (`NotificationSettingsEvent`, `NotificationSettingsChannel`, `NotificationSettingsValue`, `NotificationSettingChange`), `notification-center` |
+| `navigation` | `@l8c/ui/navigation/side-nav` (`SideNavItem`, `SideNavSubItem`), `navigation-bar`, `tabs` (`TabItem`, `TabsSize`), `account-menu` (`AccountMenuOption`, `AccountMenuButton`), `product-switcher` (`PlatformProduct`) |
+| `data` | `@l8c/ui/data/table` (`TableColumn`, `PageableData`, `CellType`, `ColumnSort`, `CellBadge`), `pagination` (`PageChangeEvent`), `timeline` (`TimelineLevel`, `TimelineState`, `TimelineEntry`, `TimelineRow`, `TimelineClosedDay`), `card`, `carousel` (`l8c-carousel`, `l8c-carousel-slide`), `copy-field`, `icon` (`IconName`, `isIconName`) |
+| `brand` | `@l8c/ui/brand/brand-model` (`BrandConfig`, `applyBrand`, `readBrandDefaults`, `mergeBrandConfig`, `compactBrandConfig`, `hexToRgb`, token lists), `@l8c/ui/brand/brand-editor` (`BRAND_EDITOR_LABELS`, `mergeBrandEditorLabels`) |
+| `internal` | `@l8c/ui/internal` (input validation) and `@l8c/ui/internal/picker` (helpers of the pickers). Not part of the public API and may change in any release |
 
-The brand model is part of `@l8c/ui/core`, not of `@l8c/ui/brand`: an app that applies a brand at start-up with `applyBrand` does not load the brand editor for it.
+The brand model and the brand editor are two entry points: an app that applies a brand at start-up with `applyBrand` does not load the brand editor for it.
 
 ```ts
 import { L8cButtonComponent } from '@l8c/ui';
-import { L8cDatePickerComponent } from '@l8c/ui/pickers';
+import { L8cDatePickerComponent } from '@l8c/ui/forms/date-picker';
 ```
+
 ## Components
 
 | Component | Description |

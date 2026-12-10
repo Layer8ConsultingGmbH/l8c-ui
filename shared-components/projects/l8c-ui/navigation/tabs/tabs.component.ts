@@ -11,7 +11,7 @@ import {
   model,
   viewChild,
 } from '@angular/core';
-import { IconName, L8cIconComponent } from '@l8c/ui/core';
+import { IconName, L8cIconComponent } from '@l8c/ui/data/icon';
 import { StringInput, arrayInput, oneOf, optionalStringInput } from '@l8c/ui/internal';
 
 const SELECTOR = 'l8c-tabs';

@@ -13,14 +13,14 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { L8cButtonComponent } from '@l8c/ui/core';
-import { L8cCardComponent } from '@l8c/ui/core';
-import { L8cColorInputComponent } from '../color-input/color-input.component';
-import { L8cConfirmDialogComponent } from '@l8c/ui/core';
-import { L8cFileInputComponent } from '@l8c/ui/file-input';
-import { L8cInputComponent } from '@l8c/ui/core';
-import { L8cNumberInputComponent } from '@l8c/ui/core';
-import { L8cSelectComponent, SelectOption } from '@l8c/ui/core';
+import { L8cButtonComponent } from '@l8c/ui/actions/button';
+import { L8cCardComponent } from '@l8c/ui/data/card';
+import { L8cColorInputComponent } from '@l8c/ui/forms/color-input';
+import { L8cConfirmDialogComponent } from '@l8c/ui/feedback/confirm-dialog';
+import { L8cFileInputComponent } from '@l8c/ui/forms/file-input';
+import { L8cInputComponent } from '@l8c/ui/forms/input';
+import { L8cNumberInputComponent } from '@l8c/ui/forms/number-input';
+import { L8cSelectComponent, SelectOption } from '@l8c/ui/forms/select';
 import {
   BRAND_COLOR_GROUPS,
   BRAND_COLOR_TOKENS,
@@ -39,8 +39,8 @@ import {
   RadiusKey,
   compactBrandConfig,
   mergeBrandConfig,
-} from '@l8c/ui/core';
-import { BrandEditorLabelsInput, mergeBrandEditorLabels } from '../brand-labels/brand-labels';
+} from '@l8c/ui/brand/brand-model';
+import { BrandEditorLabelsInput, mergeBrandEditorLabels } from './brand-labels';
 import {
   BooleanInput,
   NumberInput,

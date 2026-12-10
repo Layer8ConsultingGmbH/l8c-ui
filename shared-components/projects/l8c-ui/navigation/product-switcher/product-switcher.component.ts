@@ -8,8 +8,7 @@
   computed,
   ChangeDetectionStrategy,
 } from '@angular/core';
-import { L8cIconComponent } from '@l8c/ui/core';
-import { IconName } from '@l8c/ui/core';
+import { L8cIconComponent, IconName } from '@l8c/ui/data/icon';
 import { PlatformProduct } from './product-switcher.model';
 import {
   arrayInput,
