@@ -28,7 +28,7 @@ A small, standalone Angular UI component library by [Layer8 Consulting](https://
 npm install @l8c/ui
 ```
 
-Peer dependencies: `@angular/common` and `@angular/core` `^22.0.0`.
+Peer dependencies: `@angular/common`, `@angular/core`, `@angular/forms` and `@angular/platform-browser` `^22.0.0`.
 
 ## Usage
 
@@ -533,3 +533,5 @@ Found a security issue? Please follow the process in [SECURITY.md](SECURITY.md) 
 ## License
 
 [MIT](LICENSE) © 2026 Layer8 Consulting GmbH
+
+The icons of `l8c-icon` come from [Lucide](https://lucide.dev) (ISC License, parts MIT from Feather). [THIRD_PARTY_NOTICES.md](shared-components/projects/l8c-ui/THIRD_PARTY_NOTICES.md) lists what the package contains from others; the license texts are in [licenses/](shared-components/projects/l8c-ui/licenses) and ship with the package.

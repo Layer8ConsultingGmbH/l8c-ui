@@ -8,7 +8,7 @@ Standalone Angular UI components by [Layer8 Consulting](https://l8c.io). Signal-
 npm install @l8c/ui
 ```
 
-Peer dependencies: `@angular/common` and `@angular/core` `^22.0.0`.
+Peer dependencies: `@angular/common`, `@angular/core`, `@angular/forms` and `@angular/platform-browser` `^22.0.0`.
 
 ## Usage
 
@@ -45,3 +45,5 @@ Full documentation, the token reference and the development guide live in the [G
 ## License
 
 [MIT](https://github.com/Layer8ConsultingGmbH/l8c-ui/blob/main/LICENSE) © 2026 Layer8 Consulting GmbH
+
+The icons of `l8c-icon` come from [Lucide](https://lucide.dev) (ISC License, parts MIT from Feather); see `THIRD_PARTY_NOTICES.md` and `licenses/` in this package.
