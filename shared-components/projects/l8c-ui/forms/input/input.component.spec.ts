@@ -1,5 +1,6 @@
 ﻿import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { L8cInputComponent } from './input.component';
+import { spyOnConsoleWarn } from '../../testing/console-warn';
 
 describe('L8cInputComponent', () => {
   let component: L8cInputComponent;
@@ -140,11 +141,7 @@ describe('L8cInputComponent', () => {
     expect(textarea.style.height).toBe(textarea.scrollHeight + 'px');
   });
   describe('input validation', () => {
-    let warn: ReturnType<typeof vi.spyOn>;
-    beforeEach(() => {
-      warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    });
-    afterEach(() => warn.mockRestore());
+    const warn = spyOnConsoleWarn();
 
     it('falls back to type text for an unknown type', () => {
       fixture.componentRef.setInput('type', 'color' as unknown as 'text');

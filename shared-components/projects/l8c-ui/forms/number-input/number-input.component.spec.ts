@@ -1,5 +1,6 @@
 ﻿import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { L8cNumberInputComponent } from './number-input.component';
+import { spyOnConsoleWarn } from '../../testing/console-warn';
 
 describe('L8cNumberInputComponent', () => {
   let component: L8cNumberInputComponent;
@@ -254,11 +255,7 @@ describe('L8cNumberInputComponent', () => {
     );
   });
   describe('input validation', () => {
-    let warn: ReturnType<typeof vi.spyOn>;
-    beforeEach(() => {
-      warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    });
-    afterEach(() => warn.mockRestore());
+    const warn = spyOnConsoleWarn();
 
     it('treats a step of 0 or a non-numeric step as 1', () => {
       fixture.componentRef.setInput('step', 0);

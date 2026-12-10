@@ -1,6 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { L8cTimePickerComponent } from './time-picker.component';
+import { spyOnConsoleWarn } from '../../testing/console-warn';
 
 @Component({
   imports: [L8cTimePickerComponent],
@@ -45,6 +46,10 @@ describe('L8cTimePickerComponent', () => {
     fixture = TestBed.createComponent(HostComponent);
     host = fixture.componentInstance;
     fixture.detectChanges();
+  });
+
+  afterEach(() => {
+    delete (HTMLElement.prototype as Partial<HTMLElement>).showPopover;
   });
 
   it('renders two labelled segments and the clock button', () => {
@@ -93,19 +98,15 @@ describe('L8cTimePickerComponent', () => {
   it('lifts the list into the top layer and places it in viewport coordinates', async () => {
     const show = vi.fn();
     HTMLElement.prototype.showPopover = show;
-    try {
-      clock().click();
-      fixture.detectChanges();
-      await fixture.whenStable();
+    clock().click();
+    fixture.detectChanges();
+    await fixture.whenStable();
 
-      const list: HTMLElement = fixture.nativeElement.querySelector('.time-list');
-      expect(list.getAttribute('popover')).toBe('manual');
-      expect(show).toHaveBeenCalledTimes(1);
-      expect(list.style.top).toMatch(/px$/);
-      expect(list.style.left).toMatch(/px$/);
-    } finally {
-      delete (HTMLElement.prototype as Partial<HTMLElement>).showPopover;
-    }
+    const list: HTMLElement = fixture.nativeElement.querySelector('.time-list');
+    expect(list.getAttribute('popover')).toBe('manual');
+    expect(show).toHaveBeenCalledTimes(1);
+    expect(list.style.top).toMatch(/px$/);
+    expect(list.style.left).toMatch(/px$/);
   });
 
   it('makes the list as wide as the field, from 96px to 120px', async () => {
@@ -166,15 +167,7 @@ describe('L8cTimePickerComponent', () => {
   });
 
   describe('input validation', () => {
-    let warn: ReturnType<typeof vi.spyOn>;
-
-    beforeEach(() => {
-      warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    });
-
-    afterEach(() => {
-      warn.mockRestore();
-    });
+    const warn = spyOnConsoleWarn();
 
     it('keeps the default step for a step that is no number', () => {
       host.step.set('fast' as unknown as number);

@@ -1,5 +1,6 @@
 ﻿import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { L8cPaginationComponent, PageChangeEvent } from './pagination.component';
+import { spyOnConsoleWarn } from '../../testing/console-warn';
 
 describe('L8cPaginationComponent', () => {
   let component: L8cPaginationComponent;
@@ -150,15 +151,7 @@ describe('L8cPaginationComponent', () => {
   });
 
   describe('input validation', () => {
-    let warn: ReturnType<typeof vi.spyOn>;
-
-    beforeEach(() => {
-      warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    });
-
-    afterEach(() => {
-      warn.mockRestore();
-    });
+    const warn = spyOnConsoleWarn();
 
     it('falls back for non-numeric totalPages and clamps a negative currentPage', () => {
       fixture.componentRef.setInput('totalPages', 'many' as unknown as number);

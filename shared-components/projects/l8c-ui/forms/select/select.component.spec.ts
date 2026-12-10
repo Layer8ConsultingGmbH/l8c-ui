@@ -2,6 +2,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { L8cSelectComponent, SelectOption } from './select.component';
+import { spyOnConsoleWarn } from '../../testing/console-warn';
 
 describe('L8cSelectComponent', () => {
   let component: L8cSelectComponent;
@@ -215,11 +216,7 @@ describe('L8cSelectComponent', () => {
     expect(error.textContent.trim()).toBe('Required field');
   });
   describe('input validation', () => {
-    let warn: ReturnType<typeof vi.spyOn>;
-    beforeEach(() => {
-      warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    });
-    afterEach(() => warn.mockRestore());
+    const warn = spyOnConsoleWarn();
 
     it('renders no options for a non-array and drops empty entries', () => {
       fixture.componentRef.setInput('options', 'de,en' as unknown as SelectOption[]);

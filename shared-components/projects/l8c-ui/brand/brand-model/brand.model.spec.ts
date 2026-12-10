@@ -13,6 +13,7 @@ describe('brand model helpers', () => {
   }
 
   afterEach(() => {
+    vi.restoreAllMocks();
     applyBrand(null);
   });
 
@@ -116,16 +117,12 @@ describe('brand model helpers', () => {
               : (computed[name] ?? ''),
         }) as CSSStyleDeclaration,
     );
-    try {
-      const defaults = readBrandDefaults();
+    const defaults = readBrandDefaults();
 
-      expect(defaults.typography?.fontFamily).toBe('"Inter", system-ui, sans-serif');
-      expect(defaults.typography?.fontWeight?.bold).toBe(700);
-      expect(defaults.typography?.fontWeight?.normal).toBeUndefined();
-      expect(rootProperty('--font-family')).toBe('Applied');
-    } finally {
-      spy.mockRestore();
-    }
+    expect(defaults.typography?.fontFamily).toBe('"Inter", system-ui, sans-serif');
+    expect(defaults.typography?.fontWeight?.bold).toBe(700);
+    expect(defaults.typography?.fontWeight?.normal).toBeUndefined();
+    expect(rootProperty('--font-family')).toBe('Applied');
   });
 
   it('lays passed labels over the English defaults', () => {

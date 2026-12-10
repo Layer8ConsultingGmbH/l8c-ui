@@ -4,6 +4,7 @@ import {
   NotificationSettingChange,
   NotificationSettingsEvent,
 } from './notification-settings.component';
+import { spyOnConsoleWarn } from '../../testing/console-warn';
 
 const EVENTS: NotificationSettingsEvent[] = [
   { key: 'leave_decided', label: 'My leave request was decided', group: 'Your requests' },
@@ -132,11 +133,7 @@ describe('L8cNotificationSettingsComponent', () => {
   });
 
   describe('input validation', () => {
-    let warn: ReturnType<typeof vi.spyOn>;
-    beforeEach(() => {
-      warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    });
-    afterEach(() => warn.mockRestore());
+    const warn = spyOnConsoleWarn();
 
     it('reads null channels and value as the defaults without a warning', () => {
       fixture.componentRef.setInput('channels', null);

@@ -2,6 +2,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { L8cSideNavComponent } from './side-nav.component';
 import { SideNavItem } from './side-nav.model';
+import { spyOnConsoleWarn } from '../../testing/console-warn';
 
 @Component({
   imports: [L8cSideNavComponent],
@@ -596,15 +597,7 @@ describe('L8cSideNavComponent', () => {
   });
 
   describe('input validation', () => {
-    let warn: ReturnType<typeof vi.spyOn>;
-
-    beforeEach(() => {
-      warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    });
-
-    afterEach(() => {
-      warn.mockRestore();
-    });
+    const warn = spyOnConsoleWarn();
 
     it('renders no items for a non-array items value and warns', () => {
       fixture.componentRef.setInput('items', 'home' as unknown as SideNavItem[]);

@@ -7,6 +7,7 @@ import {
   RadioGroupLayout,
   RadioGroupOption,
 } from './radio-group.component';
+import { spyOnConsoleWarn } from '../../testing/console-warn';
 
 const REASONS: RadioGroupOption[] = [
   { value: 'wedding', label: 'Own wedding' },
@@ -181,13 +182,7 @@ describe('L8cRadioGroupComponent', () => {
   });
 
   describe('input validation', () => {
-    let warn: ReturnType<typeof vi.spyOn>;
-
-    beforeEach(() => {
-      warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    });
-
-    afterEach(() => warn.mockRestore());
+    const warn = spyOnConsoleWarn();
 
     it('falls back to horizontal and plain for unknown values', () => {
       host.layout.set('grid' as unknown as RadioGroupLayout);

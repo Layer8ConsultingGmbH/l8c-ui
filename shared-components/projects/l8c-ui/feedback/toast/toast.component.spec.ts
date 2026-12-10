@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { L8cToastComponent } from './toast.component';
 import { ToastTone } from './toast.service';
+import { spyOnConsoleWarn } from '../../testing/console-warn';
 
 describe('L8cToastComponent', () => {
   let fixture: ComponentFixture<L8cToastComponent>;
@@ -58,15 +59,7 @@ describe('L8cToastComponent', () => {
   });
 
   describe('input validation', () => {
-    let warn: ReturnType<typeof vi.spyOn>;
-
-    beforeEach(() => {
-      warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    });
-
-    afterEach(() => {
-      warn.mockRestore();
-    });
+    const warn = spyOnConsoleWarn();
 
     it('reads an unknown tone as info and warns', () => {
       fixture.componentRef.setInput('tone', 'fatal' as unknown as ToastTone);

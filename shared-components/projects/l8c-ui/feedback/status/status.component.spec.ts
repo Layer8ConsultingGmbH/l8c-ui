@@ -2,6 +2,7 @@ import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { L8cStatusComponent } from './status.component';
 import { StatusTone } from './status.component';
+import { spyOnConsoleWarn } from '../../testing/console-warn';
 
 @Component({
   imports: [L8cStatusComponent],
@@ -70,18 +71,13 @@ describe('L8cStatusComponent', () => {
   });
 
   describe('input validation', () => {
-    let warn: ReturnType<typeof vi.spyOn>;
+    const warn = spyOnConsoleWarn();
     let plain: ComponentFixture<L8cStatusComponent>;
 
     beforeEach(() => {
-      warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
       plain = TestBed.createComponent(L8cStatusComponent);
       plain.componentRef.setInput('status', 'Ready');
       plain.detectChanges();
-    });
-
-    afterEach(() => {
-      warn.mockRestore();
     });
 
     it('ignores an unknown tone, keeps the status mapping and warns', () => {

@@ -4,6 +4,7 @@ import {
   L8cNotificationBadgeComponent,
   NotificationBadgeTone,
 } from './notification-badge.component';
+import { spyOnConsoleWarn } from '../../testing/console-warn';
 
 @Component({
   imports: [L8cNotificationBadgeComponent],
@@ -118,20 +119,15 @@ describe('L8cNotificationBadgeComponent', () => {
   });
 
   describe('input validation', () => {
-    let warn: ReturnType<typeof vi.spyOn>;
+    const warn = spyOnConsoleWarn();
     let plain: ComponentFixture<L8cNotificationBadgeComponent>;
 
     const plainBadge = (): HTMLElement | null =>
       plain.nativeElement.querySelector('.notification-badge');
 
     beforeEach(() => {
-      warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
       plain = TestBed.createComponent(L8cNotificationBadgeComponent);
       plain.detectChanges();
-    });
-
-    afterEach(() => {
-      warn.mockRestore();
     });
 
     it('reads numeric strings and ignores an invalid count with a warning', () => {

@@ -1,5 +1,6 @@
 ﻿import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { L8cAccountMenuComponent, AccountMenuOption } from './account-menu.component';
+import { spyOnConsoleWarn } from '../../testing/console-warn';
 
 describe('L8cAccountMenuComponent', () => {
   let component: L8cAccountMenuComponent;
@@ -133,15 +134,7 @@ describe('L8cAccountMenuComponent', () => {
   });
 
   describe('input validation', () => {
-    let warn: ReturnType<typeof vi.spyOn>;
-
-    beforeEach(() => {
-      warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    });
-
-    afterEach(() => {
-      warn.mockRestore();
-    });
+    const warn = spyOnConsoleWarn();
 
     it('reads a non-array menuOptions value as an empty list and warns', () => {
       fixture.componentRef.setInput('menuOptions', 'profile' as unknown as AccountMenuOption[]);

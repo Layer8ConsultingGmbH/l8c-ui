@@ -11,17 +11,10 @@
   stringInput,
   warnInvalidInput,
 } from './input-validation';
+import { spyOnConsoleWarn } from '../../testing/console-warn';
 
 describe('input validation transforms', () => {
-  let warn: ReturnType<typeof vi.spyOn>;
-
-  beforeEach(() => {
-    warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-  });
-
-  afterEach(() => {
-    warn.mockRestore();
-  });
+  const warn = spyOnConsoleWarn();
 
   describe('warnInvalidInput', () => {
     it('names component, input, reason and value', () => {

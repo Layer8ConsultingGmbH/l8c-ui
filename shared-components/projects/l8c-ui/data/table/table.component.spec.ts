@@ -1,5 +1,6 @@
 ﻿import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { L8cTableComponent, TableColumn, PageableData } from './table.component';
+import { spyOnConsoleWarn } from '../../testing/console-warn';
 
 describe('L8cTableComponent', () => {
   let component: L8cTableComponent;
@@ -237,15 +238,7 @@ describe('L8cTableComponent', () => {
   });
 
   describe('input validation', () => {
-    let warn: ReturnType<typeof vi.spyOn>;
-
-    beforeEach(() => {
-      warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    });
-
-    afterEach(() => {
-      warn.mockRestore();
-    });
+    const warn = spyOnConsoleWarn();
 
     it('renders no columns for a non-array columns value and warns', () => {
       fixture.componentRef.setInput('columns', 'name' as unknown as TableColumn[]);

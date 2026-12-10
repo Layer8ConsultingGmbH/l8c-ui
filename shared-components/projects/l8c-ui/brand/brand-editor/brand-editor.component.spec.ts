@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, FormGroup } from '@angular/forms';
 import { L8cBrandEditorComponent } from './brand-editor.component';
 import { BrandConfig, BrandConfigItem } from '@l8c/ui/brand/brand-model';
+import { spyOnConsoleWarn } from '../../testing/console-warn';
 
 const DEFAULTS: BrandConfig = {
   colors: {
@@ -270,18 +271,10 @@ describe('L8cBrandEditorComponent', () => {
   });
 
   describe('input validation', () => {
-    let warn: ReturnType<typeof vi.spyOn>;
+    const warn = spyOnConsoleWarn();
     // Angular warns about [disabled] on reactive controls; only the library's warnings count
     const libWarnings = () =>
       warn.mock.calls.filter((call: unknown[]) => String(call[0]).startsWith('[@l8c/ui]'));
-
-    beforeEach(() => {
-      warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    });
-
-    afterEach(() => {
-      warn.mockRestore();
-    });
 
     it('offers no configurations when configs is no array', () => {
       host.configs.set('Corporate' as unknown as BrandConfigItem[]);

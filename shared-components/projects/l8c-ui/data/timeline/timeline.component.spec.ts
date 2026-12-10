@@ -1,6 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { L8cTimelineComponent } from './timeline.component';
+import { spyOnConsoleWarn } from '../../testing/console-warn';
 import { isoWeek, utcDate } from './timeline-dates';
 import {
   TimelineClosedDay,
@@ -54,6 +55,7 @@ const ada = (entries: TimelineEntry[], suffix?: string): TimelineRow => ({
 });
 
 describe('L8cTimelineComponent', () => {
+  const warn = spyOnConsoleWarn();
   let fixture: ComponentFixture<HostComponent>;
   let host: HostComponent;
 
@@ -82,6 +84,7 @@ describe('L8cTimelineComponent', () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     document.body.querySelectorAll('.l8c-tooltip').forEach((tooltip) => tooltip.remove());
   });
 
@@ -506,44 +509,34 @@ describe('L8cTimelineComponent', () => {
   });
 
   it('cuts a range longer than 366 days with one warning per range', () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    try {
-      update(() => {
-        host.level.set('months');
-        host.from.set('2026-01-01');
-        host.to.set('2027-12-31');
-      });
-      update(() => host.today.set('2026-12-08'));
-      expect(all('.months .mark').length).toBe(13);
-      expect(all('.months .mark').at(-1)?.title).toBe('January 2027');
-      expect(texts('.months .mark').at(-1)).toBe('');
-      expect(texts('.years .mark').at(-1)).toBe('');
-      expect(warn).toHaveBeenCalledTimes(1);
+    update(() => {
+      host.level.set('months');
+      host.from.set('2026-01-01');
+      host.to.set('2027-12-31');
+    });
+    update(() => host.today.set('2026-12-08'));
+    expect(all('.months .mark').length).toBe(13);
+    expect(all('.months .mark').at(-1)?.title).toBe('January 2027');
+    expect(texts('.months .mark').at(-1)).toBe('');
+    expect(texts('.years .mark').at(-1)).toBe('');
+    expect(warn).toHaveBeenCalledTimes(1);
 
-      update(() => host.to.set('2028-01-31'));
-      expect(warn).toHaveBeenCalledTimes(2);
-    } finally {
-      warn.mockRestore();
-    }
+    update(() => host.to.set('2028-01-31'));
+    expect(warn).toHaveBeenCalledTimes(2);
   });
 
   it('keeps 366 days and cuts from the 367th', () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    try {
-      update(() => {
-        host.from.set('2028-01-01');
-        host.to.set('2028-12-31');
-      });
-      expect(all('.days .day').length).toBe(366);
-      expect(warn).not.toHaveBeenCalled();
+    update(() => {
+      host.from.set('2028-01-01');
+      host.to.set('2028-12-31');
+    });
+    expect(all('.days .day').length).toBe(366);
+    expect(warn).not.toHaveBeenCalled();
 
-      update(() => host.to.set('2029-01-01'));
-      expect(all('.days .day').length).toBe(366);
-      expect(all('.months .mark').at(-1)?.title).toBe('December 2028');
-      expect(warn).toHaveBeenCalledTimes(1);
-    } finally {
-      warn.mockRestore();
-    }
+    update(() => host.to.set('2029-01-01'));
+    expect(all('.days .day').length).toBe(366);
+    expect(all('.months .mark').at(-1)?.title).toBe('December 2028');
+    expect(warn).toHaveBeenCalledTimes(1);
   });
 
   it('shows only the first day when to is before from', () => {
@@ -662,39 +655,27 @@ describe('L8cTimelineComponent', () => {
 
   it('shows the bar text as a tooltip on focus and closes it on Escape', () => {
     vi.useFakeTimers();
-    try {
-      update(() =>
-        host.rows.set([ada([{ from: '2026-12-14', to: '2026-12-18', state: 'absent' }])]),
-      );
-      const bar = bars('absent')[0];
-      bar.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
-      vi.advanceTimersByTime(300);
-      const tooltip = document.body.querySelector('.l8c-tooltip');
-      expect(tooltip?.textContent).toBe('Ada: Absent, Mon 14 Dec 2026 to Fri 18 Dec 2026');
-      expect(bar.hasAttribute('aria-describedby')).toBe(false);
+    update(() => host.rows.set([ada([{ from: '2026-12-14', to: '2026-12-18', state: 'absent' }])]));
+    const bar = bars('absent')[0];
+    bar.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    vi.advanceTimersByTime(300);
+    const tooltip = document.body.querySelector('.l8c-tooltip');
+    expect(tooltip?.textContent).toBe('Ada: Absent, Mon 14 Dec 2026 to Fri 18 Dec 2026');
+    expect(bar.hasAttribute('aria-describedby')).toBe(false);
 
-      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-      expect(document.body.querySelector('.l8c-tooltip')).toBeNull();
-    } finally {
-      vi.useRealTimers();
-    }
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(document.body.querySelector('.l8c-tooltip')).toBeNull();
   });
 
   it('closes the tooltip when the grid scrolls', () => {
     vi.useFakeTimers();
-    try {
-      update(() =>
-        host.rows.set([ada([{ from: '2026-12-14', to: '2026-12-18', state: 'absent' }])]),
-      );
-      bars('absent')[0].dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
-      vi.advanceTimersByTime(300);
-      expect(document.body.querySelector('.l8c-tooltip')).not.toBeNull();
+    update(() => host.rows.set([ada([{ from: '2026-12-14', to: '2026-12-18', state: 'absent' }])]));
+    bars('absent')[0].dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    vi.advanceTimersByTime(300);
+    expect(document.body.querySelector('.l8c-tooltip')).not.toBeNull();
 
-      all('.scroller')[0].dispatchEvent(new Event('scroll'));
-      expect(document.body.querySelector('.l8c-tooltip')).toBeNull();
-    } finally {
-      vi.useRealTimers();
-    }
+    all('.scroller')[0].dispatchEvent(new Event('scroll'));
+    expect(document.body.querySelector('.l8c-tooltip')).toBeNull();
   });
 
   it('shows the legend, the hatch entry only while days are hatched', () => {
@@ -990,23 +971,22 @@ describe('L8cTimelineComponent', () => {
   describe('default today', () => {
     const env = (globalThis as unknown as { process: { env: Record<string, string | undefined> } })
       .process.env;
+    const zoneBefore = env['TZ'];
+
+    afterEach(() => {
+      if (zoneBefore === undefined) {
+        delete env['TZ'];
+      } else {
+        env['TZ'] = zoneBefore;
+      }
+    });
 
     const renderIn = (zone: string, now: () => Date): HTMLElement => {
-      const zoneBefore = env['TZ'];
       env['TZ'] = zone;
       vi.useFakeTimers({ toFake: ['Date'], now: now() });
-      try {
-        const plain = TestBed.createComponent(L8cTimelineComponent);
-        plain.detectChanges();
-        return plain.nativeElement;
-      } finally {
-        vi.useRealTimers();
-        if (zoneBefore === undefined) {
-          delete env['TZ'];
-        } else {
-          env['TZ'] = zoneBefore;
-        }
-      }
+      const plain = TestBed.createComponent(L8cTimelineComponent);
+      plain.detectChanges();
+      return plain.nativeElement;
     };
     const days = (root: HTMLElement): number => root.querySelectorAll('.days .day').length;
     const marked = (root: HTMLElement): (string | null)[] =>
@@ -1026,27 +1006,22 @@ describe('L8cTimelineComponent', () => {
 
     it('keeps the date of creation when a bound today is cleared later', () => {
       vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 31, 23, 59, 30) });
-      try {
-        const plain = TestBed.createComponent(L8cTimelineComponent);
-        plain.detectChanges();
-        vi.setSystemTime(new Date(2027, 0, 1, 0, 0, 30));
-        plain.componentRef.setInput('today', '2026-06-15');
-        plain.detectChanges();
-        plain.componentRef.setInput('today', undefined);
-        plain.detectChanges();
+      const plain = TestBed.createComponent(L8cTimelineComponent);
+      plain.detectChanges();
+      vi.setSystemTime(new Date(2027, 0, 1, 0, 0, 30));
+      plain.componentRef.setInput('today', '2026-06-15');
+      plain.detectChanges();
+      plain.componentRef.setInput('today', undefined);
+      plain.detectChanges();
 
-        const root: HTMLElement = plain.nativeElement;
-        expect(root.querySelector('.months .mark')?.textContent?.trim()).toBe('December 2026');
-        expect(marked(root)).toEqual(['Th31']);
-      } finally {
-        vi.useRealTimers();
-      }
+      const root: HTMLElement = plain.nativeElement;
+      expect(root.querySelector('.months .mark')?.textContent?.trim()).toBe('December 2026');
+      expect(marked(root)).toEqual(['Th31']);
     });
   });
 
   describe('input validation', () => {
     it('sorts A to Z for an unknown sort, with one warning', () => {
-      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
       update(() => {
         host.rows.set([
           { id: 'b', name: 'Bea', entries: [] },
@@ -1057,10 +1032,8 @@ describe('L8cTimelineComponent', () => {
       fixture.detectChanges();
       expect(texts('.row .name-text')).toEqual(['Ada', 'Bea']);
       expect(warn).toHaveBeenCalledTimes(1);
-      warn.mockRestore();
     });
 
-    let warn: ReturnType<typeof vi.spyOn>;
     let plain: ComponentFixture<L8cTimelineComponent>;
 
     const set = (name: string, value: unknown): void => {
@@ -1071,14 +1044,9 @@ describe('L8cTimelineComponent', () => {
       Array.from(plain.nativeElement.querySelectorAll(selector));
 
     beforeEach(() => {
-      warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
       plain = TestBed.createComponent(L8cTimelineComponent);
       plain.componentRef.setInput('today', '2026-12-07');
       plain.detectChanges();
-    });
-
-    afterEach(() => {
-      warn.mockRestore();
     });
 
     it('falls back to days for an unknown level', () => {
@@ -1109,20 +1077,16 @@ describe('L8cTimelineComponent', () => {
 
     it('ignores an invalid today and marks the local date', () => {
       vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 9, 12) });
-      try {
-        const created = TestBed.createComponent(L8cTimelineComponent);
-        created.componentRef.setInput('today', 'soon');
-        created.detectChanges();
-        expect(created.componentInstance.today()).toBeUndefined();
-        expect(
-          Array.from<HTMLElement>(created.nativeElement.querySelectorAll('.days .day.today')).map(
-            (day) => day.textContent,
-          ),
-        ).toEqual(['We9']);
-        expect(warn).toHaveBeenCalledTimes(1);
-      } finally {
-        vi.useRealTimers();
-      }
+      const created = TestBed.createComponent(L8cTimelineComponent);
+      created.componentRef.setInput('today', 'soon');
+      created.detectChanges();
+      expect(created.componentInstance.today()).toBeUndefined();
+      expect(
+        Array.from<HTMLElement>(created.nativeElement.querySelectorAll('.days .day.today')).map(
+          (day) => day.textContent,
+        ),
+      ).toEqual(['We9']);
+      expect(warn).toHaveBeenCalledTimes(1);
     });
 
     it('reads a locale as its language and falls back to English for others', () => {

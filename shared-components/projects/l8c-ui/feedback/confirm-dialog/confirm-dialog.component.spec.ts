@@ -1,8 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { L8cConfirmDialogComponent } from './confirm-dialog.component';
 import { L8cDialogComponent } from '@l8c/ui/feedback/dialog';
+import { spyOnConsoleWarn } from '../../testing/console-warn';
 
 describe('L8cConfirmDialogComponent', () => {
+  const warn = spyOnConsoleWarn();
   let component: L8cConfirmDialogComponent;
   let fixture: ComponentFixture<L8cConfirmDialogComponent>;
   let dialogStub: Pick<L8cDialogComponent, 'open' | 'close'>;
@@ -180,28 +182,16 @@ describe('L8cConfirmDialogComponent', () => {
     });
 
     it('falls back to confirm mode for an unknown mode and warns', () => {
-      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
       fixture.componentRef.setInput('mode', 'alert' as unknown as 'info');
       fixture.detectChanges();
 
       expect(component.mode()).toBe('confirm');
       expect(buttonLabels()).toEqual(['Cancel', 'OK']);
       expect(warn).toHaveBeenCalledTimes(1);
-      warn.mockRestore();
     });
   });
 
   describe('input validation', () => {
-    let warn: ReturnType<typeof vi.spyOn>;
-
-    beforeEach(() => {
-      warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    });
-
-    afterEach(() => {
-      warn.mockRestore();
-    });
-
     it('falls back to the default labels for null and warns for objects', () => {
       fixture.componentRef.setInput('confirmLabel', null as unknown as string);
       fixture.componentRef.setInput('cancelLabel', {} as unknown as string);

@@ -1,5 +1,6 @@
 ﻿import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { L8cDropdownComponent, DropdownOption } from './dropdown.component';
+import { spyOnConsoleWarn } from '../../testing/console-warn';
 
 describe('L8cDropdownComponent', () => {
   let component: L8cDropdownComponent;
@@ -204,15 +205,7 @@ describe('L8cDropdownComponent', () => {
   });
 
   describe('input validation', () => {
-    let warn: ReturnType<typeof vi.spyOn>;
-
-    beforeEach(() => {
-      warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    });
-
-    afterEach(() => {
-      warn.mockRestore();
-    });
+    const warn = spyOnConsoleWarn();
 
     it('falls back to left for an unknown iconPosition and warns', () => {
       fixture.componentRef.setInput('iconPosition', 'top' as unknown as 'left');

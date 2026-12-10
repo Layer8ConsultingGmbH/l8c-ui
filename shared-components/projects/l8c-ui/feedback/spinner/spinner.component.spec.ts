@@ -1,5 +1,6 @@
 ﻿import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { L8cSpinnerComponent } from './spinner.component';
+import { spyOnConsoleWarn } from '../../testing/console-warn';
 
 describe('L8cSpinnerComponent', () => {
   let component: L8cSpinnerComponent;
@@ -53,11 +54,7 @@ describe('L8cSpinnerComponent', () => {
     expect(message.textContent.trim()).toBe('Loading data...');
   });
   describe('input validation', () => {
-    let warn: ReturnType<typeof vi.spyOn>;
-    beforeEach(() => {
-      warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    });
-    afterEach(() => warn.mockRestore());
+    const warn = spyOnConsoleWarn();
 
     it('falls back to the medium size for an unknown value', () => {
       fixture.componentRef.setInput('size', 'huge' as unknown as 'large');

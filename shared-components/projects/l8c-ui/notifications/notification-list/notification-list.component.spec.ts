@@ -4,6 +4,7 @@ import {
   NotificationItem,
   formatNotificationDate,
 } from './notification-list.component';
+import { spyOnConsoleWarn } from '../../testing/console-warn';
 
 const ITEMS: NotificationItem[] = [
   {
@@ -107,11 +108,7 @@ describe('L8cNotificationListComponent', () => {
   });
 
   describe('input validation', () => {
-    let warn: ReturnType<typeof vi.spyOn>;
-    beforeEach(() => {
-      warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    });
-    afterEach(() => warn.mockRestore());
+    const warn = spyOnConsoleWarn();
 
     it('falls back for items that are no array, an unknown lang and other selectable text', () => {
       fixture.componentRef.setInput('items', 'none' as unknown as NotificationItem[]);

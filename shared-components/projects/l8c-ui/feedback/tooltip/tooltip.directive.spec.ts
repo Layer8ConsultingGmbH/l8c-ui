@@ -1,6 +1,7 @@
 ﻿import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { L8cTooltipDirective, TooltipPlacement } from './tooltip.directive';
+import { spyOnConsoleWarn } from '../../testing/console-warn';
 
 @Component({
   imports: [L8cTooltipDirective],
@@ -224,15 +225,7 @@ describe('L8cTooltipDirective', () => {
   });
 
   describe('input validation', () => {
-    let warn: ReturnType<typeof vi.spyOn>;
-
-    beforeEach(() => {
-      warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    });
-
-    afterEach(() => {
-      warn.mockRestore();
-    });
+    const warn = spyOnConsoleWarn();
 
     it('reads an unknown placement as top, a negative delay as 0 and a number as text', () => {
       const validation = TestBed.createComponent(ValidationHostComponent);

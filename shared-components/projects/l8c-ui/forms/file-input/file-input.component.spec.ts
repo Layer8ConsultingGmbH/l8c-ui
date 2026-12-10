@@ -1,6 +1,7 @@
 ﻿import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FileInputItem, L8cFileInputComponent, formatFileSize } from './file-input.component';
+import { spyOnConsoleWarn } from '../../testing/console-warn';
 
 @Component({
   imports: [L8cFileInputComponent],
@@ -133,17 +134,12 @@ describe('L8cFileInputComponent', () => {
   });
 
   describe('input validation', () => {
-    let warn: ReturnType<typeof vi.spyOn>;
+    const warn = spyOnConsoleWarn();
     let plain: ComponentFixture<L8cFileInputComponent>;
 
     beforeEach(() => {
-      warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
       plain = TestBed.createComponent(L8cFileInputComponent);
       plain.detectChanges();
-    });
-
-    afterEach(() => {
-      warn.mockRestore();
     });
 
     it('reads an unknown variant, button action and icon as their defaults and warns', () => {

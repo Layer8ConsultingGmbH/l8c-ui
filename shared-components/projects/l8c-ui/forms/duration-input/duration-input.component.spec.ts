@@ -1,6 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { L8cDurationInputComponent } from './duration-input.component';
+import { spyOnConsoleWarn } from '../../testing/console-warn';
 
 @Component({
   imports: [L8cDurationInputComponent],
@@ -160,17 +161,9 @@ describe('L8cDurationInputComponent', () => {
   });
 
   describe('input validation', () => {
-    let warn: ReturnType<typeof vi.spyOn>;
+    const warn = spyOnConsoleWarn();
     const ariaLabels = (): (string | null)[] =>
       segments().map((input) => input.getAttribute('aria-label'));
-
-    beforeEach(() => {
-      warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    });
-
-    afterEach(() => {
-      warn.mockRestore();
-    });
 
     it('pads missing segment labels with the defaults', () => {
       host.labels.set(['Tage', 'Stunden']);

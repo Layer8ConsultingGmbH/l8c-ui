@@ -2,6 +2,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { L8cIconComponent } from '@l8c/ui/data/icon';
 import { ButtonIconType, L8cButtonComponent } from './button.component';
+import { spyOnConsoleWarn } from '../../testing/console-warn';
 
 @Component({
   imports: [L8cButtonComponent, L8cIconComponent],
@@ -204,11 +205,7 @@ describe('L8cButtonComponent', () => {
   });
 
   describe('input validation', () => {
-    let warn: ReturnType<typeof vi.spyOn>;
-    beforeEach(() => {
-      warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    });
-    afterEach(() => warn.mockRestore());
+    const warn = spyOnConsoleWarn();
 
     it('falls back to the defaults for unknown action, size, tone and type', () => {
       fixture.componentRef.setInput('action', 'huge' as unknown as 'nav');

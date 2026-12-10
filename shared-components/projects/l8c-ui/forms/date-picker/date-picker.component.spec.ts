@@ -4,6 +4,7 @@ import { By } from '@angular/platform-browser';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { L8cDatePickerComponent } from './date-picker.component';
 import { formatDate, parseIsoDate, toIsoDate } from '@l8c/ui/internal/picker';
+import { spyOnConsoleWarn } from '../../testing/console-warn';
 
 @Component({
   imports: [L8cDatePickerComponent, ReactiveFormsModule],
@@ -52,6 +53,10 @@ describe('L8cDatePickerComponent', () => {
     fixture.detectChanges();
   });
 
+  afterEach(() => {
+    delete (HTMLElement.prototype as Partial<HTMLElement>).showPopover;
+  });
+
   it('shows the value in the platform notation and is labelled', () => {
     expect(field().textContent?.trim()).toBe('07 Mar 2026');
     expect(fixture.nativeElement.querySelector('label').getAttribute('for')).toBe(field().id);
@@ -72,19 +77,15 @@ describe('L8cDatePickerComponent', () => {
   it('lifts the calendar into the top layer and places it in viewport coordinates', async () => {
     const show = vi.fn();
     HTMLElement.prototype.showPopover = show;
-    try {
-      field().click();
-      fixture.detectChanges();
-      await fixture.whenStable();
+    field().click();
+    fixture.detectChanges();
+    await fixture.whenStable();
 
-      expect(panel()!.getAttribute('popover')).toBe('manual');
-      expect(show).toHaveBeenCalledTimes(1);
-      expect(panel()!.style.top).toMatch(/px$/);
-      expect(panel()!.style.left).toMatch(/px$/);
-      expect(panel()!.dataset['placement']).toBe('below');
-    } finally {
-      delete (HTMLElement.prototype as Partial<HTMLElement>).showPopover;
-    }
+    expect(panel()!.getAttribute('popover')).toBe('manual');
+    expect(show).toHaveBeenCalledTimes(1);
+    expect(panel()!.style.top).toMatch(/px$/);
+    expect(panel()!.style.left).toMatch(/px$/);
+    expect(panel()!.dataset['placement']).toBe('below');
   });
 
   it('makes the calendar as wide as the field, from 236px to 284px', async () => {
@@ -447,16 +448,8 @@ describe('L8cDatePickerComponent', () => {
   });
 
   describe('input validation', () => {
-    let warn: ReturnType<typeof vi.spyOn>;
+    const warn = spyOnConsoleWarn();
     const container = (): HTMLElement => fixture.nativeElement.querySelector('.picker-container');
-
-    beforeEach(() => {
-      warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    });
-
-    afterEach(() => {
-      warn.mockRestore();
-    });
 
     it('falls back to English for an unknown language and reads a locale by its language', () => {
       host.lang.set('xx');

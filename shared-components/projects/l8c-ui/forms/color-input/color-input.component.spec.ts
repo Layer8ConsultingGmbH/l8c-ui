@@ -2,6 +2,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { L8cColorInputComponent } from './color-input.component';
+import { spyOnConsoleWarn } from '../../testing/console-warn';
 
 @Component({
   imports: [L8cColorInputComponent, ReactiveFormsModule],
@@ -87,17 +88,12 @@ describe('L8cColorInputComponent', () => {
   });
 
   describe('input validation', () => {
-    let warn: ReturnType<typeof vi.spyOn>;
+    const warn = spyOnConsoleWarn();
     let plain: ComponentFixture<L8cColorInputComponent>;
 
     beforeEach(() => {
-      warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
       plain = TestBed.createComponent(L8cColorInputComponent);
       plain.detectChanges();
-    });
-
-    afterEach(() => {
-      warn.mockRestore();
     });
 
     it('falls back to 200px for a width that is no CSS length and warns', () => {

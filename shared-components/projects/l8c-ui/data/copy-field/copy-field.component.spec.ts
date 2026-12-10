@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { L8cButtonComponent } from '@l8c/ui/actions/button';
 import { L8cCopyFieldComponent } from './copy-field.component';
+import { spyOnConsoleWarn } from '../../testing/console-warn';
 
 const USER_ID = '3f2b8c1e-7d4a-4e9b-9c6f-1a2b3c4d5e6f';
 
@@ -49,6 +50,10 @@ describe('L8cCopyFieldComponent', () => {
     field = fixture.debugElement.query(By.directive(L8cCopyFieldComponent)).componentInstance;
   });
 
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('shows the label and the value with the copy button inside the box after the value', () => {
     expect(query('.copy-field-label').textContent?.trim()).toBe('User ID');
     expect(value().textContent?.trim()).toBe(USER_ID);
@@ -78,24 +83,20 @@ describe('L8cCopyFieldComponent', () => {
     expect(buttonIcon()).toBe('copy');
 
     vi.useFakeTimers();
-    try {
-      await field.copy();
-      fixture.detectChanges();
+    await field.copy();
+    fixture.detectChanges();
 
-      expect(field.copied()).toBe(true);
-      expect(buttonIcon()).toBe('check');
-      expect(feedback().textContent?.trim()).toBe('User ID copied');
-      expect(fixture.componentInstance.copies).toEqual([USER_ID]);
+    expect(field.copied()).toBe(true);
+    expect(buttonIcon()).toBe('check');
+    expect(feedback().textContent?.trim()).toBe('User ID copied');
+    expect(fixture.componentInstance.copies).toEqual([USER_ID]);
 
-      vi.advanceTimersByTime(2000);
-      fixture.detectChanges();
+    vi.advanceTimersByTime(2000);
+    fixture.detectChanges();
 
-      expect(field.copied()).toBe(false);
-      expect(buttonIcon()).toBe('copy');
-      expect(feedback().textContent?.trim()).toBe('');
-    } finally {
-      vi.useRealTimers();
-    }
+    expect(field.copied()).toBe(false);
+    expect(buttonIcon()).toBe('copy');
+    expect(feedback().textContent?.trim()).toBe('');
   });
 
   it('keeps the status region in the DOM while there is nothing to announce', () => {
@@ -132,18 +133,13 @@ describe('L8cCopyFieldComponent', () => {
   });
 
   describe('input validation', () => {
-    let warn: ReturnType<typeof vi.spyOn>;
+    const warn = spyOnConsoleWarn();
     let plain: ComponentFixture<L8cCopyFieldComponent>;
 
     beforeEach(() => {
-      warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
       plain = TestBed.createComponent(L8cCopyFieldComponent);
       plain.componentRef.setInput('value', 12345);
       plain.detectChanges();
-    });
-
-    afterEach(() => {
-      warn.mockRestore();
     });
 
     it('stringifies a numeric value', () => {

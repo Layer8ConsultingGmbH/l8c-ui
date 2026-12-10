@@ -2,6 +2,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { L8cCarouselComponent } from './carousel.component';
 import { L8cCarouselSlideComponent } from './carousel-slide.component';
+import { spyOnConsoleWarn } from '../../testing/console-warn';
 
 @Component({
   imports: [L8cCarouselComponent, L8cCarouselSlideComponent],
@@ -137,18 +138,15 @@ describe('L8cCarouselComponent input validation', () => {
   }
 
   let fixture: ComponentFixture<ValidationHostComponent>;
-  let warn: ReturnType<typeof vi.spyOn>;
+  const warn = spyOnConsoleWarn();
 
   beforeEach(async () => {
-    warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     await TestBed.configureTestingModule({
       imports: [ValidationHostComponent],
     }).compileComponents();
     fixture = TestBed.createComponent(ValidationHostComponent);
     fixture.detectChanges();
   });
-
-  afterEach(() => warn.mockRestore());
 
   it('clamps a negative currentSlide to 0 and rounds decimals', () => {
     fixture.componentInstance.currentSlide.set(-3);

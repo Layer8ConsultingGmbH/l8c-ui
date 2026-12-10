@@ -1,5 +1,6 @@
 ﻿import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { L8cSearchFieldComponent } from './search-field.component';
+import { spyOnConsoleWarn } from '../../testing/console-warn';
 
 describe('L8cSearchFieldComponent', () => {
   let component: L8cSearchFieldComponent<string>;
@@ -104,15 +105,7 @@ describe('L8cSearchFieldComponent', () => {
   });
 
   describe('input validation', () => {
-    let warn: ReturnType<typeof vi.spyOn>;
-
-    beforeEach(() => {
-      warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    });
-
-    afterEach(() => {
-      warn.mockRestore();
-    });
+    const warn = spyOnConsoleWarn();
 
     it('drops empty entries from results and warns', () => {
       fixture.componentRef.setInput('results', ['a', null, 'b'] as unknown as string[]);

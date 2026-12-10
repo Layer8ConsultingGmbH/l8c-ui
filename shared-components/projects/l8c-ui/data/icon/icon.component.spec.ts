@@ -1,5 +1,6 @@
 ﻿import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { L8cIconComponent } from './icon.component';
+import { spyOnConsoleWarn } from '../../testing/console-warn';
 
 describe('L8cIconComponent', () => {
   let component: L8cIconComponent;
@@ -77,11 +78,7 @@ describe('L8cIconComponent', () => {
     expect(paths[0].getAttribute('d')).toBe('M18 6 6 18');
   });
   describe('input validation', () => {
-    let warn: ReturnType<typeof vi.spyOn>;
-    beforeEach(() => {
-      warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    });
-    afterEach(() => warn.mockRestore());
+    const warn = spyOnConsoleWarn();
 
     it('renders an empty svg for an unknown name without throwing', () => {
       fixture.componentRef.setInput('name', 'no-such-icon');

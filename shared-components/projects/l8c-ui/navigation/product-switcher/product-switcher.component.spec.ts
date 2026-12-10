@@ -1,6 +1,7 @@
 ﻿import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { L8cProductSwitcherComponent } from './product-switcher.component';
 import { PlatformProduct } from './product-switcher.model';
+import { spyOnConsoleWarn } from '../../testing/console-warn';
 
 describe('L8cProductSwitcherComponent', () => {
   let component: L8cProductSwitcherComponent;
@@ -112,15 +113,7 @@ describe('L8cProductSwitcherComponent', () => {
   });
 
   describe('input validation', () => {
-    let warn: ReturnType<typeof vi.spyOn>;
-
-    beforeEach(() => {
-      warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    });
-
-    afterEach(() => {
-      warn.mockRestore();
-    });
+    const warn = spyOnConsoleWarn();
 
     it('drops empty entries from products and warns', () => {
       fixture.componentRef.setInput('products', [

@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NotificationItem } from '@l8c/ui/notifications/notification-list';
 import { L8cNotificationCenterComponent } from './notification-center.component';
+import { spyOnConsoleWarn } from '../../testing/console-warn';
 
 const ITEMS: NotificationItem[] = [
   { id: 1, text: 'Your vacation was approved.', date: '2026-12-09T09:12:00', read: false },
@@ -215,11 +216,7 @@ describe('L8cNotificationCenterComponent', () => {
   });
 
   describe('input validation', () => {
-    let warn: ReturnType<typeof vi.spyOn>;
-    beforeEach(() => {
-      warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    });
-    afterEach(() => warn.mockRestore());
+    const warn = spyOnConsoleWarn();
 
     it('clamps a negative unreadCount to 0 and falls back for panelWidth text and an unknown lang', () => {
       fixture.componentRef.setInput('unreadCount', -1);

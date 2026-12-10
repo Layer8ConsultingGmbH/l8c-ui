@@ -6,6 +6,7 @@ import {
   YearMonthPickerKind,
   YearMonthValue,
 } from './year-month-picker.component';
+import { spyOnConsoleWarn } from '../../testing/console-warn';
 
 @Component({
   imports: [L8cYearMonthPickerComponent, ReactiveFormsModule],
@@ -319,13 +320,7 @@ describe('L8cYearMonthPickerComponent', () => {
   });
 
   describe('input validation', () => {
-    let warn: ReturnType<typeof vi.spyOn>;
-
-    beforeEach(() => {
-      warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    });
-
-    afterEach(() => warn.mockRestore());
+    const warn = spyOnConsoleWarn();
 
     it('falls back to years for an unknown kind', () => {
       host.kind.set('week' as unknown as YearMonthPickerKind);

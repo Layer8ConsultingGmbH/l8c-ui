@@ -1,5 +1,6 @@
 ﻿import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { L8cRadioComponent } from './radio.component';
+import { spyOnConsoleWarn } from '../../testing/console-warn';
 
 describe('L8cRadioComponent', () => {
   let component: L8cRadioComponent;
@@ -74,11 +75,7 @@ describe('L8cRadioComponent', () => {
     expect(component.checked()).toBe(false);
   });
   describe('input validation', () => {
-    let warn: ReturnType<typeof vi.spyOn>;
-    beforeEach(() => {
-      warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    });
-    afterEach(() => warn.mockRestore());
+    const warn = spyOnConsoleWarn();
 
     it('falls back to the plain appearance for an unknown value', () => {
       fixture.componentRef.setInput('appearance', 'card' as unknown as 'row');

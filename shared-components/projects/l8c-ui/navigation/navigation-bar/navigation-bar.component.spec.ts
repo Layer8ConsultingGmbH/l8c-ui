@@ -1,5 +1,6 @@
 ﻿import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { L8cNavigationBarComponent } from './navigation-bar.component';
+import { spyOnConsoleWarn } from '../../testing/console-warn';
 
 describe('L8cNavigationBarComponent', () => {
   let component: L8cNavigationBarComponent;
@@ -205,15 +206,7 @@ describe('L8cNavigationBarComponent', () => {
   });
 
   describe('input validation', () => {
-    let warn: ReturnType<typeof vi.spyOn>;
-
-    beforeEach(() => {
-      warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    });
-
-    afterEach(() => {
-      warn.mockRestore();
-    });
+    const warn = spyOnConsoleWarn();
 
     it('falls back to 0 items for a non-numeric totalItems and warns', () => {
       fixture.componentRef.setInput('totalItems', 'lots' as unknown as number);

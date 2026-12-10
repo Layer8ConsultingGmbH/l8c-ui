@@ -1,5 +1,6 @@
 ﻿import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { L8cCheckboxComponent } from './checkbox.component';
+import { spyOnConsoleWarn } from '../../testing/console-warn';
 
 describe('L8cCheckboxComponent', () => {
   let component: L8cCheckboxComponent;
@@ -62,11 +63,7 @@ describe('L8cCheckboxComponent', () => {
     expect(input.checked).toBe(true);
   });
   describe('input validation', () => {
-    let warn: ReturnType<typeof vi.spyOn>;
-    beforeEach(() => {
-      warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    });
-    afterEach(() => warn.mockRestore());
+    const warn = spyOnConsoleWarn();
 
     it('reads a bare disabled attribute as true', () => {
       fixture.componentRef.setInput('disabled', '');
