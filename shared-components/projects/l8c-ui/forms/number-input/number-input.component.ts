@@ -102,6 +102,7 @@ export class L8cNumberInputComponent implements ControlValueAccessor {
 
   /** Lets through digits, one leading minus and one decimal separator; ArrowUp and ArrowDown step */
   onKeydown(event: KeyboardEvent): void {
+    // The field is type="text": browsers disagree on what type="number" lets through
     if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
       event.preventDefault();
       if (event.key === 'ArrowUp') {

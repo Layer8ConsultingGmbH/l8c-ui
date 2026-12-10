@@ -237,6 +237,7 @@ export class L8cBrandEditorComponent {
       dropdown: textGroup(['minWidth'] as const),
     }),
   });
+  // The select gets no placeholder on purpose: l8c-select falls back to it after every pick
   protected readonly selectionControl = new FormControl('', { nonNullable: true });
 
   protected readonly images = signal<Partial<Record<BrandImageSlot, string>>>({});

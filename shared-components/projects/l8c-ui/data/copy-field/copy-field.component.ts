@@ -36,6 +36,7 @@ export class L8cCopyFieldComponent {
 
   protected readonly labelId = `l8c-copy-field-label-${nextId++}`;
 
+  // The live region stays in the DOM, so screen readers announce the text when it appears
   readonly copied = signal(false);
   private copiedTimeout?: ReturnType<typeof setTimeout>;
 

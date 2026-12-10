@@ -64,6 +64,7 @@ export class L8cSelectComponent implements ControlValueAccessor {
   });
   valueChange = output<string>();
 
+  // Selected per option in the template: a value set on the select before its option exists does not apply
   value = signal<string>('');
   isFocused = signal<boolean>(false);
 
