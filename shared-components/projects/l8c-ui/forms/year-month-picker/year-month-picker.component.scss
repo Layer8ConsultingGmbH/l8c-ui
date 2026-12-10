@@ -84,7 +84,7 @@
 }
 
 // As wide as the control (set by positionPanel), between the narrowest width
-// at which the grid and "2016 – 2027" stay readable and the width the grid needs
+// at which the grid and the year range title stay readable and the width the grid needs
 .picker-panel {
   @include picker.panel;
   width: 284px;

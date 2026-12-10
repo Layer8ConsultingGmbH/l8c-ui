@@ -26,6 +26,7 @@ import {
 const INPUT_TYPES = ['text', 'email', 'password', 'number', 'tel', 'url', 'date'] as const;
 type InputType = (typeof INPUT_TYPES)[number];
 
+/** Text field with label and error line; `multiline` makes it a textarea that grows as needed. */
 @Component({
   selector: 'l8c-input',
   templateUrl: './input.component.html',
@@ -49,7 +50,6 @@ export class L8cInputComponent implements ControlValueAccessor {
   type = input<InputType, InputType | null | undefined>('text', {
     transform: oneOf('l8c-input', 'type', INPUT_TYPES, 'text'),
   });
-  // Writable input: also set internally by setDisabledState
   disabled = model<boolean>(false);
   required = input<boolean, BooleanInput>(false, {
     transform: booleanInput('l8c-input', 'required'),
@@ -90,8 +90,7 @@ export class L8cInputComponent implements ControlValueAccessor {
   private elementRef = inject(ElementRef);
 
   constructor() {
-    // Grow the textarea whenever the value changes, including programmatic
-    // writes (e.g. a form being populated from the backend) - not just typing
+    // Reading value tracks it, so the textarea also grows on programmatic writes
     afterRenderEffect(() => {
       this.value();
       if (this.multiline()) {

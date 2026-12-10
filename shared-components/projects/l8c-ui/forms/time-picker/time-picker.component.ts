@@ -40,7 +40,6 @@ import {
 const SELECTOR = 'l8c-time-picker';
 const MAX = [23, 59] as const;
 
-/** "HH:MM" into its two segment texts; anything else is empty */
 function toSegments(value: string): string[] {
   const match = /^(\d{1,2}):(\d{2})$/.exec(value.trim());
   if (match && Number(match[1]) <= 23 && Number(match[2]) <= 59) {
@@ -49,7 +48,6 @@ function toSegments(value: string): string[] {
   return ['', ''];
 }
 
-/** "HH:MM" from the segment texts, "" while both are empty */
 function fromSegments(segments: readonly string[]): string {
   if (segments.every((segment) => segment === '')) {
     return '';
@@ -58,11 +56,9 @@ function fromSegments(segments: readonly string[]): string {
 }
 
 /**
- * 24-hour time entry "HH:MM": two typed segments that hand over like the
- * duration input (hours stop at 23, minutes at 59; empty shows "--") plus a
- * clock button that opens a list of times every `step` minutes. Emits
- * "HH:MM", or "" while both segments are empty. Works with `[(value)]` and
- * as a form control. All texts are finished strings.
+ * 24-hour time entry "HH:MM": two typed segments plus a clock button that
+ * opens a list of times every `step` minutes. Emits "HH:MM", or "" while both
+ * segments are empty. Works with `[(value)]` and as a form control.
  */
 @Component({
   selector: 'l8c-time-picker',
@@ -93,7 +89,6 @@ export class L8cTimePickerComponent implements ControlValueAccessor {
   error = input<string | undefined, StringInput>(undefined, {
     transform: optionalStringInput(SELECTOR, 'error'),
   });
-  // Writable input: also set internally by setDisabledState
   disabled = model<boolean>(false);
   /** Minutes between the times in the list, 1 to 1440; default 30 */
   step = input<number, NumberInput>(30, {
@@ -113,9 +108,7 @@ export class L8cTimePickerComponent implements ControlValueAccessor {
   protected readonly emptySegment = EMPTY_SEGMENT;
   protected readonly open = signal(false);
   protected readonly focused = signal(false);
-  /** The value the segments last produced; their texts only follow other writes */
   private lastEmitted: string | null = null;
-  /** Segment texts follow the bound value, until the user edits them */
   protected readonly segmentTexts = linkedSignal<string, string[]>({
     source: this.value,
     computation: (value, previous) =>
@@ -142,7 +135,6 @@ export class L8cTimePickerComponent implements ControlValueAccessor {
   private readonly field = viewChild<ElementRef<HTMLElement>>('field');
   private readonly host = inject(ElementRef<HTMLElement>);
   private readonly injector = inject(Injector);
-  /** Stops the open list from following scroll and resize; set while it is open */
   private stopFollowing: (() => void) | null = null;
 
   constructor() {
@@ -175,14 +167,11 @@ export class L8cTimePickerComponent implements ControlValueAccessor {
     }
   }
 
-  /** Closes the list; removing it from the DOM also takes it out of the top layer */
   private hidePanel(): void {
     this.stopFollowing?.();
     this.stopFollowing = null;
     this.open.set(false);
   }
-
-  // ---- segments ----
 
   protected onInput(index: number, event: Event): void {
     this.applyDigits(index, (event.target as HTMLInputElement).value.replace(/\D/g, ''));
@@ -238,8 +227,6 @@ export class L8cTimePickerComponent implements ControlValueAccessor {
       }
     });
   }
-
-  // ---- list ----
 
   protected toggle(): void {
     if (this.open()) {

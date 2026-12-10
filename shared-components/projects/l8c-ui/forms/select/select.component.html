@@ -14,9 +14,6 @@
     [class.error]="error()"
     [class.disabled]="disabled()"
   >
-    <!-- Selection is bound per option (not via [value] on the select):
-         options often arrive async, and a [value] set before the matching
-         option exists would silently not apply. -->
     <select
       [disabled]="disabled()"
       [required]="required()"

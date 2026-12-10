@@ -20,6 +20,7 @@ import {
 
 const C = 'l8c-product-switcher';
 
+/** Button with the active product that opens a menu to switch to another product */
 @Component({
   selector: 'l8c-product-switcher',
   imports: [L8cIconComponent],

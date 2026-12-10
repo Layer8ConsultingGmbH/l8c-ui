@@ -32,21 +32,9 @@ export interface TabItem {
 let nextId = 0;
 
 /**
- * Section tabs that switch between views of one page, for example
- * Personal overview · Team overview. The tabs sit on a rail, a hairline
- * across the full width that is the top edge of the content below; the
- * active tab carries a 3px brand underline on the rail. Hover and focus fill
- * the whole tab, so label and underline are always inside them.
- *
- * Project the content of the active tab: it is rendered as the tab panel
- * below the rail. On narrow screens the row scrolls sideways and keeps the
- * active tab in view.
- *
- * Keyboard (automatic activation): Tab enters at the active tab, ArrowLeft /
- * ArrowRight move to the previous / next tab and show it, Home / End to the
- * first / last. Disabled tabs are skipped. Works with `[(active)]`.
- *
- * Not for navigation between pages (that is `l8c-side-nav`).
+ * Section tabs that switch between views of one page; the projected content
+ * of the active tab is the tab panel below them. Arrow keys, Home and End
+ * move to another tab and show it. Not for navigation between pages.
  */
 @Component({
   selector: 'l8c-tabs',
@@ -73,7 +61,6 @@ export class L8cTabsComponent {
   protected readonly panelId = `${this.base}-panel`;
   protected readonly iconSize = computed(() => (this.size() === 'large' ? 18 : 16));
   private readonly enabled = computed(() => this.tabs().filter((tab) => !tab.disabled));
-  /** The tab that Tab enters at: the active one, or the first enabled one without an active tab */
   protected readonly focusKey = computed(() => {
     const active = this.enabled().find((tab) => tab.key === this.active());
     return (active ?? this.enabled()[0])?.key ?? null;
@@ -83,7 +70,6 @@ export class L8cTabsComponent {
   private readonly injector = inject(Injector);
 
   constructor() {
-    // Keep the active tab in view when the row scrolls on narrow screens
     effect(() => {
       this.active();
       afterNextRender(

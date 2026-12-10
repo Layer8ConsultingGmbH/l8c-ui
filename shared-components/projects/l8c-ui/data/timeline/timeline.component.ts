@@ -186,11 +186,8 @@ function daysToWorkingDay(edge: string, step: 1 | -1, isOff: (iso: string) => bo
 
 /**
  * Availability of a team over a period, one row per person: present, absent
- * and requested as bars on half-day columns, weekends and closed days hatched,
- * today as a line, thin lines at the columns of the detail level. The detail
- * level sets the header rows; a long period scrolls sideways under the sticky
- * names, which a switch above them sorts A to Z or Z to A. The page owns the
- * other controls.
+ * and requested as bars on half-day columns, weekends and closed days hatched.
+ * A long period scrolls sideways under the sticky, sortable names.
  */
 @Component({
   selector: 'l8c-timeline',
@@ -291,7 +288,7 @@ export class L8cTimelineComponent {
   });
   /** Order of the names, `asc` (default) or `desc`; the switch changes it, `[(sort)]` follows it */
   readonly sort = model<TimelineSort>('asc');
-  /** Accessible name of the sort switch, followed by the current order: "Sort names: A–Z" */
+  /** Accessible name of the sort switch, followed by the current order */
   readonly sortLabel = input<string, StringInput>('Sort names', {
     transform: stringInput(SELECTOR, 'sortLabel', 'Sort names'),
   });
@@ -604,7 +601,7 @@ export class L8cTimelineComponent {
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     const destroyRef = inject(DestroyRef);
     afterNextRender(() => {
-      // jsdom has no ResizeObserver; the days then share the fallback width of 850px
+      // jsdom has no ResizeObserver; the days then share the fallback width
       if (typeof ResizeObserver === 'undefined') {
         return;
       }

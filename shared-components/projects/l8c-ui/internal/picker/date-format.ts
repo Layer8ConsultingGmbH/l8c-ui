@@ -69,11 +69,7 @@ export function parseIsoDate(value: string | null | undefined): Date | null {
   return date;
 }
 
-/**
- * The platform's one date notation: "07 Mar 2026" / "07 Mär 2026". Anything
- * that is not an ISO date is returned unchanged rather than hidden; empty
- * input yields an empty string.
- */
+/** "07 Mar 2026" in the given language; "" for empty input, anything that is no ISO date unchanged */
 export function formatDate(value: string | Date | null | undefined, lang?: string | null): string {
   if (!value) {
     return '';

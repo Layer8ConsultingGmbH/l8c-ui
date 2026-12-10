@@ -22,7 +22,6 @@ import {
 
 const VARIANTS = ['dropzone', 'button'] as const;
 type Variant = (typeof VARIANTS)[number];
-// Mirrors ButtonAction of l8c-button, which exports the type only
 const BUTTON_ACTIONS: readonly ButtonAction[] = [
   'primary',
   'nav',
@@ -49,7 +48,7 @@ export interface FileInputItem {
   size?: number;
 }
 
-/** "12 KB" / "1.5 MB" */
+/** Formats as "12 KB" or "1.5 MB" */
 export function formatFileSize(bytes: number): string {
   if (bytes < 1024 * 1024) {
     return `${Math.max(1, Math.round(bytes / 1024))} KB`;
@@ -58,14 +57,9 @@ export function formatFileSize(bytes: number): string {
 }
 
 /**
- * File selection without the browser's native control. `variant="dropzone"`
- * (default) is a dashed drop area with a choose button and the chosen files
- * listed below; `variant="button"` is just a button that opens the file
- * dialog, for dialogs that act right after the choice. The native input
- * stays hidden in the DOM. `filesChange` gets an array of File objects (one
- * unless `multiple`); `accept` filters the browser dialog only, so validate
- * type and size in the host and show the result through `error`. All texts
- * are finished strings.
+ * File selection without the browser's native control: a dashed drop area with
+ * the chosen files listed below, or just a button that opens the file dialog.
+ * `accept` filters the browser dialog only, so validate type and size in the host.
  */
 @Component({
   selector: 'l8c-file-input',

@@ -1,5 +1,4 @@
 <div class="navigation-bar">
-  <!-- Top Row: back link left, done button right -->
   @if (backLabel() || doneLabel()) {
     <div class="navigation-topbar">
       @if (backLabel()) {
@@ -8,7 +7,6 @@
           {{ backLabel() }}
         </button>
       }
-      <!-- Right side: projected custom actions and/or the done button -->
       <div class="topbar-actions">
         <ng-content select="[navActions]"></ng-content>
         @if (doneLabel()) {
@@ -20,9 +18,7 @@
     </div>
   }
 
-  <!-- Bottom Row: item navigation -->
   <div class="navigation-row">
-    <!-- Previous Button -->
     <l8c-button
       [action]="'secondary'"
       [size]="'default'"
@@ -32,7 +28,6 @@
       <l8c-icon [name]="'chevron-left'"></l8c-icon>
     </l8c-button>
 
-    <!-- Item Numbers -->
     <div class="navigation-content">
       @if (label()) {
         <div class="navigation-label">
@@ -84,7 +79,6 @@
       }
     </div>
 
-    <!-- Jump To -->
     <div class="jump-to">
       @if (jumpLabel()) {
         <span class="jump-label">{{ jumpLabel() }}</span>
@@ -99,7 +93,6 @@
         [placeholder]="jumpPlaceholder()"
         [attr.aria-label]="jumpLabel() || null"
       />
-      <!-- Visibility toggle: hide completed items to reach open ones quickly -->
       @if (showVisibilityToggle()) {
         <l8c-button
           [action]="'secondary'"
@@ -113,7 +106,6 @@
       }
     </div>
 
-    <!-- Next Button -->
     <l8c-button
       [action]="'secondary'"
       [size]="'default'"

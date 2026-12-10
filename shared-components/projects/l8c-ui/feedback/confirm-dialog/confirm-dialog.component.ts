@@ -15,22 +15,10 @@ const MODES = ['confirm', 'info'] as const;
 export type ConfirmDialogMode = (typeof MODES)[number];
 
 /**
- * Modal dialog for a decision or a message, in two modes:
- *
- * - `mode="confirm"` (default): a cancel and a confirm button. Emits
- *   `confirmed` or `cancelled`.
- * - `mode="info"`: a single button (`closeLabel`) for messages that need no
- *   decision, e.g. why an action could not run. Emits `closed`, neither
- *   `confirmed` nor `cancelled`.
- *
- * Escape, and with `closeOnBackdrop` a click on the backdrop, count as
- * dismissing: `cancelled` in confirm mode, `closed` in info mode.
- *
- * Open it imperatively via `open(title, message, confirmLabel?)`; all texts
- * are finished strings - pass translated values from the host app. The
- * message keeps its line breaks, and a long message scrolls while the
- * buttons stay visible. The `confirmLabel` input is the default; the
- * `open()` parameter overrides it per call (confirm mode only).
+ * Modal dialog for a decision (confirm mode: cancel and confirm button) or a
+ * message (info mode: one close button), opened via `open()`. Escape and a
+ * backdrop click count as dismissing: `cancelled` in confirm mode, `closed`
+ * in info mode.
  */
 @Component({
   selector: 'l8c-confirm-dialog',
@@ -75,9 +63,9 @@ export class L8cConfirmDialogComponent {
   displayConfirmLabel = computed(() => this.confirmLabelOverride() ?? this.confirmLabel());
 
   private wasConfirmed = false;
-  /** True while this component closes the dialog itself and reports the outcome */
   private closing = false;
 
+  /** `confirmLabel` overrides the input of the same name for this call */
   open(title: string, message: string, confirmLabel?: string): void {
     this.title.set(title);
     this.message.set(message);
@@ -103,7 +91,6 @@ export class L8cConfirmDialogComponent {
     this.wasConfirmed = false;
   }
 
-  /** The dialog closed without one of the buttons (Escape, backdrop): report it as dismissed */
   protected onDialogClosed(): void {
     if (this.closing) {
       return;

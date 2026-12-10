@@ -1,9 +1,4 @@
-/**
- * Texts of the brand editor. The shape matches the l8c-survey `brandEditor`
- * translation object, so a host can pass that object as it is; every key is
- * optional and falls back to the English default. `{{name}}` is replaced
- * with the configuration name.
- */
+/** Texts of the brand editor; `{{name}}` is replaced with the configuration name */
 export interface BrandEditorLabels {
   title: string;
   intro: string;
@@ -250,7 +245,6 @@ export function mergeBrandEditorLabels(
       if (isPlainObject(value)) {
         result[key] = merge(isPlainObject(current) ? current : {}, value);
       } else if (typeof value === 'string' && !isPlainObject(current)) {
-        // A string never replaces a group of labels
         result[key] = value;
       }
     }

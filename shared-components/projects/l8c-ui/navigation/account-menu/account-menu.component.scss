@@ -82,7 +82,6 @@
   margin: 0;
 }
 
-// Header
 .menu-header {
   padding: 0.35rem 0.65rem 0.3rem;
   font-size: var(--font-size-xs, 12px);
@@ -92,14 +91,12 @@
   letter-spacing: 0.06em;
 }
 
-// Divider
 .menu-divider {
   height: 1px;
   background: var(--border);
   margin: 4px 0;
 }
 
-// Regular Menu Item
 .account-menu-item {
   display: flex;
   align-items: center;
@@ -132,7 +129,6 @@
   }
 }
 
-// Button Group (Theme/Language)
 .menu-button-group {
   padding: 0.5rem 0.65rem;
 

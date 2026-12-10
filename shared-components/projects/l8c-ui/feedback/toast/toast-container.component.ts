@@ -5,12 +5,9 @@ import { StringInput, stringInput } from '@l8c/ui/internal';
 
 /**
  * Shows the toasts of `L8cToastService` fixed top right below the top
- * navigation, oldest first. Place it once in the app shell, outside any
- * layout switch, so toasts show on every page and survive navigation.
- *
- * `dismissLabel` is the accessible name and tooltip of the dismiss button
- * of error toasts - pass a translated value from the host app.
- **/
+ * navigation, oldest first. Place it once in the app shell, so toasts show
+ * on every page and survive navigation.
+ */
 @Component({
   selector: 'l8c-toast-container',
   imports: [L8cToastComponent],
@@ -34,7 +31,7 @@ import { StringInput, stringInput } from '@l8c/ui/internal';
       flex-direction: column;
       align-items: flex-end;
       gap: 10px;
-      // Keeps every toast inside narrow viewports
+      /* Keeps every toast inside narrow viewports */
       max-width: calc(100vw - 2 * var(--spacing-lg, 20px));
       pointer-events: none;
     }
@@ -44,6 +41,7 @@ import { StringInput, stringInput } from '@l8c/ui/internal';
 export class L8cToastContainerComponent {
   protected readonly toasts = inject(L8cToastService);
 
+  /** Accessible name and tooltip of the dismiss button of error toasts */
   dismissLabel = input<string, StringInput>('Close', {
     transform: stringInput('l8c-toast-container', 'dismissLabel', 'Close'),
   });

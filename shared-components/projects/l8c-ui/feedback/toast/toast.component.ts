@@ -7,11 +7,8 @@ import { StringInput, oneOf, stringInput } from '@l8c/ui/internal';
 const TOAST_TONES: readonly ToastTone[] = ['info', 'success', 'error'];
 
 /**
- * One toast after the design system (info, success, error). Only error
- * toasts have a dismiss button, the others close on their own.
- *
- * Usually rendered by `l8c-toast-container`; all texts are finished
- * strings - pass translated values from the host app.
+ * One toast (info, success, error), usually rendered by `l8c-toast-container`.
+ * Only error toasts have a dismiss button, the others close on their own.
  */
 @Component({
   selector: 'l8c-toast',

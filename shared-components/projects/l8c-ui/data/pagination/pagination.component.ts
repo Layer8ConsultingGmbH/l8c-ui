@@ -19,10 +19,12 @@ function isPositiveInteger(value: unknown): value is number {
 }
 
 export interface PageChangeEvent {
+  /** Zero-based */
   page: number;
   size: number;
 }
 
+/** Page navigation with page numbers, an optional page size selector and an entries info text */
 @Component({
   selector: 'l8c-pagination',
   templateUrl: './pagination.component.html',
@@ -30,14 +32,14 @@ export interface PageChangeEvent {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class L8cPaginationComponent {
+  /** Zero-based */
   currentPage = input<number, NumberInput>(0, {
     transform: numberInput(C, 'currentPage', 0, { min: 0, integer: true }),
   });
   totalPages = input<number, NumberInput>(0, {
     transform: numberInput(C, 'totalPages', 0, { min: 0, integer: true }),
   });
-  // Writable input: also set internally when the user picks a new page size.
-  // A model has no transform, so read it through `safePageSize`.
+  /** Two-way bindable; a value that is no positive integer is treated as 1 */
   pageSize = model<number>(2);
   totalItems = input<number, NumberInput>(0, {
     transform: numberInput(C, 'totalItems', 0, { min: 0, integer: true }),
@@ -54,10 +56,12 @@ export class L8cPaginationComponent {
   showPageSizeSelector = input<boolean, BooleanInput>(true, {
     transform: booleanInput(C, 'showPageSizeSelector', true),
   });
+  /** Entries that are no positive integer are dropped */
   pageSizeOptions = input<number[], readonly number[] | null | undefined>(
     DEFAULT_PAGE_SIZE_OPTIONS,
     { transform: arrayInput(C, 'pageSizeOptions') },
   );
+  /** Text with the placeholders `{start}`, `{end}` and `{total}` */
   pageInfoTemplate = input<string, StringInput>(DEFAULT_PAGE_INFO_TEMPLATE, {
     transform: stringInput(C, 'pageInfoTemplate', DEFAULT_PAGE_INFO_TEMPLATE),
   });
@@ -67,7 +71,6 @@ export class L8cPaginationComponent {
 
   pageChange = output<PageChangeEvent>();
 
-  /** `pageSize` as a positive integer; anything else reads as 1 */
   safePageSize = computed<number>(() => {
     const size = this.pageSize();
     if (isPositiveInteger(size)) {
@@ -77,7 +80,6 @@ export class L8cPaginationComponent {
     return 1;
   });
 
-  /** `pageSizeOptions` reduced to positive integers; invalid entries are dropped */
   validPageSizeOptions = computed<number[]>(() => {
     const options = this.pageSizeOptions();
     const valid = options.filter(isPositiveInteger);

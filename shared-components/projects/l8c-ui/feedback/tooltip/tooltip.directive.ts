@@ -21,24 +21,12 @@ export type TooltipPlacement = (typeof TOOLTIP_PLACEMENTS)[number];
 
 let nextId = 0;
 
-/** Gap between the element and its tooltip, in pixels */
-const OFFSET = 6;
+const GAP_PX = 6;
 
 /**
  * Short text hint on hover and keyboard focus, for icon buttons and
- * truncated labels. Replaces native `title` attributes so the hint looks
- * the same in every browser and also shows on keyboard focus.
- *
- * The tooltip adds a description (`aria-describedby` while it shows), it
- * does not name the control - keep the element's own accessible name. A
- * text equal to the element's `aria-label` adds no description, so it is
- * not read twice. It is rendered into `<body>` with a fixed position, so it
- * is never clipped by a scrolling table or a dialog. Shows after
- * `tooltipDelay` (300 ms), hides on leave, blur, Escape or when a scroll
- * container around the element scrolls. Text only, at most a short sentence.
- *
- * @example
- * <l8c-button [icon]="'pencil'" [ariaLabel]="'Edit'" [l8cTooltip]="'Edit questionnaire'" />
+ * truncated labels. It describes the element (`aria-describedby`) and does
+ * not name it, and is rendered into `<body>`, so no container clips it.
  */
 @Directive({
   selector: '[l8cTooltip]',
@@ -74,7 +62,6 @@ export class L8cTooltipDirective {
     inject(DestroyRef).onDestroy(() => this.hide());
   }
 
-  /** Whether the tooltip is showing right now */
   get isOpen(): boolean {
     return this.tooltip !== null;
   }
@@ -169,7 +156,6 @@ export class L8cTooltipDirective {
     this.describedByBefore = null;
   }
 
-  /** Places the tooltip next to the element, kept inside the viewport */
   private position(tooltip: HTMLElement): void {
     const anchor = this.host.nativeElement.getBoundingClientRect();
     const size = tooltip.getBoundingClientRect();
@@ -177,30 +163,29 @@ export class L8cTooltipDirective {
     let left: number;
     switch (this.placement()) {
       case 'bottom':
-        top = anchor.bottom + OFFSET;
+        top = anchor.bottom + GAP_PX;
         left = anchor.left + anchor.width / 2 - size.width / 2;
         break;
       case 'left':
         top = anchor.top + anchor.height / 2 - size.height / 2;
-        left = anchor.left - OFFSET - size.width;
+        left = anchor.left - GAP_PX - size.width;
         break;
       case 'right':
         top = anchor.top + anchor.height / 2 - size.height / 2;
-        left = anchor.right + OFFSET;
+        left = anchor.right + GAP_PX;
         break;
       default:
-        top = anchor.top - OFFSET - size.height;
+        top = anchor.top - GAP_PX - size.height;
         left = anchor.left + anchor.width / 2 - size.width / 2;
     }
-    const maxLeft = Math.max(OFFSET, window.innerWidth - size.width - OFFSET);
-    const maxTop = Math.max(OFFSET, window.innerHeight - size.height - OFFSET);
-    this.renderer.setStyle(tooltip, 'top', `${Math.min(Math.max(OFFSET, top), maxTop)}px`);
-    this.renderer.setStyle(tooltip, 'left', `${Math.min(Math.max(OFFSET, left), maxLeft)}px`);
+    const maxLeft = Math.max(GAP_PX, window.innerWidth - size.width - GAP_PX);
+    const maxTop = Math.max(GAP_PX, window.innerHeight - size.height - GAP_PX);
+    this.renderer.setStyle(tooltip, 'top', `${Math.min(Math.max(GAP_PX, top), maxTop)}px`);
+    this.renderer.setStyle(tooltip, 'left', `${Math.min(Math.max(GAP_PX, left), maxLeft)}px`);
   }
 }
 
-// The tooltip lives outside any component view, so its look is set inline
-// from the design tokens (surface-3, border-strong, radius-sm, shadow-medium)
+// Set inline because the tooltip lives in the body, outside any component view
 const TOOLTIP_STYLE: Record<string, string> = {
   position: 'fixed',
   'z-index': '1200',

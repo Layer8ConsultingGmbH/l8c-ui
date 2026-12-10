@@ -41,7 +41,6 @@ describe('L8cDialogComponent', () => {
 
     const host = page.nativeElement.querySelector('l8c-dialog') as HTMLElement;
     expect(host.textContent).toContain('Cancel leave');
-    // a title attribute on the host would show as a native tooltip over every field inside
     expect(host.hasAttribute('title')).toBe(false);
     expect(page.nativeElement.querySelector('.field').closest('[title]')).toBeNull();
   });

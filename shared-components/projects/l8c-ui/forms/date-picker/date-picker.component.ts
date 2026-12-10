@@ -80,23 +80,8 @@ interface CalendarYear {
 }
 
 /**
- * Date field with a calendar popover; replaces the browser's native
- * `type="date"` so the field looks the same in every browser and theme.
- *
- * The value is ISO "YYYY-MM-DD" or ""; the field shows the platform
- * notation "07 Mar 2026" in `lang`. Weeks start on Monday.
- *
- * Views: the title of the day view opens the month view (12 months of the
- * year), the title of the month view opens the year view (12 years), so a
- * date years away is three clicks from the field. Prev/next step by month,
- * year or 12 years depending on the view.
- *
- * Keyboard: the field is a button that opens the popover; in the day grid
- * the arrows move by day and week, PageUp/PageDown by month and with Shift
- * by year, Home/End to the start and end of the week, Enter picks. In the
- * month and year grids the arrows move by one and by row, PageUp/PageDown
- * by year or block, Enter picks. Escape goes back one view or, in the day
- * view, closes and returns the focus to the field.
+ * Date field with a calendar popover that replaces the native `type="date"`,
+ * with day, month and year views. The value is ISO "YYYY-MM-DD" or "".
  * Works with `[(value)]` and as a form control.
  */
 @Component({
@@ -131,7 +116,6 @@ export class L8cDatePickerComponent implements ControlValueAccessor {
   error = input<string | undefined, StringInput>(undefined, {
     transform: optionalStringInput(SELECTOR, 'error'),
   });
-  // Writable input: also set internally by setDisabledState
   disabled = model<boolean>(false);
   /** Earliest selectable day, ISO (a Date is read as its local calendar day) */
   min = input<string | undefined, string | Date | null | undefined>(undefined, {
@@ -188,7 +172,6 @@ export class L8cDatePickerComponent implements ControlValueAccessor {
   protected readonly id = `l8c-date-picker-${nextId++}`;
   protected readonly isOpen = signal(false);
   protected readonly view = signal<DatePickerView>('days');
-  /** The day the keyboard is on while the popover is open */
   protected readonly cursor = signal<Date>(startOfDay(new Date()));
 
   protected readonly language = computed(() => pickerLang(this.lang()));
@@ -203,10 +186,8 @@ export class L8cDatePickerComponent implements ControlValueAccessor {
   });
   protected readonly todayDisabled = computed(() => this.isOutOfRange(startOfDay(new Date())));
 
-  /** First year of the 12-year block around the cursor */
   private readonly yearBlockStart = computed(() => yearBlockStart(this.cursor().getFullYear()));
 
-  /** What the header shows: "March 2026", "2026" or "2024 – 2035" */
   protected readonly title = computed(() => {
     const cursor = this.cursor();
     switch (this.view()) {
@@ -220,7 +201,6 @@ export class L8cDatePickerComponent implements ControlValueAccessor {
       }
     }
   });
-  /** Accessible name of the title button; the year view's title is plain text */
   protected readonly titleLabel = computed(() => {
     switch (this.view()) {
       case 'days':
@@ -252,7 +232,6 @@ export class L8cDatePickerComponent implements ControlValueAccessor {
     }
   });
 
-  /** Six weeks around the cursor's month, Monday first */
   protected readonly days = computed<CalendarDay[]>(() => {
     const cursor = this.cursor();
     const selected = this.selectedDate();
@@ -276,7 +255,6 @@ export class L8cDatePickerComponent implements ControlValueAccessor {
     });
   });
 
-  /** The twelve months of the cursor's year */
   protected readonly months = computed<CalendarMonth[]>(() => {
     const cursor = this.cursor();
     const year = cursor.getFullYear();
@@ -292,7 +270,6 @@ export class L8cDatePickerComponent implements ControlValueAccessor {
     }));
   });
 
-  /** The twelve years of the cursor's block */
   protected readonly years = computed<CalendarYear[]>(() => {
     const start = this.yearBlockStart();
     const cursorYear = this.cursor().getFullYear();
@@ -314,7 +291,6 @@ export class L8cDatePickerComponent implements ControlValueAccessor {
   private readonly panel = viewChild<ElementRef<HTMLElement>>('panel');
   private readonly host = inject(ElementRef<HTMLElement>);
   private readonly injector = inject(Injector);
-  /** Stops the open panel from following scroll and resize; set while it is open */
   private stopFollowing: (() => void) | null = null;
 
   constructor() {
@@ -348,12 +324,7 @@ export class L8cDatePickerComponent implements ControlValueAccessor {
     }
   }
 
-  /**
-   * Opens the calendar on the current value (or today without a value), with the
-   * keyboard focus in the day grid, as a click on the field does. Lets an app open
-   * the calendar from code, for example the end of a period right after its start
-   * was picked. Does nothing while the picker is disabled or already open.
-   */
+  /** Opens the calendar on the value or today; does nothing while disabled or already open */
   open(): void {
     if (this.isOpen() || this.disabled()) {
       return;
@@ -397,14 +368,12 @@ export class L8cDatePickerComponent implements ControlValueAccessor {
     }
   }
 
-  /** Closes the panel; removing it from the DOM also takes it out of the top layer */
   private hidePanel(): void {
     this.stopFollowing?.();
     this.stopFollowing = null;
     this.isOpen.set(false);
   }
 
-  /** Escape steps back one view, or closes from the day view */
   protected onPanelKeydown(event: KeyboardEvent): void {
     if (event.key !== 'Escape') {
       return;
@@ -418,9 +387,6 @@ export class L8cDatePickerComponent implements ControlValueAccessor {
     }
   }
 
-  // ---- header ----
-
-  /** The day view's title opens the month view, the month view's title the year view */
   protected onTitleClick(): void {
     if (this.view() === 'days') {
       this.showView('months');
@@ -437,7 +403,6 @@ export class L8cDatePickerComponent implements ControlValueAccessor {
     this.step(1);
   }
 
-  /** One step of the header arrows: a month, a year or a block of years */
   private step(direction: 1 | -1): void {
     switch (this.view()) {
       case 'days':
@@ -451,8 +416,6 @@ export class L8cDatePickerComponent implements ControlValueAccessor {
         break;
     }
   }
-
-  // ---- day view ----
 
   protected onGridKeydown(event: KeyboardEvent): void {
     const cursor = this.cursor();
@@ -534,8 +497,6 @@ export class L8cDatePickerComponent implements ControlValueAccessor {
     this.closePanel(true);
   }
 
-  // ---- month view ----
-
   protected onMonthsKeydown(event: KeyboardEvent): void {
     switch (event.key) {
       case 'ArrowLeft':
@@ -572,7 +533,6 @@ export class L8cDatePickerComponent implements ControlValueAccessor {
     event.preventDefault();
   }
 
-  /** Shows the days of a month of the cursor's year */
   protected pickMonth(month: number): void {
     const cursor = this.cursor();
     if (this.isMonthOutOfRange(cursor.getFullYear(), month)) {
@@ -581,8 +541,6 @@ export class L8cDatePickerComponent implements ControlValueAccessor {
     this.cursor.set(shiftMonths(cursor, month - cursor.getMonth()));
     this.showView('days');
   }
-
-  // ---- year view ----
 
   protected onYearsKeydown(event: KeyboardEvent): void {
     switch (event.key) {
@@ -620,7 +578,6 @@ export class L8cDatePickerComponent implements ControlValueAccessor {
     event.preventDefault();
   }
 
-  /** Shows the months of a year */
   protected pickYear(year: number): void {
     if (this.isYearOutOfRange(year)) {
       return;
@@ -628,8 +585,6 @@ export class L8cDatePickerComponent implements ControlValueAccessor {
     this.cursor.set(shiftMonths(this.cursor(), (year - this.cursor().getFullYear()) * 12));
     this.showView('months');
   }
-
-  // ---- shared ----
 
   private showView(view: DatePickerView): void {
     this.view.set(view);
@@ -647,7 +602,6 @@ export class L8cDatePickerComponent implements ControlValueAccessor {
     return (min !== null && date < min) || (max !== null && date > max);
   }
 
-  /** True when no day of the month is in range */
   private isMonthOutOfRange(year: number, month: number): boolean {
     const min = parseIsoDate(this.min());
     const max = parseIsoDate(this.max());
@@ -656,14 +610,12 @@ export class L8cDatePickerComponent implements ControlValueAccessor {
     return (min !== null && last < min) || (max !== null && first > max);
   }
 
-  /** True when no day of the year is in range */
   private isYearOutOfRange(year: number): boolean {
     const min = parseIsoDate(this.min());
     const max = parseIsoDate(this.max());
     return (min !== null && year < min.getFullYear()) || (max !== null && year > max.getFullYear());
   }
 
-  /** Moves the focus to the cursor's cell of the current view once it is rendered */
   private focusCursor(): void {
     afterNextRender(
       () => {
@@ -699,7 +651,6 @@ function sameDay(a: Date | null, b: Date | null): boolean {
   return a !== null && b !== null && toIsoDate(a) === toIsoDate(b);
 }
 
-/** The same day of the month `months` away, clamped to the target month's length */
 function shiftMonths(date: Date, months: number): Date {
   const next = new Date(date.getFullYear(), date.getMonth() + months, 1);
   const lastDay = new Date(next.getFullYear(), next.getMonth() + 1, 0).getDate();

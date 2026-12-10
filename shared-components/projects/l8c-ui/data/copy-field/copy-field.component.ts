@@ -5,13 +5,9 @@ import { StringInput, optionalStringInput, stringInput } from '@l8c/ui/internal'
 let nextId = 0;
 
 /**
- * Read-only value (an ID, a link, a token) with a copy button inside its
- * box at the right end, styled after a disabled l8c-input. Only the button
- * copies: the box is no tab stop, shows no hover or focus state and ignores
- * clicks, so nothing suggests that the value can be edited. After copying,
- * the icon turns into a check for 2 s and `copiedMessage` is announced
- * through a live region below the box. Copying fails silently outside
- * secure contexts. All texts are finished strings.
+ * Read-only value (an ID, a link, a token) with a copy button inside its box.
+ * After copying, the icon turns into a check for 2 s and `copiedMessage` is
+ * announced. Copying fails silently outside secure contexts.
  */
 @Component({
   selector: 'l8c-copy-field',
@@ -31,16 +27,15 @@ export class L8cCopyFieldComponent {
   copyLabel = input<string, StringInput>('Copy', {
     transform: stringInput('l8c-copy-field', 'copyLabel', 'Copy'),
   });
-  /** Confirmation announced for a short moment after copying */
+  /** Confirmation announced to screen readers after copying; empty by default */
   copiedMessage = input<string, StringInput>('', {
     transform: stringInput('l8c-copy-field', 'copiedMessage', ''),
   });
-  /** The value, right after it was copied */
+  /** Emits the value right after it was copied */
   copied$ = output<string>({ alias: 'copiedValue' });
 
   protected readonly labelId = `l8c-copy-field-label-${nextId++}`;
 
-  /** Swaps the copy icon for a check mark for a short moment after copying */
   readonly copied = signal(false);
   private copiedTimeout?: ReturnType<typeof setTimeout>;
 

@@ -1,10 +1,6 @@
 /**
- * Brand configuration of an organization and the helpers that read and
- * apply it (ported from l8c-survey: models/brand.model.ts and
- * services/brand.service.ts).
- *
- * The values become CSS custom properties, so the token names here are the
- * CSS names without the leading dashes.
+ * Brand configuration of an organization and the helpers that read and apply
+ * it. Token names are the CSS custom property names without the leading dashes.
  */
 
 /** Color tokens the brand editor exposes; each exists for dark and light */
@@ -55,11 +51,7 @@ export const BRAND_COLOR_GROUPS: { key: 'base' | 'status'; tokens: BrandColorTok
   { key: 'status', tokens: ['success', 'warning', 'error', 'info', 'violet', 'brand-sky'] },
 ];
 
-/**
- * Tints derived from a hex color token: the low-alpha background and the
- * 40 percent border the status pills use. Set together with the token so a
- * changed status color keeps a matching pill.
- */
+/** Pill background and border properties that applyBrand() derives from a hex color token */
 export const DERIVED_TINTS: Partial<Record<BrandColorToken, { bg: string; border?: string }>> = {
   success: { bg: '--success-bg', border: '--success-border' },
   warning: { bg: '--warning-bg', border: '--warning-border' },
@@ -181,7 +173,6 @@ export function mergeBrandConfig(
 
 type Pruned<T> = { [K in keyof T]?: Exclude<T[K], null | undefined> };
 
-/** Drops empty strings, null, undefined and non-finite numbers; undefined when nothing is left */
 function prune<T extends object>(source: T | undefined): Pruned<T> | undefined {
   const result: Record<string, unknown> = {};
   for (const [key, raw] of Object.entries(source ?? {})) {
@@ -242,19 +233,13 @@ export function compactBrandConfig(source: BrandConfig = {}): BrandConfig {
   return config;
 }
 
-/** Custom properties applyBrand() set on a root, so they can be removed again */
 const applied = new WeakMap<HTMLElement, string[]>();
 
 function defaultRoot(): HTMLElement | null {
   return typeof document === 'undefined' ? null : document.documentElement;
 }
 
-/**
- * Reads the stylesheet values in use for both themes from `root`, so the
- * editor shows what is applied. Properties set by applyBrand() are lifted
- * while reading and put back afterwards. The light theme is the `light-theme`
- * class on the root.
- */
+/** Reads the stylesheet values of both themes from `root`, ignoring what applyBrand() set */
 export function readBrandDefaults(root: HTMLElement | null = defaultRoot()): BrandConfig {
   if (!root || typeof getComputedStyle !== 'function') {
     return {};
@@ -279,8 +264,7 @@ export function readBrandDefaults(root: HTMLElement | null = defaultRoot()): Bra
     };
     const dark = readTheme('dark').colors;
     const { style, colors: light } = readTheme('light');
-    // Development builds print long lists over several lines and custom
-    // properties keep that; backends usually accept single blanks only
+    // Custom properties keep the line breaks that development builds print in long lists
     const text = (name: string) =>
       style.getPropertyValue(name).replace(/\s+/g, ' ').trim() || undefined;
     const number = (name: string) => {
@@ -324,12 +308,7 @@ export function readBrandDefaults(root: HTMLElement | null = defaultRoot()): Bra
   }
 }
 
-/**
- * Applies a brand config as CSS custom properties on `root` for `theme`;
- * `null` removes everything applied before. Status colors bring their pill
- * tint and border along, `primary` sets `--primary-rgb`, radius `lg` also
- * sets `--surface-radius`.
- */
+/** Sets the config as CSS custom properties on `root`; null removes everything applied before */
 export function applyBrand(
   config: BrandConfig | null,
   theme: BrandTheme = 'dark',
@@ -359,7 +338,6 @@ export function applyBrand(
   if (colors) {
     for (const token of BRAND_COLOR_TOKENS) {
       set(`--${token}`, colors[token]);
-      // Status pills tint their background and border from the same hue
       const tint = DERIVED_TINTS[token];
       const rgb = hexToRgb(colors[token]);
       if (tint && rgb) {
@@ -369,7 +347,6 @@ export function applyBrand(
         }
       }
     }
-    // rgba() focus rings and hover tints derive from the primary channels
     const rgb = hexToRgb(colors.primary);
     if (rgb) {
       set('--primary-rgb', rgb);
@@ -393,7 +370,6 @@ export function applyBrand(
     for (const [key, value] of Object.entries(tokens.radius ?? {})) {
       set(`--radius-${key}`, value);
     }
-    // Cards and panels use the canonical surface radius, which follows lg
     set('--surface-radius', tokens.radius?.lg);
     set('--top-nav-min-height', tokens.topNav?.minHeight);
     set('--dropdown-min-width', tokens.dropdown?.minWidth);

@@ -8,18 +8,13 @@ export interface ToastItem {
   message: string;
 }
 
-/**
- * How long info and success toasts stay, in milliseconds (value from the
- * design system). Change it per app with `setDuration()` or per call.
- */
+/** How long info and success toasts stay, in milliseconds */
 export const DEFAULT_TOAST_DURATION = 2600;
 
 /**
  * Short feedback after an action, shown by `l8c-toast-container`. Info and
  * success toasts disappear after their duration; error toasts stay until
  * the user dismisses them, so they cannot vanish unread.
- *
- * Messages are finished strings - pass translated values from the host app.
  */
 @Injectable({ providedIn: 'root' })
 export class L8cToastService {
@@ -31,10 +26,7 @@ export class L8cToastService {
   /** The visible toasts, oldest first */
   readonly toasts = this.items.asReadonly();
 
-  /**
-   * Sets the duration of info and success toasts, e.g. from the app's
-   * runtime configuration. Anything but a positive number keeps the default.
-   */
+  /** For info and success toasts; anything but a positive number restores the default */
   setDuration(milliseconds: unknown): void {
     this.duration =
       typeof milliseconds === 'number' && Number.isFinite(milliseconds) && milliseconds > 0

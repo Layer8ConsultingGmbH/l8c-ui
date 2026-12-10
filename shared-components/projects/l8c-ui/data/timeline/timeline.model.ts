@@ -35,6 +35,8 @@ export type TimelineSort = (typeof TIMELINE_SORTS)[number];
 
 /** A non-working day besides Saturday and Sunday, for example a public holiday */
 export interface TimelineClosedDay {
+  /** ISO date (`YYYY-MM-DD`) */
   date: string;
+  /** Tooltip of the day, for example the name of the holiday */
   label?: string;
 }

@@ -1,5 +1,4 @@
-// Styling per Layer8 Design System v0.2 (components/core/Button + IconButton).
-// Buttons sit on the dark canvas; hover lifts the border to brand blue with a glow.
+// Buttons sit on the dark canvas; hover lifts the border to brand blue with a glow
 
 button {
   display: flex;
@@ -21,7 +20,6 @@ button {
   white-space: nowrap;
   outline: none;
 
-  // Default nav button
   background: var(--surface-2, #0f1726);
   border: 1px solid var(--border, rgba(255, 255, 255, 0.08));
   color: var(--text, #e6e9f2);
@@ -37,16 +35,14 @@ button {
     box-shadow: var(--glow-primary, 0 0 8px var(--primary), 0 0 2px var(--primary));
   }
 
-  // Keyboard focus is visible on every action (the DS focus ring); the
-  // icon-only variant draws its own below
+  // Focus ring on every action; the icon-only variant draws its own below
   &:focus-visible:not(.btn-icon-only) {
     outline: 2px solid var(--primary, #2a7ab8);
     outline-offset: 2px;
   }
 }
 
-// Projected content is a row of centred items 0.5rem apart (DS Button children), so an
-// icon next to the text sits on the text's centre line like the icon input
+// A row of centred items, so a projected icon sits on the centre line of the text
 .btn-label {
   display: inline-flex;
   align-items: center;
@@ -58,14 +54,12 @@ button {
   }
 }
 
-// Size variants
 .btn-mini {
   font-size: var(--font-size-sm, 0.875rem);
   padding: 0.3rem 0.7rem;
 }
 
-// Icon-only variant (no text content) — per DS IconButton: square, small radius.
-// `tone` recolors icon + hover border for semantic actions (danger/success/…).
+// Icon-only: square with a small radius; the tone colors the icon and the hover border
 .btn-icon-only {
   width: 36px;
   height: 36px;
@@ -78,10 +72,10 @@ button {
   color: var(--text-muted, #98a3b8);
   transition: all var(--transition-fast, 0.15s ease);
 
-  // hover color defaults to brand blue; tones override below
+  // Hover color defaults to brand blue; tones override below
   --_hover-color: var(--primary, #2a7ab8);
 
-  // Keyboard focus is visible: primary border plus the focus ring (DS IconButton)
+  // Keyboard focus: primary border plus the focus ring
   &:focus-visible {
     border-color: var(--primary, #2a7ab8);
     color: var(--primary, #2a7ab8);
@@ -124,7 +118,6 @@ button {
   }
 }
 
-// Action variants
 .btn-primary {
   background: var(--primary, #2a7ab8);
   border: 1px solid var(--primary, #2a7ab8);
@@ -201,14 +194,12 @@ button {
   }
 }
 
-// Active state
 .btn-active:not(.btn-tab) {
   border: 2px solid var(--primary, #2a7ab8);
   box-shadow: 0 0 2px var(--primary, #2a7ab8);
 }
 
-// Pill: fully rounded ends, for header actions (DS Button and IconButton `pill`).
-// Last in the file, so it also rounds the icon-only variant into a circle.
+// Fully rounded ends; last in the file, so it also rounds the icon-only variant into a circle
 .btn-pill {
   border-radius: var(--radius-pill, 999px);
 }

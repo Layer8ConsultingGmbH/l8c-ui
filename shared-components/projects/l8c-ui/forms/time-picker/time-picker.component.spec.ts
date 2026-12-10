@@ -73,7 +73,6 @@ describe('L8cTimePickerComponent', () => {
     segments()[1].value = '';
     segments()[1].dispatchEvent(new Event('input'));
     type('7');
-    // A 7 can never become a valid two-digit minute; it is padded on blur
     expect(texts()).toEqual(['02', '7']);
     segments()[1].blur();
     fixture.detectChanges();

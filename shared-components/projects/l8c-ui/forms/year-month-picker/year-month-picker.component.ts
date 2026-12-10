@@ -46,7 +46,6 @@ export type YearMonthValue = number | string;
 /** What the panel shows: the twelve months of a year or a block of twelve years */
 export type YearMonthPickerView = 'months' | 'years';
 
-/** A year and a month (0–11); a year alone has month 0 */
 interface YearMonth {
   y: number;
   m: number;
@@ -67,7 +66,6 @@ const DEFAULT_LABELS: Record<
 
 const pad = (value: number) => String(value).padStart(2, '0');
 
-/** 2026 → { y: 2026, m: 0 }; "2026-12" → { y: 2026, m: 11 }; "2026" → { y: 2026, m: 0 }; anything else → null */
 function parseYearMonth(value: unknown): YearMonth | null {
   if (typeof value === 'number') {
     return Number.isFinite(value) ? { y: Math.trunc(value), m: 0 } : null;
@@ -83,7 +81,6 @@ function parseYearMonth(value: unknown): YearMonth | null {
   return m >= 0 && m <= 11 ? { y: Number(match[1]), m } : null;
 }
 
-/** Transform of `min` and `max`: a year or a "YYYY-MM" month, invalid values warn and are ignored */
 function boundInput(name: 'min' | 'max') {
   return (value: YearMonthValue | null | undefined): YearMonth | null => {
     if (value === null || value === undefined || value === '') {
@@ -122,24 +119,9 @@ interface PanelYear {
 }
 
 /**
- * Picks one year or one month with one click in an overview instead of
- * stepping with arrows. Made for the header of a card, next to its title
- * (`slot="title-addon"` of `l8c-card`): "My vacation ‹ 2026 ⌄ ›",
- * "Team calendar ‹ December 2026 ⌄ ›". The value is a framed control in body
- * size, a step below the card title, so the title leads.
- *
- * `kind="year"`: the value is a year (number), the panel shows a block of
- * twelve years. `kind="month"`: the value is "YYYY-MM", the panel shows the
- * twelve months of a year and its title opens the years. Same grids, marking
- * and keys as the month and year views of `l8c-date-picker`. The small arrows
- * beside the value (`stepper`) step one year or month and stop at `min` and
- * `max`. Without a value the current year or month is shown.
- *
- * Keyboard: Enter, Space or ArrowDown on the value opens the panel with the
- * focus on the chosen value. In the grid the arrows move by one and by row,
- * PageUp/PageDown by year or block, Home/End to the row's ends, Enter picks.
- * Escape goes back from the years to the months, otherwise closes and returns
- * the focus to the value. Works with `[(value)]` and as a form control.
+ * Picks one year or one month in an overview panel, with optional arrows
+ * beside the value that step by one. Made for the header of a card, next to
+ * its title. Works with `[(value)]` and as a form control.
  */
 @Component({
   selector: 'l8c-year-month-picker',
@@ -177,7 +159,6 @@ export class L8cYearMonthPickerComponent implements ControlValueAccessor {
   readonly stepper = input<boolean, BooleanInput>(true, {
     transform: booleanInput(SELECTOR, 'stepper'),
   });
-  // Writable input: also set internally by setDisabledState
   readonly disabled = model<boolean>(false);
 
   /** Accessible name of the value and the panel; default "Choose year" / "Choose month" */
@@ -215,7 +196,6 @@ export class L8cYearMonthPickerComponent implements ControlValueAccessor {
 
   protected readonly isOpen = signal(false);
   protected readonly view = signal<YearMonthPickerView>('years');
-  /** The month or year the keyboard is on while the panel is open */
   protected readonly cursor = signal<YearMonth>({ y: 0, m: 0 });
 
   protected readonly isMonth = computed(() => this.kind() === 'month');
@@ -229,7 +209,6 @@ export class L8cYearMonthPickerComponent implements ControlValueAccessor {
     };
   });
 
-  /** The chosen year or month, or the current one without a value */
   protected readonly selected = computed<YearMonth>(() => {
     const parsed = parseYearMonth(this.value());
     if (parsed) {
@@ -253,7 +232,6 @@ export class L8cYearMonthPickerComponent implements ControlValueAccessor {
 
   private readonly blockStart = computed(() => yearBlockStart(this.cursor().y));
 
-  /** Panel header: "2026" in the month view (opens the years), "2016 – 2027" in the year view */
   protected readonly header = computed(() => {
     const cursor = this.cursor();
     if (this.view() === 'months') {
@@ -277,7 +255,6 @@ export class L8cYearMonthPickerComponent implements ControlValueAccessor {
     };
   });
 
-  /** The twelve months of the cursor's year */
   protected readonly months = computed<PanelMonth[]>(() => {
     const cursor = this.cursor();
     const selected = this.isMonth() ? this.selected() : null;
@@ -294,7 +271,6 @@ export class L8cYearMonthPickerComponent implements ControlValueAccessor {
     }));
   });
 
-  /** The twelve years of the cursor's block */
   protected readonly years = computed<PanelYear[]>(() => {
     const start = this.blockStart();
     const cursorYear = this.cursor().y;
@@ -317,7 +293,6 @@ export class L8cYearMonthPickerComponent implements ControlValueAccessor {
   private readonly panel = viewChild<ElementRef<HTMLElement>>('panel');
   private readonly host = inject(ElementRef<HTMLElement>);
   private readonly injector = inject(Injector);
-  /** Stops the open panel from following scroll and resize; set while it is open */
   private stopFollowing: (() => void) | null = null;
 
   private onChange: (value: YearMonthValue) => void = () => {};
@@ -351,7 +326,7 @@ export class L8cYearMonthPickerComponent implements ControlValueAccessor {
     }
   }
 
-  /** Opens the panel on the chosen value with the keyboard focus on it. Does nothing while disabled or open. */
+  /** Opens the panel on the chosen value; does nothing while disabled or already open */
   open(): void {
     if (this.isOpen() || this.disabled()) {
       return;
@@ -361,8 +336,6 @@ export class L8cYearMonthPickerComponent implements ControlValueAccessor {
     this.isOpen.set(true);
     afterNextRender(
       () => {
-        // The whole control (arrows and value) places the panel, so the panel
-        // starts at the left arrow and is at most as wide as the control
         const control = this.control()?.nativeElement;
         const panel = this.panel()?.nativeElement;
         if (control && panel && this.isOpen()) {
@@ -396,13 +369,11 @@ export class L8cYearMonthPickerComponent implements ControlValueAccessor {
     }
   }
 
-  /** The arrows beside the value: one year or one month */
   protected stepValue(direction: 1 | -1): void {
     this.emit(this.neighbour(direction));
     this.onTouched();
   }
 
-  /** Escape goes back from the years to the months (`kind="month"`), otherwise closes */
   protected onPanelKeydown(event: KeyboardEvent): void {
     if (event.key !== 'Escape') {
       return;
@@ -416,8 +387,6 @@ export class L8cYearMonthPickerComponent implements ControlValueAccessor {
     }
   }
 
-  // ---- panel header ----
-
   protected onTitleClick(): void {
     if (this.view() === 'months') {
       this.showView('years');
@@ -427,8 +396,6 @@ export class L8cYearMonthPickerComponent implements ControlValueAccessor {
   protected stepPanel(direction: 1 | -1): void {
     this.moveYears(this.view() === 'months' ? direction : direction * YEARS_PER_VIEW);
   }
-
-  // ---- month view ----
 
   protected onMonthsKeydown(event: KeyboardEvent): void {
     const month = this.cursor().m;
@@ -476,8 +443,6 @@ export class L8cYearMonthPickerComponent implements ControlValueAccessor {
     this.closePanel(true);
   }
 
-  // ---- year view ----
-
   protected onYearsKeydown(event: KeyboardEvent): void {
     const year = this.cursor().y;
     const start = this.blockStart();
@@ -516,7 +481,6 @@ export class L8cYearMonthPickerComponent implements ControlValueAccessor {
     event.preventDefault();
   }
 
-  /** `kind="year"` picks the year; `kind="month"` shows its months */
   protected pickYear(year: number): void {
     if (this.isYearOut(year)) {
       return;
@@ -530,14 +494,10 @@ export class L8cYearMonthPickerComponent implements ControlValueAccessor {
     this.closePanel(true);
   }
 
-  // ---- footer ----
-
   protected pickCurrent(): void {
     this.emit(this.today());
     this.closePanel(true);
   }
-
-  // ---- shared ----
 
   private today(): YearMonth {
     const now = new Date();
@@ -601,14 +561,12 @@ export class L8cYearMonthPickerComponent implements ControlValueAccessor {
     }
   }
 
-  /** Closes the panel; removing it from the DOM also takes it out of the top layer */
   private hidePanel(): void {
     this.stopFollowing?.();
     this.stopFollowing = null;
     this.isOpen.set(false);
   }
 
-  /** Moves the focus to the cursor's cell of the current view once it is rendered */
   private focusCursor(): void {
     afterNextRender(
       () => {

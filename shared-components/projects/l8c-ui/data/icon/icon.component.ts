@@ -2,6 +2,7 @@ import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 import { IconName, isIconName } from './icon-registry';
 import { NumberInput, numberInput, warnInvalidInput } from '@l8c/ui/internal';
 
+/** Renders one icon of the registry as an inline svg in the current text colour */
 @Component({
   selector: 'l8c-icon',
   template: `
@@ -134,7 +135,6 @@ import { NumberInput, numberInput, warnInvalidInput } from '@l8c/ui/internal';
           <path d="m9 12 2 2 4-4" />
         }
         @case ('circle-help') {
-          <!-- older Lucide name of circle-question-mark, same glyph -->
           <circle cx="12" cy="12" r="10" />
           <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
           <path d="M12 17h.01" />
@@ -472,7 +472,7 @@ import { NumberInput, numberInput, warnInvalidInput } from '@l8c/ui/internal';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class L8cIconComponent {
-  /** Icon to render; an unknown name is reported in dev mode and renders an empty svg */
+  /** An unknown name is reported in dev mode and renders an empty svg */
   name = input.required<IconName | null, IconName | null | undefined>({
     transform: (value) => {
       if (value === null || value === undefined) {
@@ -485,6 +485,7 @@ export class L8cIconComponent {
       return null;
     },
   });
+  /** Width and height in px */
   size = input<number, NumberInput>(24, {
     transform: numberInput('l8c-icon', 'size', 24, { min: 1, integer: true }),
   });

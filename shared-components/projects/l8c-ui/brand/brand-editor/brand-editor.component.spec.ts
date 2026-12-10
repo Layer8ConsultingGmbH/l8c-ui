@@ -56,7 +56,6 @@ class HostComponent {
   events: [string, unknown][] = [];
   previews: (BrandConfig | null)[] = [];
 
-  /** What a host does after the editor asked for a selection */
   open(id: number | null, config: BrandConfig | null): void {
     this.selectedId.set(id);
     this.config.set(config);
@@ -109,7 +108,6 @@ describe('L8cBrandEditorComponent', () => {
     api.selectionControl.setValue(value);
   }
 
-  /** Lets the host answer a `selected` event the way a real host does */
   function openFromHost(id: number | null, config: BrandConfig | null = STORED): void {
     host.open(id, config);
     fixture.detectChanges();
@@ -121,7 +119,6 @@ describe('L8cBrandEditorComponent', () => {
     expect(api.selectionOptions()[2].label).toBe('Spring');
     expect(api.canSave()).toBe(false);
     expect(api.canDelete()).toBe(false);
-    // Nothing selected: the app keeps showing the active branding
     expect(host.previews).toEqual([null]);
   });
 
@@ -131,13 +128,11 @@ describe('L8cBrandEditorComponent', () => {
 
     openFromHost(1);
 
-    // Stored value wins, everything else shows the defaults
     expect(control('name').value).toBe('Corporate');
     expect(control('colors.dark.primary').value).toBe('#ff0000');
     expect(control('colors.dark.bg').value).toBe('#0b1220');
     expect(api.dirty()).toBe(false);
     expect(host.previews.at(-1)).toEqual(api.currentDraft());
-    // Already active
     expect(api.canActivate()).toBe(false);
     expect(api.canDelete()).toBe(true);
   });
@@ -150,12 +145,10 @@ describe('L8cBrandEditorComponent', () => {
     expect(host.previews.at(-1)).toEqual(api.currentDraft());
     expect(api.dirty()).toBe(true);
     expect(api.canSave()).toBe(true);
-    // Activating applies the stored state, so save first
     expect(api.canActivate()).toBe(false);
 
     api.save();
     expect(host.events.at(-1)).toEqual(['saved', api.currentDraft()]);
-    // Blank fields are left out of the draft
     control('colors.dark.bg').setValue('');
     expect(api.currentDraft().colors?.dark?.bg).toBeUndefined();
   });

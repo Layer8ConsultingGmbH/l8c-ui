@@ -1,24 +1,7 @@
-/**
- * Shared popover handling of l8c-date-picker and l8c-time-picker.
- *
- * The panel stays in the component's DOM (so its styles and the outside
- * click detection keep working) but is lifted into the browser's top layer
- * with the Popover API and placed in viewport coordinates. That way no
- * `overflow: hidden` or `transform` of a card or dialog around the field
- * can clip it. Browsers without the Popover API still get the fixed
- * position, only without the top layer.
- */
-
 /** Space between the field and the panel, and to the viewport edges */
 export const PANEL_GAP = 6;
 
-/**
- * Places `panel` below `anchor`, or above it when there is more room there,
- * and keeps it inside the viewport horizontally. The panel gets the width of
- * the field; its `min-width` (the narrowest readable width) and `max-width`
- * (the width its content needs) keep it in range, so only a field narrower
- * than `min-width` has a panel that reaches past its right edge.
- */
+/** Places `panel` below `anchor`, or above when there is more room, as wide as the anchor and inside the viewport */
 export function positionPanel(anchor: HTMLElement, panel: HTMLElement): void {
   const field = anchor.getBoundingClientRect();
   panel.style.width = `${Math.round(field.width)}px`;
@@ -40,11 +23,7 @@ export function positionPanel(anchor: HTMLElement, panel: HTMLElement): void {
   panel.dataset['placement'] = above ? 'above' : 'below';
 }
 
-/**
- * Shows `panel` in the top layer next to `anchor` and follows scrolling and
- * resizing while it is open. Returns the function that stops following;
- * call it when the panel closes.
- */
+/** Shows `panel` in the top layer at `anchor` and follows scroll and resize; returns the function that stops following */
 export function showPanel(anchor: HTMLElement, panel: HTMLElement): () => void {
   if (typeof panel.showPopover === 'function') {
     try {

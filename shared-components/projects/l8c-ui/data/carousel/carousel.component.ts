@@ -14,6 +14,7 @@ import {
 import { L8cCarouselSlideComponent } from './carousel-slide.component';
 import { BooleanInput, booleanInput, NumberInput, numberInput } from '@l8c/ui/internal';
 
+/** Shows one projected l8c-carousel-slide at a time, with optional arrows and indicators */
 @Component({
   selector: 'l8c-carousel',
   templateUrl: './carousel.component.html',
@@ -23,6 +24,7 @@ import { BooleanInput, booleanInput, NumberInput, numberInput } from '@l8c/ui/in
 export class L8cCarouselComponent implements AfterContentInit {
   @ContentChildren(L8cCarouselSlideComponent) slides!: QueryList<L8cCarouselSlideComponent>;
 
+  /** Zero-based index of the visible slide */
   readonly currentSlide = input<number, NumberInput>(0, {
     transform: numberInput('l8c-carousel', 'currentSlide', 0, { min: 0, integer: true }),
   });
@@ -32,6 +34,7 @@ export class L8cCarouselComponent implements AfterContentInit {
   readonly showIndicators = input<boolean, BooleanInput>(false, {
     transform: booleanInput('l8c-carousel', 'showIndicators'),
   });
+  /** In milliseconds */
   readonly animationDuration = input<number, NumberInput>(300, {
     transform: numberInput('l8c-carousel', 'animationDuration', 300, { min: 0 }),
   });
@@ -48,7 +51,6 @@ export class L8cCarouselComponent implements AfterContentInit {
   );
 
   constructor() {
-    // Sync the internal slide and visibility when the input changes from the parent
     effect(() => {
       const value = this.currentSlide();
       untracked(() => {

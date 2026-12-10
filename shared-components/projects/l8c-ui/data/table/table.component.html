@@ -6,7 +6,6 @@
       [class.bordered]="bordered()"
       [class.compact]="compact()"
     >
-      <!-- Header Row -->
       <thead>
         <tr class="heading-row">
           @for (column of columns(); track column.key) {
@@ -17,9 +16,7 @@
               [class.align-right]="column.align === 'right'"
               class="heading-cell"
             >
-              <!-- Column Header Content -->
               <div class="heading-content">
-                <!-- Heading Row with Label and Icons -->
                 <div class="heading-row-content">
                   <div class="heading-text">
                     <span class="heading-label">{{ column.label }}</span>
@@ -28,17 +25,14 @@
                     }
                   </div>
 
-                  <!-- Custom Header Content (e.g. filter toggles) for Action Columns -->
                   @if (getCellType(column) === 'action' && headerTemplate) {
                     <ng-container
                       *ngTemplateOutlet="headerTemplate; context: { column: column }"
                     ></ng-container>
                   }
 
-                  <!-- Sort & Filter Controls -->
                   @if (column.sortable || column.filterable) {
                     <div class="column-actions">
-                      <!-- Sort Icons -->
                       @if (column.sortable) {
                         <button
                           type="button"
@@ -57,7 +51,6 @@
                           }
                         </button>
                       }
-                      <!-- Clear Filter Button -->
                       @if (column.filterable) {
                         <button
                           type="button"
@@ -73,7 +66,6 @@
                 </div>
               </div>
 
-              <!-- Filter Input -->
               @if (column.filterable) {
                 <div class="filter-input-container">
                   <input
@@ -91,7 +83,6 @@
         </tr>
       </thead>
 
-      <!-- Body Rows -->
       <tbody>
         @if (displayData().length === 0) {
           <tr class="no-data-row">
@@ -110,7 +101,6 @@
                   [attr.data-cell-type]="getCellType(column)"
                   class="body-cell"
                 >
-                  <!-- Text Cell -->
                   @if (getCellType(column) === 'text') {
                     @if (getCellIcon(row, column) || getCellBadge(row, column)) {
                       <span class="icon-text-cell">
@@ -138,12 +128,10 @@
                     }
                   }
 
-                  <!-- Number Cell -->
                   @if (getCellType(column) === 'number') {
                     {{ getValue(row, column) }}
                   }
 
-                  <!-- Status Cell -->
                   @if (getCellType(column) === 'status') {
                     <span
                       class="badge status-badge"
@@ -154,7 +142,6 @@
                     </span>
                   }
 
-                  <!-- Text with Copy Button -->
                   @if (getCellType(column) === 'textCopy') {
                     <div class="text-copy-cell">
                       <span>{{ getValue(row, column) }}</span>
@@ -170,7 +157,6 @@
                     </div>
                   }
 
-                  <!-- Action Cell with Custom Template -->
                   @if (getCellType(column) === 'action' && cellTemplate) {
                     <ng-container
                       *ngTemplateOutlet="
@@ -188,7 +174,6 @@
     </table>
   </div>
 
-  <!-- Pagination -->
   @if (showPagination() && pageableData(); as pageable) {
     <l8c-pagination
       [currentPage]="pageable.page"
@@ -203,7 +188,6 @@
   }
 </div>
 
-<!-- Text cell value: plain, or as toned pill when the column provides a valueTone -->
 <ng-template #textValue let-row="row" let-column="column">
   @if (getValueTone(row, column); as tone) {
     <span class="badge value-badge" [attr.data-tone]="tone">{{ getValue(row, column) }}</span>

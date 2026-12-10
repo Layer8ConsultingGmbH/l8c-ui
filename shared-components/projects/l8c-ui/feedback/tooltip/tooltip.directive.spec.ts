@@ -53,7 +53,6 @@ class LabelledHostComponent {
   `,
 })
 class ValidationHostComponent {
-  // Values a strictly typed template would reject, as they come from untyped data
   text = 42 as unknown as string;
   placement = 'diagonal' as unknown as TooltipPlacement;
   delay = -5;
@@ -90,9 +89,7 @@ describe('L8cTooltipDirective', () => {
     expect(tooltip()?.textContent).toBe('Edit questionnaire');
     expect(tooltip()?.getAttribute('data-placement')).toBe('bottom');
     expect(tooltip()?.style.position).toBe('fixed');
-    // The existing description stays, the tooltip is added to it
     expect(button().getAttribute('aria-describedby')).toBe(`hint ${tooltip()!.id}`);
-    // The accessible name is untouched
     expect(button().getAttribute('aria-label')).toBe('Edit');
   });
 

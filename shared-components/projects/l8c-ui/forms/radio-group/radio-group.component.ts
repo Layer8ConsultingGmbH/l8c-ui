@@ -36,22 +36,9 @@ export interface RadioGroupOption extends SelectOption {
 let nextId = 0;
 
 /**
- * A required choice between a few options as one form field: label with
- * required marker, the options as `l8c-radio`, hint or error below, like
- * `l8c-input` and `l8c-select`. Use it instead of a select when all options
- * fit on the screen (up to about five); nothing is chosen until the person
- * picks.
- *
- * `layout="horizontal"` (default) puts the options in a row that wraps,
- * `vertical` stacks them. `appearance="plain"` (circle and label, default) or
- * `row` (framed rows, for longer labels).
- *
- * Accessibility: `role="radiogroup"` named by the label, `aria-required`,
- * `aria-invalid` and the error or hint as description. The options are native
- * radios of one name: Tab enters the group at the chosen option (or the
- * first), the arrow keys move the choice and skip disabled options, a focus
- * ring marks the option. The control counts as touched when the focus leaves
- * the group. Works with `[(value)]` and as a form control.
+ * A required choice between a few options as one form field: label, the
+ * options as `l8c-radio`, hint or error below. Use it instead of a select when
+ * all options fit on the screen. Works with `[(value)]` and as a form control.
  */
 @Component({
   selector: 'l8c-radio-group',
@@ -89,7 +76,6 @@ export class L8cRadioGroupComponent implements ControlValueAccessor {
   readonly error = input<string | undefined, StringInput>(undefined, {
     transform: optionalStringInput(SELECTOR, 'error'),
   });
-  // Writable input: also set internally by setDisabledState
   readonly disabled = model<boolean>(false);
   readonly layout = input<RadioGroupLayout, RadioGroupLayout | null | undefined>('horizontal', {
     transform: oneOf(SELECTOR, 'layout', LAYOUTS, 'horizontal'),
@@ -132,18 +118,13 @@ export class L8cRadioGroupComponent implements ControlValueAccessor {
     return this.disabled() || !!option.disabled;
   }
 
-  /** A radio reports `true` when it is picked */
   protected choose(option: RadioGroupOption, checked: boolean): void {
     if (checked && !this.isDisabled(option)) {
       this.update(option.value);
     }
   }
 
-  /**
-   * The arrow keys move the choice to the next or previous enabled option and
-   * wrap around, as native radios do; handled here so that every browser and
-   * the tests behave the same.
-   */
+  // Arrow keys are handled here so that every browser and jsdom behave like native radios
   protected onKeydown(event: KeyboardEvent): void {
     const step =
       event.key === 'ArrowRight' || event.key === 'ArrowDown'
@@ -170,7 +151,6 @@ export class L8cRadioGroupComponent implements ControlValueAccessor {
       [index]?.focus();
   }
 
-  /** Touched once the focus leaves the group, so an error shows only after the person left it */
   protected onFocusout(event: FocusEvent): void {
     const next = event.relatedTarget as Node | null;
     if (!next || !this.host.nativeElement.contains(next)) {

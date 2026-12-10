@@ -120,7 +120,6 @@ describe('L8cConfirmDialogComponent', () => {
       let nativeDialog: HTMLDialogElement;
 
       beforeEach(() => {
-        // The real l8c-dialog instead of the stub, with the jsdom gaps filled
         fixture = TestBed.createComponent(L8cConfirmDialogComponent);
         component = fixture.componentInstance;
         fixture.detectChanges();

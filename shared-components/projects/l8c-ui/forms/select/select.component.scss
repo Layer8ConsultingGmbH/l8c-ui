@@ -78,7 +78,7 @@
     cursor: default;
   }
 
-  // Placeholder option styling
+  // The placeholder option reads muted
   &:invalid,
   option[value=''] {
     color: var(--text-muted);

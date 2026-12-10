@@ -18,6 +18,7 @@ import {
 
 const C = 'l8c-search-field';
 
+/** Search input that lists the results below it; a `resultItem` template renders each result. */
 @Component({
   selector: 'l8c-search-field',
   imports: [NgTemplateOutlet],

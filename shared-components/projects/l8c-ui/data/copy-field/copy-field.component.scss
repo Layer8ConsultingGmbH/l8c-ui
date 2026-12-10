@@ -3,8 +3,7 @@
   font-family: var(--font-family);
 }
 
-// Label and box follow l8c-input, so the field lines up with the inputs
-// around it
+// Label and box follow l8c-input, so the field lines up with the inputs around it
 .copy-field-label {
   display: block;
   margin-bottom: var(--spacing-sm, 8px);
@@ -26,8 +25,7 @@
   cursor: default;
 }
 
-// Takes the space left of the button and wraps there, so the button
-// never covers it
+// Takes the space left of the button and wraps there, so the button never covers it
 .copy-field-value {
   flex: 1;
   min-width: 0;

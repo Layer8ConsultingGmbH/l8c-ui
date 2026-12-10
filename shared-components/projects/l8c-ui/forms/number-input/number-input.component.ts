@@ -19,13 +19,9 @@ import {
 } from '@l8c/ui/internal';
 
 /**
- * Number field with a custom stepper (the native spinner is hidden),
- * optional suffix next to the field (e.g. "%") and an optional hint line.
- *
- * The field only takes digits, one leading minus (when `min` allows a
- * negative value) and, with `decimals` above 0, one decimal separator
- * (`.` or `,`). Other keys and pasted characters are dropped, so the typed
- * text is always a number or empty. The arrow keys step like the arrows.
+ * Number field with a custom stepper, optional suffix and hint line. It only
+ * takes digits, one leading minus (when `min` allows a negative value) and,
+ * with `decimals` above 0, one decimal separator (`.` or `,`).
  */
 @Component({
   selector: 'l8c-number-input',
@@ -42,7 +38,7 @@ import {
   ],
 })
 export class L8cNumberInputComponent implements ControlValueAccessor {
-  /** Increment applied by the stepper arrows */
+  /** Increment applied by the stepper arrows; 0 reads as 1 */
   step = input<number, NumberInput>(1, {
     transform: numberInput('l8c-number-input', 'step', 1, { min: 0 }),
   });
@@ -60,7 +56,6 @@ export class L8cNumberInputComponent implements ControlValueAccessor {
   suffix = input<string | undefined, StringInput>(undefined, {
     transform: optionalStringInput('l8c-number-input', 'suffix'),
   });
-  /** Hint line rendered below the field */
   hint = input<string | undefined, StringInput>(undefined, {
     transform: optionalStringInput('l8c-number-input', 'hint'),
   });
@@ -68,20 +63,16 @@ export class L8cNumberInputComponent implements ControlValueAccessor {
     transform: optionalStringInput('l8c-number-input', 'ariaLabel'),
   });
 
-  /** The stepper increment; a step of 0 would freeze the arrows, so it reads as 1 */
   private effectiveStep = computed(() => (this.step() > 0 ? this.step() : 1));
-  /** A minus is only useful when a negative value is allowed */
   private allowsNegative = computed(() => {
     const min = this.min();
     return min === undefined || min < 0;
   });
-  // Writable input: also set internally by setDisabledState
   disabled = model<boolean>(false);
   valueChange = output<number>();
 
   value = signal<number>(0);
   isFocused = signal<boolean>(false);
-  // Raw text while the user is typing, so reformatting does not fight the caret
   private editingText = signal<string | null>(null);
 
   displayValue = computed(() => {
@@ -109,10 +100,7 @@ export class L8cNumberInputComponent implements ControlValueAccessor {
     this.disabled.set(isDisabled);
   }
 
-  /**
-   * Lets through control keys and shortcuts, digits, one leading minus and
-   * one decimal separator; swallows everything else. ArrowUp/ArrowDown step.
-   */
+  /** Lets through digits, one leading minus and one decimal separator; ArrowUp and ArrowDown step */
   onKeydown(event: KeyboardEvent): void {
     if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
       event.preventDefault();
@@ -148,8 +136,7 @@ export class L8cNumberInputComponent implements ControlValueAccessor {
 
   onInput(event: Event): void {
     const field = event.target as HTMLInputElement;
-    // Keydown and paste already filter; this catches IME, drag and drop and
-    // browser autofill, which bypass both
+    // IME, drag and drop and browser autofill bypass the keydown and paste filters
     const text = this.sanitize(field.value);
     if (text !== field.value) {
       field.value = text;
@@ -183,20 +170,17 @@ export class L8cNumberInputComponent implements ControlValueAccessor {
     this.commit(isNaN(num) ? 0 : num);
   }
 
-  /** The field text after typing or pasting `insert` over the current selection */
   private replaceSelection(field: HTMLInputElement, insert: string): string {
     const start = field.selectionStart ?? field.value.length;
     const end = field.selectionEnd ?? field.value.length;
     return field.value.slice(0, start) + insert + field.value.slice(end);
   }
 
-  /** Digits, an optional leading minus and at most one separator; may be unfinished ("-", "3.") */
   private isAllowedText(text: string): boolean {
     const pattern = this.decimals() > 0 ? /^-?\d*(?:[.,]\d*)?$/ : /^-?\d*$/;
     return pattern.test(text) && (this.allowsNegative() || !text.startsWith('-'));
   }
 
-  /** Drops every character that `isAllowedText` would not let through */
   private sanitize(text: string): string {
     let result = '';
     for (const char of text) {

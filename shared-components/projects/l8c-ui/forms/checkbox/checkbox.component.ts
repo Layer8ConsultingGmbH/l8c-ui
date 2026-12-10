@@ -2,12 +2,7 @@ import { ChangeDetectionStrategy, Component, input, model } from '@angular/core'
 import { L8cIconComponent } from '@l8c/ui/data/icon';
 import { BooleanInput, booleanInput, optionalStringInput, StringInput } from '@l8c/ui/internal';
 
-/**
- * Custom-styled checkbox with a projected label.
- *
- * Two-way bindable via `[(checked)]`; typical list usage binds `[checked]`
- * and reacts to `(checkedChange)`.
- */
+/** Custom-styled checkbox with a projected label, two-way bindable via `[(checked)]`. */
 @Component({
   selector: 'l8c-checkbox',
   imports: [L8cIconComponent],

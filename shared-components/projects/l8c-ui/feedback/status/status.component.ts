@@ -22,35 +22,29 @@ const WORKFLOW_STATUSES: Record<string, WorkflowStatus> = {
   archived: 'archived',
 };
 
-/** Known statuses and their semantic tone; unknown values fall back to neutral */
 const STATUS_TONES: Record<string, StatusTone> = {
-  // ready / open / active
   ready: 'primary',
   scheduled: 'primary',
   open: 'primary',
   sent: 'primary',
   active: 'primary',
-  // success / done
   completed: 'success',
   done: 'success',
   valid: 'success',
   approved: 'success',
   submitted: 'success',
   resubmitted: 'success',
-  // pending / review
   pending: 'warning',
   'in progress': 'warning',
   'in-progress': 'warning',
   review: 'warning',
   'in review': 'warning',
   'changes requested': 'warning',
-  // neutral
   draft: 'neutral',
   archived: 'neutral',
   inactive: 'neutral',
   entfällt: 'neutral',
   closed: 'neutral',
-  // error
   failed: 'error',
   error: 'error',
   overdue: 'error',
@@ -58,13 +52,9 @@ const STATUS_TONES: Record<string, StatusTone> = {
 };
 
 /**
- * Row / workflow status chip: a tone dot plus the status text. Workflow
- * statuses (Draft, Ready, Open, In Progress, Completed, Done, Archived)
- * use the `--status-<name>` / `--status-<name>-bg` tokens with the shared
- * `--status-border`; other known statuses map to a semantic tone (pill
- * tokens `neutral`, `info`, `success`, `warning`, `error` with `-bg` and
- * `-border`). Unknown values are neutral; `tone` overrides both. The
- * element carries `data-tone` or `data-status`, so tests can query it.
+ * Status chip: a tone dot plus the status text. Workflow statuses take their
+ * own `--status-*` colors, other known statuses a semantic tone, unknown
+ * values are neutral.
  */
 @Component({
   selector: 'l8c-status',

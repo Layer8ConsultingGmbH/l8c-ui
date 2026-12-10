@@ -40,12 +40,9 @@ const LANGS: readonly NotificationListLang[] = ['en', 'de'];
 let nextId = 0;
 
 /**
- * The bell of the top bar, left of the account menu (Design System NotificationCenter). A badge
- * on the bell shows the unread count; a click opens a panel under the bell with the newest
- * notifications. Its header holds "Mark all as read" and a gear for the notification settings,
- * its footer "Show all notifications". A pick, the gear and the footer close the panel; Escape
- * closes it and returns the focus to the bell, a click outside or Tab out of it closes it too.
- * The app owns the data; bind `[(open)]` to load the list when the panel opens.
+ * The bell of the top bar (Design System NotificationCenter): a badge shows the unread count,
+ * a click opens a panel with the newest notifications, "Mark all as read", the settings gear
+ * and "Show all notifications". The app owns the data; bind `[(open)]` to load it on opening.
  */
 @Component({
   selector: 'l8c-notification-center',

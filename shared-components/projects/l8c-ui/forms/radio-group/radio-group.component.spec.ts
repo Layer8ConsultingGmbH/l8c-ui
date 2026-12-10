@@ -108,7 +108,6 @@ describe('L8cRadioGroupComponent', () => {
     expect(group().getAttribute('aria-describedby')).toBe(q('.hint-message')!.id);
     expect(q('.error-message')).toBeNull();
 
-    // moving within the group does not touch it
     radios()[0].dispatchEvent(
       new FocusEvent('focusout', { bubbles: true, relatedTarget: radios()[1] }),
     );

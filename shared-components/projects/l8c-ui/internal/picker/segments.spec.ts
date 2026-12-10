@@ -38,14 +38,12 @@ describe('segments', () => {
     });
 
     it('moves on with a digit that cannot start a valid value', () => {
-      // 7 can never become 70 minutes, so it is handed over right away
       const result = applySegmentDigits(['', ''], TIME_MAX, 0, '7');
       expect(result.texts).toEqual(['07', '']);
       expect(result.focusIndex).toBe(1);
     });
 
     it('overflows into the next segments and pads the ones it filled', () => {
-      // "1111" typed into the hours: 11 hours, 11 minutes, and the minutes are full
       const result = applySegmentDigits(['', '', '', ''], DURATION_MAX, 1, '1111');
       expect(result.texts).toEqual(['', '11', '11', '']);
       expect(result.focusIndex).toBe(3);

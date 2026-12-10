@@ -24,7 +24,6 @@ import {
 const HEX6 = /^#[0-9a-f]{6}$/i;
 const HEX3 = /^#[0-9a-f]{3}$/i;
 
-/** The value the native picker understands (#rrggbb), or null */
 function toPicker(value: string): string | null {
   const text = value.trim();
   if (HEX6.test(text)) {
@@ -44,7 +43,6 @@ function toPicker(value: string): string | null {
   return null;
 }
 
-/** Whether the browser accepts the value as a color */
 function isColor(value: string): boolean {
   const text = value.trim();
   if (!text) {
@@ -57,14 +55,9 @@ function isColor(value: string): boolean {
 }
 
 /**
- * Color field: a swatch that opens the system color picker plus a text
- * field for any CSS color (hex, rgb(), rgba(), hsl(), ...). Replaces bare
- * `type="color"` + text pairs.
- *
- * The swatch shows the current color on a checkerboard, so transparency
- * stays visible; the picker only edits #rrggbb and writes that back. An
- * invalid value shows a hatched swatch and, with `invalidMessage`, an error
- * line. Emits the text as typed.
+ * Color field: a swatch that opens the system color picker plus a text field
+ * for any CSS color. The picker only edits #rrggbb; an invalid value shows a
+ * hatched swatch. Emits the text as typed.
  */
 @Component({
   selector: 'l8c-color-input',
@@ -100,7 +93,6 @@ export class L8cColorInputComponent implements ControlValueAccessor {
   invalidMessage = input<string | undefined, StringInput>(undefined, {
     transform: optionalStringInput('l8c-color-input', 'invalidMessage'),
   });
-  // Writable input: also set internally by setDisabledState
   disabled = model<boolean>(false);
   placeholder = input<string, StringInput>('#rrggbb', {
     transform: stringInput('l8c-color-input', 'placeholder', '#rrggbb'),

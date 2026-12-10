@@ -29,12 +29,10 @@ import {
 
 const C = 'l8c-side-nav';
 
-/** Default localStorage key of the open groups; localStorage is per origin, so each app keeps its own */
 const SIDE_NAV_GROUPS_STORAGE_KEY = 'l8c-side-nav-open-groups';
 
 let nextId = 0;
 
-/** What decides which groups are open: the storage and the active entry with its group */
 interface GroupSource {
   storageKey: string | undefined;
   active: string | undefined;
@@ -42,27 +40,9 @@ interface GroupSource {
 }
 
 /**
- * Collapsible side navigation rail. An item with `children` is a group:
- * its row only opens and closes the sub-items (a chevron on the right) and
- * never emits `itemSelected`. Several groups can be open at once, the group
- * of the `active` entry opens on its own whenever `active` changes, and the
- * open groups are remembered in localStorage under `groupsStorageKey`.
- * Sub-items stand indented beside a guide line; a closed group keeps them in
- * the DOM, hidden and inert. Collapsed, a group opens a flyout next to the
- * rail instead.
- *
- * Items and sub-items with `href` render as links, so Ctrl click and
- * "Open in new tab" work; a plain click emits `itemSelected` and prevents
- * the browser navigation. Routing stays with the host app. Template slots
- * (`topTemplate`, `headerTemplate`, `footerTemplate`) take host content
- * such as a product switcher; `top` and `footer` render on both rails and
- * get the collapsed state as their implicit context (`let-collapsed`),
- * `header` only on the expanded rail.
- *
- * An item or sub-item with `helpLink` gets a help link (circle-help) next
- * to its entry that opens the page in a new tab - never inside it, so a
- * click on the link never selects the item. Its accessible name is
- * `<helpLabel>: <item label>`. Help links show on the expanded rail only.
+ * Collapsible side navigation rail. An item with `children` is a group that
+ * only opens and closes its sub-items, as a flyout on the collapsed rail.
+ * A pick emits `itemSelected`; routing stays with the host app.
  */
 @Component({
   selector: 'l8c-side-nav',
@@ -95,13 +75,11 @@ export class L8cSideNavComponent {
   topOffset = input<number | string, CssLengthInput>('0px', {
     transform: cssLengthInput(C, 'topOffset', '0px'),
   });
-  /** `topOffset` as the CSS value for `style.top` */
   topOffsetCss = computed<string>(() => {
     const offset = this.topOffset();
     return typeof offset === 'number' ? `${offset}px` : offset;
   });
 
-  // Labels of the collapse toggle; pass translated values from the host app
   collapseLabel = input<string, StringInput>('Collapse', {
     transform: stringInput(C, 'collapseLabel', 'Collapse'),
   });
@@ -112,18 +90,16 @@ export class L8cSideNavComponent {
   helpLabel = input<string, StringInput>('Open user guide', {
     transform: stringInput(C, 'helpLabel', 'Open user guide'),
   });
-  /**
-   * localStorage key under which the open groups are remembered. `null` or
-   * an empty string remembers nothing: then only the group of the active
-   * entry is open after a reload.
-   */
+  /** localStorage key that remembers the open groups; `null` or an empty string remembers nothing */
   groupsStorageKey = input<string | undefined, StringInput>(SIDE_NAV_GROUPS_STORAGE_KEY, {
     transform: optionalStringInput(C, 'groupsStorageKey'),
   });
 
-  // Template inputs for slots
+  /** Shown on both rails; its implicit context is the collapsed state */
   topTemplate = input<TemplateRef<any> | null>(null);
+  /** Shown on the expanded rail only */
   headerTemplate = input<TemplateRef<any> | null>(null);
+  /** Shown on both rails; its implicit context is the collapsed state */
   footerTemplate = input<TemplateRef<any> | null>(null);
 
   collapsed = signal<boolean>(false);
@@ -135,7 +111,6 @@ export class L8cSideNavComponent {
   private document = inject(DOCUMENT);
   private readonly id = `l8c-side-nav-${nextId++}`;
 
-  /** Changes only with the storage key or the active entry, not with every new `items` array */
   private readonly groupSource = computed<GroupSource>(
     () => ({
       storageKey: this.groupsStorageKey(),
@@ -148,11 +123,7 @@ export class L8cSideNavComponent {
     },
   );
 
-  /**
-   * Keys of the open groups: the remembered ones plus the group of the
-   * active entry, added again whenever the active entry changes. Closing
-   * that group on the same page keeps it closed.
-   */
+  /** Keys of the open groups: the remembered ones plus the group of the active entry */
   readonly openGroups = linkedSignal<GroupSource, readonly string[]>({
     source: this.groupSource,
     computation: (source, previous) => {
@@ -186,8 +157,6 @@ export class L8cSideNavComponent {
 
   handleItemClick(item: SideNavItem, event: MouseEvent): void {
     if (this.isGroup(item)) {
-      // A group never navigates: expanded it opens or closes its sub-items,
-      // collapsed it opens or closes the flyout next to the rail
       if (this.collapsed()) {
         if (this.flyoutItem() === item.key) {
           this.flyoutItem.set(null);
@@ -204,11 +173,7 @@ export class L8cSideNavComponent {
     this.handleEntryClick(item.key, item.href, event);
   }
 
-  /**
-   * Click on a page entry. With an `href`, a click with Ctrl, Cmd, Shift or
-   * Alt stays with the browser (new tab or window) and a plain click is
-   * routed by the host app instead of loading the page.
-   */
+  /** With an `href`, a click with a modifier key stays with the browser; a plain click only selects */
   handleEntryClick(key: string, href: string | undefined, event: MouseEvent): void {
     if (href) {
       if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
@@ -266,7 +231,6 @@ export class L8cSideNavComponent {
     return `${this.id}-group-${key}`;
   }
 
-  /** Id of the flyout of a group on the collapsed rail */
   flyoutId(key: string): string {
     return `${this.id}-flyout-${key}`;
   }
@@ -305,7 +269,6 @@ export class L8cSideNavComponent {
         ? keys.filter((key): key is string => typeof key === 'string')
         : [];
     } catch {
-      // A broken value: start with no remembered groups
       return [];
     }
   }

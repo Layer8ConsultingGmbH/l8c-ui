@@ -14,10 +14,7 @@ import { SideNavItem } from './side-nav.model';
 })
 class FooterHostComponent {}
 
-/**
- * localStorage for the tests: Node 26 brings its own global localStorage,
- * which is undefined without --localstorage-file and hides the one of jsdom
- */
+// The global localStorage of Node 26 is undefined without --localstorage-file and hides the one of jsdom
 class MemoryStorage implements Storage {
   private values = new Map<string, string>();
   get length(): number {
@@ -42,7 +39,6 @@ class MemoryStorage implements Storage {
 
 let memory: MemoryStorage;
 
-/** The storage the side nav remembers its open groups in */
 function storage(): Storage {
   return memory;
 }
@@ -99,7 +95,6 @@ describe('L8cSideNavComponent', () => {
     return Array.from(fixture.nativeElement.querySelectorAll('.nav-sub-item'));
   }
 
-  /** The sub-item panel of the group button */
   function panelOf(group: HTMLElement): HTMLElement {
     return fixture.nativeElement.querySelector(`#${group.getAttribute('aria-controls')}`);
   }
@@ -179,7 +174,6 @@ describe('L8cSideNavComponent', () => {
 
       const group = navItems()[1];
       expect(group.getAttribute('aria-expanded')).toBe('true');
-      // The group shows that it holds the page, the box belongs to the page
       expect(group.classList.contains('holds-active')).toBe(true);
       expect(group.classList.contains('active')).toBe(false);
       expect(group.hasAttribute('aria-current')).toBe(false);
@@ -187,7 +181,6 @@ describe('L8cSideNavComponent', () => {
 
       expect(subItems()[1].classList.contains('active')).toBe(true);
       expect(subItems()[1].getAttribute('aria-current')).toBe('page');
-      // Its piece of the guide line
       expect(subItems()[1].closest('.nav-child')?.classList.contains('active')).toBe(true);
       expect(subItems()[0].hasAttribute('aria-current')).toBe(false);
     });
@@ -201,7 +194,6 @@ describe('L8cSideNavComponent', () => {
       fixture.detectChanges();
       expect(group.getAttribute('aria-expanded')).toBe('false');
 
-      // A new items array alone (e.g. new labels) keeps it closed
       fixture.componentRef.setInput(
         'items',
         items.map((item) => ({ ...item })),
@@ -299,7 +291,6 @@ describe('L8cSideNavComponent', () => {
       none.nativeElement.querySelector('.nav-group').click();
       none.detectChanges();
       expect(isOpen(none)).toBe('true');
-      // Only the side nav of the setup (default key, nothing open) and the one with its own key wrote
       expect(JSON.parse(storage().getItem('l8c-side-nav-open-groups')!)).toEqual([]);
       expect(storage().length).toBe(2);
     });
@@ -332,11 +323,7 @@ describe('L8cSideNavComponent', () => {
       fixture.detectChanges();
     });
 
-    /**
-     * Clicks the element and tells whether the side nav kept the browser from
-     * loading the page. jsdom cannot load another document, so the click is
-     * cancelled after the side nav had its turn.
-     */
+    // jsdom cannot load another document, so the click is cancelled after the side nav had its turn
     function click(element: Element, init: MouseEventInit = {}): { defaultPrevented: boolean } {
       let defaultPrevented = false;
       const record = (event: Event) => {
@@ -353,7 +340,6 @@ describe('L8cSideNavComponent', () => {
       const [overview, manage] = navItems();
       expect(overview.tagName).toBe('A');
       expect(overview.getAttribute('href')).toBe('/overview');
-      // A group only opens and closes, its href is ignored
       expect(manage.tagName).toBe('BUTTON');
       expect(subItems().map((item) => [item.tagName, item.getAttribute('href')])).toEqual([
         ['A', '/templates'],
@@ -586,7 +572,6 @@ describe('L8cSideNavComponent', () => {
       ]);
       expect(links[0].target).toBe('_blank');
       expect(links[0].rel).toBe('noopener');
-      // Next to the button, never inside it
       expect(links[0].closest('button')).toBeNull();
       expect(links[0].parentElement?.classList.contains('nav-item-row')).toBe(true);
     });

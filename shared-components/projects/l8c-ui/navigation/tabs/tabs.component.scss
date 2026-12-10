@@ -4,8 +4,7 @@
   min-width: 0;
 }
 
-// The rail: a hairline across the full width, the top edge of the content below.
-// On narrow screens the row scrolls sideways without a scrollbar.
+// The rail: a hairline across the full width; on narrow screens the row scrolls without a scrollbar
 .tabs-row {
   display: flex;
   gap: 4px;

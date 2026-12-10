@@ -23,20 +23,19 @@ type CardElevation = (typeof CARD_ELEVATIONS)[number];
 type CardPadding = (typeof CARD_PADDINGS)[number];
 type CardSurface = (typeof CARD_SURFACES)[number];
 
-/** `isExpanded` stays `undefined` (uncontrolled) unless a boolean-like value is given */
 function expandedInput(value: BooleanInput): boolean | undefined {
   return value === null || value === undefined
     ? undefined
     : booleanInput('l8c-card', 'isExpanded')(value);
 }
 
+/** Surface for grouped content with an optional header, footer and collapse button */
 @Component({
   selector: 'l8c-card',
   templateUrl: './card.component.html',
   styleUrls: ['./card.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  // A static title="…" also lands on the host as the HTML attribute, and the browser would
-  // show it as a tooltip over the whole card. The input renders the title; the attribute goes.
+  // A static title attribute on the host would show as a browser tooltip over the whole card.
   host: { '[attr.title]': 'null' },
 })
 export class L8cCardComponent {
@@ -46,14 +45,11 @@ export class L8cCardComponent {
   readonly subtitle = input<string | undefined, StringInput>(undefined, {
     transform: optionalStringInput('l8c-card', 'subtitle'),
   });
-  /** Short label in capitals above the title, e.g. "Prevent" above "Awareness and audits" (DS Card `eyebrow`) */
+  /** Short label in capitals above the title */
   readonly eyebrow = input<string | undefined, StringInput>(undefined, {
     transform: optionalStringInput('l8c-card', 'eyebrow'),
   });
-  /**
-   * `glass`: a milky, translucent pane with a backdrop blur, for cards over a hero, a brand
-   * band, an image or a gradient (DS Card `surface="glass"`). Default `solid`.
-   */
+  /** `glass` is a translucent pane with a backdrop blur for cards over an image or gradient. Default `solid` */
   readonly surface = input<CardSurface, CardSurface | null | undefined>('solid', {
     transform: oneOf('l8c-card', 'surface', CARD_SURFACES, 'solid'),
   });
@@ -69,6 +65,7 @@ export class L8cCardComponent {
   readonly collapsible = input<boolean, BooleanInput>(false, {
     transform: booleanInput('l8c-card', 'collapsible'),
   });
+  /** Controls the collapsed state from outside; left unset, the card manages it itself */
   readonly isExpanded = input<boolean | undefined, BooleanInput>(undefined, {
     transform: expandedInput,
   });
@@ -83,7 +80,6 @@ export class L8cCardComponent {
   readonly paddingClass = computed(() => `padding-${this.padding()}`);
 
   constructor() {
-    // Sync the collapsed state when the isExpanded input changes
     effect(() => {
       const value = this.isExpanded();
       if (value !== undefined && untracked(this.collapsible)) {

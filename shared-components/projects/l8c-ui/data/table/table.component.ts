@@ -27,47 +27,40 @@ export type CellType = 'text' | 'number' | 'status' | 'action' | 'textCopy';
 export type ColumnSort = 'none' | 'asc' | 'desc';
 import type { StatusTone } from '@l8c/ui/feedback/status';
 
-// Status â†’ tone mapping per Layer8 Design System v0.2 (components/data/StatusBadge).
-// Unknown values fall back to neutral.
 const STATUS_TONES: Record<string, StatusTone> = {
-  // ready / scheduled / open / active
   ready: 'primary',
   scheduled: 'primary',
   open: 'primary',
   sent: 'primary',
   active: 'primary',
-  // success / done
   completed: 'success',
   done: 'success',
   valid: 'success',
   approved: 'success',
   submitted: 'success',
   resubmitted: 'success',
-  // draft / pending / neutral
   draft: 'neutral',
   pending: 'warning',
   'in progress': 'warning',
   review: 'warning',
   'in review': 'warning',
   'changes requested': 'warning',
-  // archived / inactive / n-a
   archived: 'neutral',
   inactive: 'neutral',
   closed: 'neutral',
-  // error
   failed: 'error',
   error: 'error',
   overdue: 'error',
   expired: 'error',
 };
 
-/** Small pill rendered after a text cell value (e.g. a "scheduled" hint) */
+/** Small pill rendered after a text cell value */
 export interface CellBadge {
   label: string;
   icon?: IconName;
-  /** Tooltip explaining the badge */
+  /** Shown as a tooltip */
   title?: string;
-  /** DS Badge tone, defaults to neutral */
+  /** Defaults to neutral */
   tone?: StatusTone;
 }
 
@@ -81,16 +74,13 @@ export interface TableColumn {
   cellType?: CellType;
   sortable?: boolean;
   filterable?: boolean;
-  /** Muted icon rendered before the cell value of text cells (e.g. user vs. group) */
+  /** Muted icon before the value of a text cell */
   icon?: (row: any) => IconName | null;
-  /** Tooltip for the cell icon */
+  /** Tooltip of the cell icon */
   iconLabel?: (row: any) => string;
-  /** Pill badge rendered after the cell value of text cells */
+  /** Pill after the value of a text cell */
   badge?: (row: any) => CellBadge | null;
-  /**
-   * Render the value of a text cell as a toned pill (DS Badge, no status dot).
-   * Return null to render the value as plain text for that row.
-   */
+  /** Renders the value of a text cell as a toned pill; null renders plain text for that row */
   valueTone?: (row: any) => StatusTone | null;
 }
 
@@ -102,6 +92,10 @@ export interface PageableData<T> {
   pages: number;
 }
 
+/**
+ * Data table with typed cells (text, number, status, copy, action), optional
+ * sorting and filtering per column and optional pagination.
+ */
 @Component({
   selector: 'l8c-table',
   imports: [NgTemplateOutlet, L8cPaginationComponent, L8cButtonComponent, L8cIconComponent],
@@ -121,10 +115,12 @@ export class L8cTableComponent<T = any> {
   showPagination = input<boolean, BooleanInput>(false, {
     transform: booleanInput(C, 'showPagination'),
   });
+  /** One page of rows from the server; when set, its items replace `data` */
   pageableData = input<PageableData<T> | undefined>(undefined);
   paginationItemsPerPageLabel = input<string, StringInput>('Items per page:', {
     transform: stringInput(C, 'paginationItemsPerPageLabel', 'Items per page:'),
   });
+  /** Text with the placeholders `{start}`, `{end}` and `{total}` */
   paginationShowingEntriesTemplate = input<string, StringInput>(DEFAULT_SHOWING_ENTRIES_TEMPLATE, {
     transform: stringInput(C, 'paginationShowingEntriesTemplate', DEFAULT_SHOWING_ENTRIES_TEMPLATE),
   });
@@ -219,7 +215,6 @@ export class L8cTableComponent<T = any> {
   }
 
   trackByFn(index: number, row: T): any {
-    // Use row.id if available for stable tracking, otherwise fall back to index
     return (row as any)?.id ?? index;
   }
 }

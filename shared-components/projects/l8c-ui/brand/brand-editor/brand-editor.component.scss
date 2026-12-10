@@ -34,7 +34,7 @@
   gap: var(--spacing-sm, 8px);
 }
 
-// Warning pill, as the design system Badge
+// Warning pill
 .unsaved-badge {
   font-size: var(--font-size-xs, 0.75rem);
   font-weight: var(--font-weight-semibold, 600);
@@ -57,7 +57,6 @@
   font-size: var(--font-size-sm, 0.875rem);
 }
 
-// Selection dropdown over the configurations, with its actions
 .selection-row {
   display: flex;
   align-items: flex-end;
@@ -128,7 +127,6 @@
   }
 }
 
-// Logos
 .logo-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
@@ -159,8 +157,7 @@
   }
 }
 
-// The dark logo is previewed on a dark surface regardless of the active theme,
-// the light one on a light surface, so both stay readable while editing
+// The dark logo sits on a dark surface in every theme, so it stays readable while editing
 .logo-tile-dark .logo-preview {
   background: var(--brand-deep-900, #0b1220);
   border-color: var(--brand-deep-700, #1a2436);
@@ -182,7 +179,6 @@
   gap: var(--spacing-sm, 8px);
 }
 
-// Theme colors
 .theme-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));

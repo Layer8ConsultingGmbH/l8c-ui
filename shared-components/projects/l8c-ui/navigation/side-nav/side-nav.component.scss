@@ -164,8 +164,7 @@
     }
   }
 
-  // A group that holds the active entry: no box on the expanded rail, the
-  // box belongs to the entry
+  // A group that holds the active entry gets no box on the expanded rail; the entry has it
   &.holds-active {
     font-weight: var(--font-weight-semibold);
     color: var(--text);

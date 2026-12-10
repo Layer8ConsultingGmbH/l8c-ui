@@ -43,7 +43,6 @@ describe('L8cColorInputComponent', () => {
     fixture.detectChanges();
 
     expect(host.control.value).toBe('rgba(255, 255, 255, 0.08)');
-    // Not a hex value: the picker keeps a neutral color
     expect(picker().value).toBe('#000000');
   });
 

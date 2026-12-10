@@ -41,7 +41,6 @@ describe('L8cCardComponent', () => {
 
     fixture = TestBed.createComponent(L8cCardComponent);
     component = fixture.componentInstance;
-    // Do not call detectChanges here - let each test control it
   });
 
   it('should create', () => {
@@ -95,7 +94,6 @@ describe('L8cCardComponent', () => {
     fixture.componentRef.setInput('surface', 'glass');
     fixture.detectChanges();
     expect(card.classList.contains('surface-glass')).toBe(true);
-    // the elevation and padding classes stay next to the surface class
     expect(card.classList.contains('elevation-low')).toBe(true);
     expect(card.classList.contains('padding-medium')).toBe(true);
     expect(getComputedStyle(card).backgroundColor + getComputedStyle(card).background).toContain(
@@ -255,7 +253,6 @@ describe('L8cCardComponent', () => {
 
     const card = page.nativeElement.querySelector('l8c-card') as HTMLElement;
     expect(card.querySelector('.card-title')!.textContent!.trim()).toBe('Sick report');
-    // a title attribute on the host would show as a native tooltip over every field inside
     expect(card.hasAttribute('title')).toBe(false);
     expect(page.nativeElement.querySelector('.field').closest('[title]')).toBeNull();
   });
@@ -275,7 +272,6 @@ describe('L8cCardComponent', () => {
       expect(row.firstElementChild!.classList.contains('card-title')).toBe(true);
       expect(row.children[1].classList.contains('addon')).toBe(true);
       expect(getComputedStyle(row).flexWrap).toBe('wrap');
-      // the body stays in the content area
       expect(q('.card-content .body')).toBeTruthy();
       expect(q('.card-header .body')).toBeNull();
     });

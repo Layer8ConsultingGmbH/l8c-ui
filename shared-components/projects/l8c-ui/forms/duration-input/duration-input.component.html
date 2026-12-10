@@ -1,5 +1,4 @@
 @if (readOnly()) {
-  <!-- Nothing left to type, so the value is only read out -->
   <div class="duration-input" role="group" [attr.aria-label]="ariaLabel()">
     @for (segment of segments; track segment.unit; let index = $index) {
       <span class="field">

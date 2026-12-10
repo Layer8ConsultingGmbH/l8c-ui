@@ -9,13 +9,11 @@
   (mouseleave)="isHovered.set(false)"
   (click)="onClick($event)"
 >
-  <!-- Always rendered so projected header content has a place; hidden by CSS while empty -->
   <div class="card-header">
     <div class="card-header-content">
       @if (eyebrow()) {
         <p class="card-eyebrow">{{ eyebrow() }}</p>
       }
-      <!-- Title and the content next to it, left-aligned; wraps below the title on narrow cards -->
       <div class="card-title-row">
         @if (title()) {
           <h3 class="card-title">{{ title() }}</h3>

@@ -1,8 +1,4 @@
-﻿/**
- * Every icon the \l8c-icon\ component can render, in alphabetical order.
- * \circle-help\ is the older Lucide name of \circle-question-mark\ and
- * renders the same glyph.
- */
+﻿/** Every icon the l8c-icon component can render, in alphabetical order. */
 export const ICON_NAMES = [
   'add',
   'align-justify',
@@ -90,14 +86,13 @@ export const ICON_NAMES = [
 
 export type IconName = (typeof ICON_NAMES)[number];
 
-/** Older names that render the same glyph as the current name */
+/** Older Lucide names that render the same glyph as the current name */
 export const ICON_ALIASES: Partial<Record<IconName, IconName>> = {
   'circle-help': 'circle-question-mark',
 };
 
 const ICON_NAME_SET: ReadonlySet<string> = new Set(ICON_NAMES);
 
-/** Whether \value\ is a known icon name; never throws */
 export function isIconName(value: unknown): value is IconName {
   return typeof value === 'string' && ICON_NAME_SET.has(value);
 }

@@ -39,7 +39,6 @@ const DIGITS = segmentDigits(DURATION_SEGMENT_MAX);
 const DEFAULT_SEGMENT_LABELS: readonly string[] = ['Days', 'Hours', 'Minutes', 'Seconds'];
 const DEFAULT_LEGACY_HINT = 'Stored value: {{value}}';
 
-/** Exactly four segment names; missing or non-string entries take the default */
 function segmentLabelsInput(value: readonly string[] | null | undefined): readonly string[] {
   const given = arrayInput<unknown>(SELECTOR, 'segmentLabels')(value);
   const labels = DEFAULT_SEGMENT_LABELS.map((fallback, index) => {
@@ -60,20 +59,9 @@ function segmentLabelsInput(value: readonly string[] | null | undefined): readon
 }
 
 /**
- * Duration entry as four segments, each labelled with its unit: days,
- * hours, minutes, seconds. A segment nobody filled in shows "--", so it
- * stays visible what is still missing.
- *
- * Typing fills the segments from the left and moves on by itself: a full
- * segment hands over, and so does a digit that cannot start a valid value
- * (a 7 in the minutes, which could never become 70). A segment never takes
- * a value above its maximum, so minutes and seconds stop at 59, hours at
- * 23 and days at 365.
- *
- * The value is emitted in the stored format "DD:HH:MM:SS" with empty
- * segments counted as zero, and stays empty while no segment is filled.
- * Read only (a results view) the same value is rendered as plain text.
- * All texts are finished strings - pass translated values from the host.
+ * Duration entry as four typed segments for days, hours, minutes and
+ * seconds that hand over to the next one by themselves. Emits "DD:HH:MM:SS",
+ * or "" while no segment is filled; read only it renders the value as text.
  */
 @Component({
   selector: 'l8c-duration-input',
@@ -95,18 +83,12 @@ export class L8cDurationInputComponent {
     transform: booleanInput(SELECTOR, 'disabled'),
   });
   error = input<boolean, BooleanInput>(false, { transform: booleanInput(SELECTOR, 'error') });
-  /**
-   * Accessible names of the four segments: days, hours, minutes, seconds.
-   * Missing or non-string entries fall back to the English defaults.
-   */
+  /** Accessible names of days, hours, minutes and seconds; missing entries use the English defaults */
   segmentLabels = input<readonly string[], readonly string[] | null | undefined>(
     DEFAULT_SEGMENT_LABELS,
     { transform: segmentLabelsInput },
   );
-  /**
-   * Text below the field for a stored value that is no duration;
-   * `{{value}}` is replaced with that value. Empty: no hint.
-   */
+  /** Text below the field for a stored value that is no duration, `{{value}}` is replaced; empty shows no hint */
   legacyHint = input<string, StringInput>(DEFAULT_LEGACY_HINT, {
     transform: stringInput(SELECTOR, 'legacyHint', DEFAULT_LEGACY_HINT),
   });
@@ -118,14 +100,8 @@ export class L8cDurationInputComponent {
 
   private readonly inputs = viewChildren<ElementRef<HTMLInputElement>>('segmentInput');
 
-  /** Segment texts follow the bound value, until the user edits them */
   protected segmentTexts = linkedSignal<string[]>(() => durationToSegments(this.value()));
 
-  /**
-   * Stored text that is not a duration. The field may have accepted free
-   * text once, so old values can hold anything; the value is shown next to
-   * the empty input instead of being dropped without a trace.
-   */
   protected legacyText = computed(() => {
     const text = this.value().trim();
     const hint = this.legacyHint();
@@ -151,7 +127,6 @@ export class L8cDurationInputComponent {
     }
   }
 
-  /** A single digit left in a segment is padded once it loses the focus */
   protected onBlur(index: number): void {
     const texts = this.segmentTexts();
     if (texts[index].length !== 1) {
@@ -177,11 +152,8 @@ export class L8cDurationInputComponent {
     focusSegment(this.inputs()[focusIndex]?.nativeElement);
   }
 
-  /**
-   * Rejected keystrokes leave the field with text the value binding does
-   * not know about, so the segments are written back by hand.
-   */
   private writeToDom(): void {
+    // Angular does not rewrite an input whose bound value is unchanged, so rejected keystrokes are reset by hand
     const texts = this.segmentTexts();
     this.inputs().forEach((ref, index) => {
       if (ref.nativeElement.value !== texts[index]) {

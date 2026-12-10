@@ -40,6 +40,10 @@ export interface DropdownOption {
   submenu?: DropdownOption[];
 }
 
+/**
+ * Dropdown menu that opens on hover or click and emits the chosen option.
+ * Options are plain strings or entries with icons and submenus.
+ */
 @Component({
   selector: 'l8c-dropdown',
   imports: [L8cIconComponent],
@@ -59,19 +63,16 @@ export class L8cDropdownComponent {
   readonly defaultValue = input<string, StringInput>('', {
     transform: stringInput(C, 'defaultValue', ''),
   });
-  // true shows the selected value, false always shows the default value
+  /** false: the toggle always shows the default value. Default true */
   readonly showSelectedValue = input<boolean, BooleanInput>(true, {
     transform: booleanInput(C, 'showSelectedValue', true),
   });
-  // Icon support
   readonly icon = input<IconName | undefined>(undefined);
   readonly iconAlternative = input<IconName | undefined>(undefined);
   readonly iconPosition = input<DropdownIconPosition, DropdownIconPosition | null | undefined>(
     'left',
     { transform: oneOf(C, 'iconPosition', ICON_POSITIONS, 'left') },
   );
-  // Optional custom styling
-  // Button/Toggle style
   readonly backgroundColor = input<string | undefined, StringInput>(undefined, {
     transform: optionalStringInput(C, 'backgroundColor'),
   });
@@ -84,10 +85,10 @@ export class L8cDropdownComponent {
   readonly color = input<string | undefined, StringInput>(undefined, {
     transform: optionalStringInput(C, 'color'),
   });
+  /** Px number or CSS length */
   readonly minWidth = input<number | string | undefined, CssLengthInput>(undefined, {
     transform: cssLengthInput(C, 'minWidth', undefined),
   });
-  // Menu style
   readonly menuBackgroundColor = input<string | undefined, StringInput>(undefined, {
     transform: optionalStringInput(C, 'menuBackgroundColor'),
   });
@@ -100,6 +101,7 @@ export class L8cDropdownComponent {
   readonly menuColor = input<string | undefined, StringInput>(undefined, {
     transform: optionalStringInput(C, 'menuColor'),
   });
+  /** Px number or CSS length */
   readonly menuMinWidth = input<number | string | undefined, CssLengthInput>(undefined, {
     transform: cssLengthInput(C, 'menuMinWidth', undefined),
   });
@@ -109,8 +111,6 @@ export class L8cDropdownComponent {
 
   readonly selectedValue = output<string>();
 
-  // Effective selection: follows the selected input, falls back to the
-  // default value, and can be overwritten by a local selection
   private readonly selectedState = linkedSignal(() => this.selected() || this.defaultValue());
 
   readonly open = signal(false);
@@ -127,7 +127,6 @@ export class L8cDropdownComponent {
 
   readonly hasSubmenus = computed(() => this.optionsWithSubmenus().length > 0);
 
-  /** `minWidth` as a CSS length (px numbers get their unit), or null when unset */
   readonly minWidthCss = computed(() => toCssLength(this.minWidth()));
   readonly menuMinWidthCss = computed(() => toCssLength(this.menuMinWidth()));
 

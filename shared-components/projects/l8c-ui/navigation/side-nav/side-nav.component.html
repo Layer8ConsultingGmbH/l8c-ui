@@ -4,14 +4,12 @@
   [style.width.px]="collapsed() ? collapsedWidth() : width()"
   [style.top]="topOffsetCss()"
 >
-  <!-- Top Slot (e.g. ProductSwitcher) -->
   @if (topTemplate(); as top) {
     <div class="nav-top">
       <ng-container *ngTemplateOutlet="top; context: { $implicit: collapsed() }" />
     </div>
   }
 
-  <!-- Header Slot -->
   @if (headerTemplate(); as header) {
     @if (!collapsed()) {
       <div class="nav-header">
@@ -20,16 +18,12 @@
     }
   }
 
-  <!-- Navigation Items -->
   <nav class="nav-items">
     <ul class="nav-list">
       @for (item of items(); track item.key) {
         <li class="nav-entry">
-          <!-- The help link sits next to the entry, never inside it: a click on
-               the link must not select the item -->
           <div class="nav-item-row">
             @if (isGroup(item)) {
-              <!-- A group only opens and closes its sub-items (flyout on the collapsed rail) -->
               <button
                 type="button"
                 class="nav-item nav-group"
@@ -123,7 +117,6 @@
           </div>
 
           @if (isGroup(item)) {
-            <!-- Collapsed: flyout with the sub-items next to the rail -->
             @if (collapsed() && flyoutItem() === item.key) {
               <div
                 class="nav-flyout"
@@ -162,8 +155,6 @@
               </div>
             }
 
-            <!-- Expanded: the sub-items beside a guide line. A closed group keeps
-                 them in the DOM, hidden and inert -->
             @if (!collapsed()) {
               <div
                 class="nav-group-panel"
@@ -222,14 +213,12 @@
     </ul>
   </nav>
 
-  <!-- Footer Slot: on both rails, the template adapts to the collapsed state -->
   @if (footerTemplate(); as footer) {
     <div class="nav-footer" [class.collapsed]="collapsed()">
       <ng-container *ngTemplateOutlet="footer; context: { $implicit: collapsed() }" />
     </div>
   }
 
-  <!-- Collapse Toggle -->
   <button
     type="button"
     class="collapse-toggle"

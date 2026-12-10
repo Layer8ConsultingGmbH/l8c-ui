@@ -38,6 +38,10 @@ function buttonIcon(value: ButtonIconType | null | undefined): ButtonIconType {
   return 'none';
 }
 
+/**
+ * Button with action variants, sizes and an optional icon. Without projected
+ * text it becomes a square icon-only button.
+ */
 @Component({
   selector: 'l8c-button',
   imports: [CommonModule, L8cIconComponent],
@@ -60,7 +64,7 @@ export class L8cButtonComponent implements AfterViewChecked {
   size = input<ButtonSize, ButtonSize | null | undefined>('default', {
     transform: oneOf('l8c-button', 'size', BUTTON_SIZES, 'default'),
   });
-  /** Icon-only buttons: semantic recoloring of icon + hover border (DS IconButton `tone`) */
+  /** Icon-only buttons: semantic color of the icon and the hover border */
   tone = input<ButtonTone, ButtonTone | null | undefined>('default', {
     transform: oneOf('l8c-button', 'tone', BUTTON_TONES, 'default'),
   });
@@ -71,11 +75,7 @@ export class L8cButtonComponent implements AfterViewChecked {
     transform: booleanInput('l8c-button', 'disabled'),
   });
   active = input<boolean, BooleanInput>(false, { transform: booleanInput('l8c-button', 'active') });
-  /**
-   * Fully rounded ends (`--radius-pill`) instead of `--surface-radius`; an icon-only
-   * button becomes round. Only the shape changes. Header actions (theme, search,
-   * language, sign in) are `size="mini" pill`, `ghost` or `primary` (DS Button `pill`).
-   */
+  /** Fully rounded ends; an icon-only button becomes round. Only the shape changes */
   pill = input<boolean, BooleanInput>(false, { transform: booleanInput('l8c-button', 'pill') });
   ariaLabel = input<string | undefined, StringInput>(undefined, {
     transform: optionalStringInput('l8c-button', 'ariaLabel'),
@@ -86,7 +86,6 @@ export class L8cButtonComponent implements AfterViewChecked {
   protected isHovered = signal(false);
 
   private label = viewChild.required<ElementRef<HTMLElement>>('label');
-  /** Whether text is projected next to the icon — icon-only styling must not apply then */
   protected hasText = signal(false);
 
   ngAfterViewChecked(): void {

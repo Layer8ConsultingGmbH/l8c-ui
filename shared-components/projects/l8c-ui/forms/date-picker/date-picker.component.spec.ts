@@ -99,7 +99,7 @@ describe('L8cDatePickerComponent', () => {
     expect(style.maxWidth).toBe('284px');
   });
 
-  it('opens the calendar on the selected month with the selected day marked', () => {
+  it('opens the calendar on the selected month with the selected day marked and weeks starting on Monday', () => {
     field().click();
     fixture.detectChanges();
 
@@ -109,7 +109,6 @@ describe('L8cDatePickerComponent', () => {
     expect(selected.classList.contains('selected')).toBe(true);
     expect(selected.getAttribute('aria-selected')).toBe('true');
     expect(selected.getAttribute('tabindex')).toBe('0');
-    // Weeks start on Monday: the grid starts on 23 February
     expect(fixture.nativeElement.querySelector('.day').getAttribute('data-date')).toBe(
       '2026-02-23',
     );
@@ -420,11 +419,10 @@ describe('L8cDatePickerComponent', () => {
       keyOnGrid('ArrowRight');
       picker().open();
       fixture.detectChanges();
-      // A second call keeps the open panel and its cursor
       expect(day('2026-03-08')!.getAttribute('tabindex')).toBe('0');
     });
 
-    it('closes from code without taking the focus to the field', () => {
+    it('closes from code without taking the focus to the field and does nothing while closed', () => {
       picker().open();
       fixture.detectChanges();
       picker().close();
@@ -433,7 +431,6 @@ describe('L8cDatePickerComponent', () => {
       expect(panel()).toBeNull();
       expect(field().getAttribute('aria-expanded')).toBe('false');
       expect(document.activeElement).not.toBe(field());
-      // Closing a closed picker changes nothing
       picker().close();
       expect(panel()).toBeNull();
     });

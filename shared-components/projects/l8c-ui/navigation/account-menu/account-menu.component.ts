@@ -19,6 +19,7 @@ export interface AccountMenuButton {
   isActive?: boolean;
 }
 
+/** Pill with the user name that opens a menu of actions, headers, dividers and button groups */
 @Component({
   selector: 'l8c-account-menu',
   imports: [L8cIconComponent],

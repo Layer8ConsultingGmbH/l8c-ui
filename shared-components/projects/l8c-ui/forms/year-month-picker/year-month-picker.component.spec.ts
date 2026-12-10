@@ -269,7 +269,6 @@ describe('L8cYearMonthPickerComponent', () => {
       fixture.detectChanges();
       expect(year(2025)!.disabled).toBe(true);
       expect(year(2027)!.disabled).toBe(false);
-      // the next block (2028 – 2039) is entirely after max
       expect((q('[data-nav="next"]') as HTMLButtonElement).disabled).toBe(true);
     });
   });

@@ -58,7 +58,7 @@ describe('L8cIconComponent', () => {
   });
 
   it('should render circle-help as the same glyph as circle-question-mark', () => {
-    // Compare the shapes themselves; Angular's template comments are no elements
+    // Compares element children, because Angular adds comment nodes to the svg
     const shapes = (name: string): string[] => {
       fixture.componentRef.setInput('name', name);
       fixture.detectChanges();

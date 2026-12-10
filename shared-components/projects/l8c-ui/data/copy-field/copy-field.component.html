@@ -12,7 +12,6 @@
     (clicked)="copy()"
   />
 </div>
-<!-- Always in the DOM, so screen readers announce the text when it appears -->
 <p class="copy-feedback" role="status">
   @if (copied()) {
     {{ copiedMessage() }}

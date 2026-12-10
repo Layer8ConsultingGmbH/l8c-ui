@@ -19,7 +19,6 @@
     font-family: var(--font-family);
     border-radius: var(--radius-md, 8px);
 
-    // Header Styles
     thead {
       tr.heading-row {
         background-color: var(--surface, #121b2d);
@@ -118,7 +117,6 @@
             }
           }
 
-          // Alignment Classes
           &.align-left {
             text-align: left;
           }
@@ -134,7 +132,6 @@
       }
     }
 
-    // Body Styles
     tbody {
       tr.body-row {
         background-color: var(--surface-2, #0f1726);
@@ -172,15 +169,13 @@
             }
           }
 
-          // Cell Type Styles
           &[data-cell-type='number'],
           &[data-cell-type='status'] {
             text-align: center;
           }
 
-          // One pill per DS Badge (components/core/Badge): semantic tone, pill shape.
-          // Variants: `.cell-badge` (hint after the value), `.value-badge` (the value
-          // itself), `.status-badge` (DS StatusBadge: adds the tone dot).
+          // Toned pill: `.cell-badge` is a hint after the value, `.value-badge` the value
+          // itself, `.status-badge` adds the tone dot
           .badge {
             display: inline-flex;
             align-items: center;
@@ -200,8 +195,7 @@
               flex-shrink: 0;
             }
 
-            // Pill tokens (text, -bg, -border) as the DS Badge; the literal
-            // values are only fallbacks for hosts without the tokens
+            // The literal values are only fallbacks for hosts without the tone tokens
             &,
             &[data-tone='neutral'] {
               color: var(--neutral, var(--text-muted, #98a3b8));
@@ -249,7 +243,6 @@
             }
           }
 
-          // Alignment Classes
           &.align-left {
             text-align: left;
           }
@@ -274,7 +267,6 @@
       }
     }
 
-    // Table Modifiers
     &.striped {
       tbody tr.body-row:nth-child(even) {
         background-color: var(--surface, #121b2d);

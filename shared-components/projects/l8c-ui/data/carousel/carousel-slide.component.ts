@@ -1,5 +1,6 @@
 import { Component, ChangeDetectionStrategy, ElementRef, inject } from '@angular/core';
 
+/** One slide of an l8c-carousel; only the active slide is shown */
 @Component({
   selector: 'l8c-carousel-slide',
   template: `

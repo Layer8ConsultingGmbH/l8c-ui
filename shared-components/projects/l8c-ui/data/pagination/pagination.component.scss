@@ -35,8 +35,7 @@
 
 .page-size-select {
   min-width: 60px;
-  // A minimum, not a fixed height: on wide screens the fluid font sizes grow
-  // and a fixed 28px clipped the value
+  // A minimum height, because a fixed one clips the value when the fluid font size grows
   min-height: 28px;
   box-sizing: border-box;
   padding: 4px var(--space-xs, 8px);
@@ -120,7 +119,6 @@
   }
 }
 
-// Responsive design
 @media (max-width: 640px) {
   .pagination-container {
     flex-direction: column;

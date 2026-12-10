@@ -72,7 +72,6 @@ describe('L8cFileInputComponent', () => {
 
     chooseNative(csv(), csv('second.csv'));
 
-    // One file unless multiple
     expect(host.chosen()?.map((f) => f.name)).toEqual(['questions.csv']);
     expect(native().value).toBe('');
   });
@@ -98,7 +97,6 @@ describe('L8cFileInputComponent', () => {
 
     remove.click();
     fixture.detectChanges();
-    // Plain items are not File objects, so nothing is left to hand back
     expect(host.chosen()).toEqual([]);
   });
 

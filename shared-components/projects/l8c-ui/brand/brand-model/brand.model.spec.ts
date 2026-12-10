@@ -84,7 +84,6 @@ describe('brand model helpers', () => {
     expect(rootProperty('--primary-rgb')).toBe('255, 0, 0');
     expect(rootProperty('--success-bg')).toBe('rgba(0, 170, 0, 0.14)');
     expect(rootProperty('--success-border')).toBe('rgba(0, 170, 0, 0.4)');
-    // Only hex colors can be split into channels; the stylesheet tint stays
     expect(rootProperty('--violet')).toBe('rgb(1, 2, 3)');
     expect(rootProperty('--status-done-bg')).toBe('');
     expect(rootProperty('--font-family')).toBe("'Inter', sans-serif");
@@ -112,7 +111,6 @@ describe('brand model helpers', () => {
       () =>
         ({
           getPropertyValue: (name: string) =>
-            // While reading, the applied inline value must be gone
             name === '--font-family' && rootProperty('--font-family')
               ? 'LEAKED'
               : (computed[name] ?? ''),
@@ -124,7 +122,6 @@ describe('brand model helpers', () => {
       expect(defaults.typography?.fontFamily).toBe('"Inter", system-ui, sans-serif');
       expect(defaults.typography?.fontWeight?.bold).toBe(700);
       expect(defaults.typography?.fontWeight?.normal).toBeUndefined();
-      // The applied value is back afterwards
       expect(rootProperty('--font-family')).toBe('Applied');
     } finally {
       spy.mockRestore();

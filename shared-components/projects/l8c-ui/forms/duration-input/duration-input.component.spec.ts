@@ -33,7 +33,6 @@ describe('L8cDurationInputComponent', () => {
       (unit as HTMLElement).textContent?.trim(),
     );
 
-  /** Type digit by digit into whatever segment currently has the focus */
   function type(digits: string): void {
     for (const digit of digits) {
       const element = document.activeElement as HTMLInputElement;

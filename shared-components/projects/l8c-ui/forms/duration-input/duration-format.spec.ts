@@ -94,8 +94,6 @@ describe('applySegmentDigits', () => {
   });
 
   it('carries a day value beyond the maximum into the hours', () => {
-    // "366" is past the cap, so the third digit starts the hours; a 6 can
-    // never become a valid two-digit hour, so the focus moves on again
     expect(applySegmentDigits(['', '', '', ''], max, 0, '366')).toEqual({
       texts: ['36', '06', '', ''],
       focusIndex: 2,

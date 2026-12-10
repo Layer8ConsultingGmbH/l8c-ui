@@ -1,9 +1,6 @@
 <div class="number-input-container">
   <div class="number-input-row">
     <div class="number-input" [class.disabled]="disabled()" [class.focused]="isFocused()">
-      <!-- A text field with the decimal keyboard instead of type="number": the
-           browsers disagree on what type="number" lets through (Firefox takes
-           any text), so the component filters keys and pastes itself -->
       <input
         type="text"
         class="number-field"
@@ -22,8 +19,6 @@
         (focus)="onFocus()"
         (blur)="onBlur()"
       />
-      <!-- The arrows are the only stepper; the arrow keys step as well, so
-           the buttons stay out of the tab order -->
       <div class="number-arrows">
         <button
           type="button"

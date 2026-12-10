@@ -16,20 +16,8 @@ const showTransform = booleanInput('l8c-notification-badge', 'show');
 
 /**
  * Unread count or bare dot pinned to the top right corner of the projected
- * element: an icon-only button, an avatar or a navigation entry (Design
- * System NotificationBadge). Hidden at a count of 0 unless `dot` or `show`
- * is set; counts above `max` read "99+".
- *
- * The badge is decorative for assistive technology (`aria-hidden`): the
- * wrapped control carries the count in its own name, for example
- * `ariaLabel="Notifications, 3 unread"`. It takes no pointer events, so a
- * click on it reaches the control below.
- *
- * ```html
- * <l8c-notification-badge [count]="unread()">
- *   <l8c-button icon="bell" [ariaLabel]="bellLabel()" />
- * </l8c-notification-badge>
- * ```
+ * element (Design System NotificationBadge). The badge is hidden from
+ * assistive technology: the wrapped control carries the count in its name.
  */
 @Component({
   selector: 'l8c-notification-badge',

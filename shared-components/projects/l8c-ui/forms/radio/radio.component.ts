@@ -12,14 +12,9 @@ const RADIO_APPEARANCES = ['plain', 'row'] as const;
 export type RadioAppearance = (typeof RADIO_APPEARANCES)[number];
 
 /**
- * Custom-styled radio button with a projected label.
- *
- * Group radios via the `name` input; the parent owns the selection state:
- * bind `[checked]` per option and react to `(checkedChange)`, which fires
- * with `true` when the option is picked.
- *
- * Appearances: 'plain' renders circle + label, 'row' renders a framed,
- * selectable row (highlighted while checked).
+ * Custom-styled radio button with a projected label. The parent owns the
+ * selection: bind `[checked]` per option and react to `(checkedChange)`.
+ * Appearance `plain` is circle and label, `row` a framed, selectable row.
  */
 @Component({
   selector: 'l8c-radio',

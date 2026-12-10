@@ -1,31 +1,9 @@
 ﻿import { isDevMode } from '@angular/core';
 
-/**
- * Input transforms shared by all components.
- *
- * Every transform coerces what a template or an attribute may hand in
- * (numbers as strings, `''` for boolean attributes) and falls back to a
- * safe value for anything else. An invalid value is reported once per
- * assignment with `console.warn` in dev mode so the mistake is visible
- * while developing, but never throws: the component keeps rendering with
- * its default instead of taking the host app down.
- *
- * Usage:
- *
- * ```ts
- * size = input<number, NumberInput>(24, {
- *   transform: numberInput('l8c-icon', 'size', 24, { min: 1, integer: true }),
- * });
- * ```
- */
-
-/** What a template may hand to a numeric input */
 export type NumberInput = number | string | null | undefined;
-/** What a template may hand to a boolean input (`''` for a bare attribute) */
+/** `''` is the bare attribute and reads as true */
 export type BooleanInput = boolean | string | null | undefined;
-/** What a template may hand to a string input */
 export type StringInput = string | number | null | undefined;
-/** What a template may hand to a width or other CSS length input */
 export type CssLengthInput = number | string | null | undefined;
 
 export interface NumberInputOptions {
@@ -78,10 +56,7 @@ function applyRange(value: number, options: NumberInputOptions): number {
   return result;
 }
 
-/**
- * Number input: accepts numbers and numeric strings, clamps to `min`/`max`,
- * falls back to `fallback` for anything that is not a finite number.
- */
+/** Accepts numbers and numeric strings, clamps to `min`/`max`; anything else warns and reads as `fallback` */
 export function numberInput(
   component: string,
   name: string,
@@ -128,10 +103,7 @@ export function optionalNumberInput(
   };
 }
 
-/**
- * Boolean input: `true`/`false`, the bare attribute (`''`) and the strings
- * `'true'`/`'false'`. Anything else is reported and read as `fallback`.
- */
+/** Accepts booleans, the bare attribute (`''`) and `'true'`/`'false'`; anything else warns and reads as `fallback` */
 export function booleanInput(
   component: string,
   name: string,
@@ -196,10 +168,7 @@ export function optionalStringInput(
   };
 }
 
-/**
- * Input limited to a set of literal values (`'small' | 'medium' | 'large'`).
- * Unknown values are reported and read as `fallback`.
- */
+/** Input limited to a set of literal values; unknown values warn and read as `fallback` */
 export function oneOf<T extends string>(
   component: string,
   name: string,
@@ -246,10 +215,7 @@ export function optionalOneOf<T extends string>(
   };
 }
 
-/**
- * Array input: anything that is not an array is reported and read as `[]`;
- * `null` and `undefined` entries are dropped.
- */
+/** Anything that is not an array warns and reads as `[]`; `null` and `undefined` entries are dropped */
 export function arrayInput<T>(
   component: string,
   name: string,
@@ -273,12 +239,7 @@ export function arrayInput<T>(
 const CSS_LENGTH =
   /^(auto|inherit|initial|unset|min-content|max-content|fit-content|0|[+]?(\d+\.?\d*|\.\d+)(px|em|rem|%|vw|vh|vmin|vmax|ch|ex|cm|mm|in|pt|pc)|(calc|min|max|clamp|var)\(.+\))$/i;
 
-/**
- * Width or other CSS length: a positive px number or a CSS length string
- * (`'100%'`, `'20rem'`, `'calc(â€¦)'`, `'var(â€¦)'`). Negative numbers, plain
- * numeric strings without a unit and other text are reported and read as
- * `fallback`. `''`, `null` and `undefined` read as `fallback` without a warning.
- */
+/** A px number >= 0 or a CSS length string such as `'100%'` or `'20rem'`; anything else warns and reads as `fallback` */
 export function cssLengthInput<F extends number | string | undefined>(
   component: string,
   name: string,
@@ -306,10 +267,7 @@ export function cssLengthInput<F extends number | string | undefined>(
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-/**
- * ISO date input (`YYYY-MM-DD`). Anything else is reported and read as
- * `undefined`. A `Date` is converted to its local calendar day.
- */
+/** ISO date `YYYY-MM-DD`, a `Date` reads as its local calendar day; anything else warns and reads as `undefined` */
 export function isoDateInput(
   component: string,
   name: string,
