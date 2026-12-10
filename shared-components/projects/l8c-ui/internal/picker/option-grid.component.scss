@@ -1,4 +1,4 @@
-@use './calendar-shared' as calendar;
+@use '../../styles/calendar';
 
 :host {
   @include calendar.option-grid;

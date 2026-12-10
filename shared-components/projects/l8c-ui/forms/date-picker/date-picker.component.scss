@@ -1,5 +1,5 @@
-@use '../../internal/picker/picker-shared' as picker;
-@use '../../internal/picker/calendar-shared' as calendar;
+@use '../../styles/picker';
+@use '../../styles/calendar';
 
 :host {
   display: inline-block;
