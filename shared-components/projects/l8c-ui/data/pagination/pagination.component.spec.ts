@@ -17,6 +17,19 @@ describe('L8cPaginationComponent', () => {
     return fixture.nativeElement.querySelector(`[aria-label="${label}"]`);
   }
 
+  function setInputs(inputs: Record<string, unknown>): void {
+    for (const [name, value] of Object.entries(inputs)) {
+      fixture.componentRef.setInput(name, value);
+    }
+    fixture.detectChanges();
+  }
+
+  function selectPageSize(size: string): void {
+    const select: HTMLSelectElement = fixture.nativeElement.querySelector('.page-size-select');
+    select.value = size;
+    select.dispatchEvent(new Event('change'));
+  }
+
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [L8cPaginationComponent],
@@ -26,11 +39,7 @@ describe('L8cPaginationComponent', () => {
     component = fixture.componentInstance;
     events = [];
     component.pageChange.subscribe((event) => events.push(event));
-    fixture.componentRef.setInput('currentPage', 0);
-    fixture.componentRef.setInput('totalPages', 3);
-    fixture.componentRef.setInput('totalItems', 30);
-    fixture.componentRef.setInput('pageSize', 10);
-    fixture.detectChanges();
+    setInputs({ currentPage: 0, totalPages: 3, totalItems: 30, pageSize: 10 });
   });
 
   it('should create', () => {
@@ -44,20 +53,21 @@ describe('L8cPaginationComponent', () => {
     expect(buttons[0].getAttribute('aria-current')).toBe('page');
   });
 
-  it('should window the visible pages around the current page', () => {
-    fixture.componentRef.setInput('totalPages', 20);
-    fixture.componentRef.setInput('currentPage', 10);
-    fixture.detectChanges();
+  it.each([
+    {
+      name: 'should window the visible pages around the current page',
+      currentPage: 10,
+      visible: [8, 9, 10, 11, 12],
+    },
+    {
+      name: 'should clamp the window at the end of the page range',
+      currentPage: 19,
+      visible: [15, 16, 17, 18, 19],
+    },
+  ])('$name', ({ currentPage, visible }) => {
+    setInputs({ totalPages: 20, currentPage });
 
-    expect(component.visiblePages()).toEqual([8, 9, 10, 11, 12]);
-  });
-
-  it('should clamp the window at the end of the page range', () => {
-    fixture.componentRef.setInput('totalPages', 20);
-    fixture.componentRef.setInput('currentPage', 19);
-    fixture.detectChanges();
-
-    expect(component.visiblePages()).toEqual([15, 16, 17, 18, 19]);
+    expect(component.visiblePages()).toEqual(visible);
   });
 
   it('should show the page info text with start, end and total', () => {
@@ -66,97 +76,95 @@ describe('L8cPaginationComponent', () => {
   });
 
   it('should cap the end item at the total item count', () => {
-    fixture.componentRef.setInput('currentPage', 2);
-    fixture.componentRef.setInput('totalItems', 25);
-    fixture.detectChanges();
+    setInputs({ currentPage: 2, totalItems: 25 });
 
     expect(component.endItem()).toBe(25);
   });
 
-  it('should emit pageChange when another page is clicked', () => {
-    pageButtons()[2].click();
+  it.each([
+    {
+      name: 'should emit pageChange when another page is clicked',
+      index: 2,
+      emitted: [{ page: 2, size: 10 }],
+    },
+    { name: 'should not emit when the current page is clicked', index: 0, emitted: [] },
+  ])('$name', ({ index, emitted }) => {
+    pageButtons()[index].click();
 
-    expect(events).toEqual([{ page: 2, size: 10 }]);
+    expect(events).toEqual(emitted);
   });
 
-  it('should not emit when the current page is clicked', () => {
-    pageButtons()[0].click();
+  it.each([
+    {
+      name: 'should disable previous/first on the first page and navigate next/last',
+      currentPage: 0,
+      disabled: ['Previous page', 'First page'],
+      clicked: ['Next page', 'Last page'],
+      emitted: [
+        { page: 1, size: 10 },
+        { page: 2, size: 10 },
+      ],
+    },
+    {
+      name: 'should disable next/last on the last page and navigate previous/first',
+      currentPage: 2,
+      disabled: ['Next page', 'Last page'],
+      clicked: ['Previous page', 'First page'],
+      emitted: [
+        { page: 1, size: 10 },
+        { page: 0, size: 10 },
+      ],
+    },
+  ])('$name', ({ currentPage, disabled, clicked, emitted }) => {
+    setInputs({ currentPage });
 
-    expect(events).toEqual([]);
-  });
+    expect(disabled.map((label) => navButton(label).disabled)).toEqual([true, true]);
 
-  it('should disable previous/first on the first page and navigate next/last', () => {
-    expect(navButton('Previous page').disabled).toBe(true);
-    expect(navButton('First page').disabled).toBe(true);
+    clicked.forEach((label) => navButton(label).click());
 
-    navButton('Next page').click();
-    navButton('Last page').click();
-
-    expect(events).toEqual([
-      { page: 1, size: 10 },
-      { page: 2, size: 10 },
-    ]);
-  });
-
-  it('should disable next/last on the last page and navigate previous/first', () => {
-    fixture.componentRef.setInput('currentPage', 2);
-    fixture.detectChanges();
-
-    expect(navButton('Next page').disabled).toBe(true);
-    expect(navButton('Last page').disabled).toBe(true);
-
-    navButton('Previous page').click();
-    navButton('First page').click();
-
-    expect(events).toEqual([
-      { page: 1, size: 10 },
-      { page: 0, size: 10 },
-    ]);
+    expect(events).toEqual(emitted);
   });
 
   it('should hide first/last buttons when showFirstLast is false', () => {
-    fixture.componentRef.setInput('showFirstLast', false);
-    fixture.detectChanges();
+    setInputs({ showFirstLast: false });
 
     expect(navButton('First page')).toBeNull();
     expect(navButton('Last page')).toBeNull();
   });
 
   it('should hide the page info when disabled or empty', () => {
-    fixture.componentRef.setInput('showPageInfo', false);
-    fixture.detectChanges();
+    setInputs({ showPageInfo: false });
     expect(fixture.nativeElement.querySelector('.page-info')).toBeNull();
 
-    fixture.componentRef.setInput('showPageInfo', true);
-    fixture.componentRef.setInput('totalItems', 0);
-    fixture.detectChanges();
+    setInputs({ showPageInfo: true, totalItems: 0 });
     expect(fixture.nativeElement.querySelector('.page-info')).toBeNull();
   });
 
-  it('should emit page 0 with the new size when the page size changes', () => {
-    const select: HTMLSelectElement = fixture.nativeElement.querySelector('.page-size-select');
-    select.value = '25';
-    select.dispatchEvent(new Event('change'));
+  it.each([
+    {
+      name: 'should emit page 0 with the new size when the page size changes',
+      size: '25',
+      pageSize: 25,
+      emitted: [{ page: 0, size: 25 }],
+    },
+    {
+      name: 'should not emit when the same page size is re-selected',
+      size: '10',
+      pageSize: 10,
+      emitted: [],
+    },
+  ])('$name', ({ size, pageSize, emitted }) => {
+    selectPageSize(size);
 
-    expect(component.pageSize()).toBe(25);
-    expect(events).toEqual([{ page: 0, size: 25 }]);
-  });
-
-  it('should not emit when the same page size is re-selected', () => {
-    const select: HTMLSelectElement = fixture.nativeElement.querySelector('.page-size-select');
-    select.value = '10';
-    select.dispatchEvent(new Event('change'));
-
-    expect(events).toEqual([]);
+    expect(component.pageSize()).toBe(pageSize);
+    expect(events).toEqual(emitted);
   });
 
   describe('input validation', () => {
     const warn = spyOnConsoleWarn();
 
     it('falls back for non-numeric totalPages and clamps a negative currentPage', () => {
-      fixture.componentRef.setInput('totalPages', 'many' as unknown as number);
-      fixture.componentRef.setInput('currentPage', -3);
-      fixture.detectChanges();
+      setInputs({ totalPages: 'many', currentPage: -3 });
 
       expect(component.totalPages()).toBe(0);
       expect(component.currentPage()).toBe(0);
@@ -165,9 +173,7 @@ describe('L8cPaginationComponent', () => {
     });
 
     it('parses numeric strings and rounds maxVisiblePages to at least 1', () => {
-      fixture.componentRef.setInput('totalPages', '4');
-      fixture.componentRef.setInput('maxVisiblePages', 0);
-      fixture.detectChanges();
+      setInputs({ totalPages: '4', maxVisiblePages: 0 });
 
       expect(component.totalPages()).toBe(4);
       expect(component.maxVisiblePages()).toBe(1);
@@ -175,8 +181,7 @@ describe('L8cPaginationComponent', () => {
     });
 
     it('drops page size options that are no positive integer', () => {
-      fixture.componentRef.setInput('pageSizeOptions', [10, 0, -5, 2.5, 'x', 25]);
-      fixture.detectChanges();
+      setInputs({ pageSizeOptions: [10, 0, -5, 2.5, 'x', 25] });
 
       const options = Array.from(
         fixture.nativeElement.querySelectorAll('.page-size-select option'),
@@ -186,9 +191,7 @@ describe('L8cPaginationComponent', () => {
     });
 
     it('treats an invalid pageSize model value as 1 in the page info', () => {
-      fixture.componentRef.setInput('pageSize', Number.NaN);
-      fixture.componentRef.setInput('currentPage', 2);
-      fixture.detectChanges();
+      setInputs({ pageSize: Number.NaN, currentPage: 2 });
 
       expect(component.safePageSize()).toBe(1);
       expect(component.startItem()).toBe(3);

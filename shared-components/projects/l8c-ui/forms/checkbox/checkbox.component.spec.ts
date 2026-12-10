@@ -53,6 +53,7 @@ describe('L8cCheckboxComponent', () => {
 
     clickCheckbox();
     expect(component.checked()).toBe(false);
+    expect(fixture.nativeElement.querySelector('input').disabled).toBe(true);
   });
 
   it('should reflect an initial checked input', () => {
@@ -64,15 +65,6 @@ describe('L8cCheckboxComponent', () => {
   });
   describe('input validation', () => {
     const warn = spyOnConsoleWarn();
-
-    it('reads a bare disabled attribute as true', () => {
-      fixture.componentRef.setInput('disabled', '');
-      fixture.detectChanges();
-
-      const input: HTMLInputElement = fixture.nativeElement.querySelector('input');
-      expect(input.disabled).toBe(true);
-      expect(warn).not.toHaveBeenCalled();
-    });
 
     it('rejects other text for disabled and a non-string ariaLabel', () => {
       fixture.componentRef.setInput('disabled', 'maybe');

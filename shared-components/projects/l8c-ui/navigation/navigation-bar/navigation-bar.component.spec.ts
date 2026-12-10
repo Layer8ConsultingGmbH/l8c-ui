@@ -7,6 +7,19 @@ describe('L8cNavigationBarComponent', () => {
   let fixture: ComponentFixture<L8cNavigationBarComponent>;
   let selected: number[];
 
+  const navItems = (): HTMLElement[] =>
+    Array.from(fixture.nativeElement.querySelectorAll('.nav-item'));
+  const texts = () => navItems().map((item) => item.textContent?.trim());
+  const ellipses = (): HTMLElement[] =>
+    Array.from(fixture.nativeElement.querySelectorAll('.nav-ellipsis'));
+  const range = (first: number, last: number) =>
+    Array.from({ length: last - first + 1 }, (_, i) => String(first + i));
+
+  function setActive(position: number): void {
+    fixture.componentRef.setInput('activeItem', position);
+    fixture.detectChanges();
+  }
+
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [L8cNavigationBarComponent],
@@ -25,46 +38,44 @@ describe('L8cNavigationBarComponent', () => {
   });
 
   it('should render one numbered button per item and mark the active one', () => {
-    fixture.componentRef.setInput('activeItem', 3);
-    fixture.detectChanges();
+    setActive(3);
 
-    const items = fixture.nativeElement.querySelectorAll('.nav-item');
+    const items = navItems();
     expect(items.length).toBe(5);
     expect(items[2].classList.contains('active')).toBe(true);
   });
 
   it('should emit the clicked item number', () => {
-    fixture.nativeElement.querySelectorAll('.nav-item')[3].click();
+    navItems()[3].click();
 
     expect(selected).toEqual([4]);
   });
 
-  it('should navigate to the previous item but not before the first', () => {
-    fixture.componentRef.setInput('activeItem', 2);
-    fixture.detectChanges();
+  it.each([
+    {
+      name: 'should navigate to the previous item but not before the first',
+      from: 2,
+      edge: 1,
+      step: () => component.onPrevious(),
+      canStep: () => component.canGoPrevious(),
+    },
+    {
+      name: 'should navigate to the next item but not past the last',
+      from: 4,
+      edge: 5,
+      step: () => component.onNext(),
+      canStep: () => component.canGoNext(),
+    },
+  ])('$name', ({ from, edge, step, canStep }) => {
+    setActive(from);
 
-    component.onPrevious();
-    expect(selected).toEqual([1]);
+    step();
+    expect(selected).toEqual([edge]);
 
-    fixture.componentRef.setInput('activeItem', 1);
-    fixture.detectChanges();
-    component.onPrevious();
-    expect(selected).toEqual([1]);
-    expect(component.canGoPrevious()).toBe(false);
-  });
-
-  it('should navigate to the next item but not past the last', () => {
-    fixture.componentRef.setInput('activeItem', 4);
-    fixture.detectChanges();
-
-    component.onNext();
-    expect(selected).toEqual([5]);
-
-    fixture.componentRef.setInput('activeItem', 5);
-    fixture.detectChanges();
-    component.onNext();
-    expect(selected).toEqual([5]);
-    expect(component.canGoNext()).toBe(false);
+    setActive(edge);
+    step();
+    expect(selected).toEqual([edge]);
+    expect(canStep()).toBe(false);
   });
 
   it('should jump to a valid item and clear the input', () => {
@@ -91,16 +102,14 @@ describe('L8cNavigationBarComponent', () => {
     fixture.componentRef.setInput('hideCompletedLabel', 'Hide answered');
     fixture.detectChanges();
 
-    let items = fixture.nativeElement.querySelectorAll('.nav-item');
+    const items = navItems();
     expect(items[1].classList.contains('completed')).toBe(true);
     expect(items[3].classList.contains('completed')).toBe(true);
 
     component.onToggleCompleted();
     fixture.detectChanges();
 
-    items = fixture.nativeElement.querySelectorAll('.nav-item');
-    expect(items.length).toBe(3);
-    expect(Array.from(items).map((item: any) => item.textContent.trim())).toEqual(['1', '3', '5']);
+    expect(texts()).toEqual(['1', '3', '5']);
   });
 
   it('should not render the visibility toggle by default', () => {
@@ -114,62 +123,59 @@ describe('L8cNavigationBarComponent', () => {
     fixture.componentRef.setInput('itemAriaLabel', 'Question');
     fixture.detectChanges();
 
-    const items = fixture.nativeElement.querySelectorAll('.nav-item');
+    const items = navItems();
     expect(items[1].querySelector('l8c-icon')).toBeTruthy();
     expect(items[1].getAttribute('aria-label')).toBe('Info 2');
     expect(items[0].getAttribute('aria-label')).toBe('Question 1');
   });
 
   describe('windowing', () => {
-    const texts = () =>
-      Array.from(fixture.nativeElement.querySelectorAll('.nav-item')).map((item: any) =>
-        item.textContent.trim(),
-      );
-
     beforeEach(() => {
       fixture.componentRef.setInput('totalItems', 42);
       fixture.componentRef.setInput('maxVisibleItems', 10);
     });
 
-    it('should render at most maxVisibleItems numbers, starting at the beginning', () => {
-      fixture.componentRef.setInput('activeItem', 1);
-      fixture.detectChanges();
+    it.each([
+      {
+        name: 'should render at most maxVisibleItems numbers, starting at the beginning',
+        active: 1,
+        first: 1,
+        last: 10,
+        ellipsisCount: 1,
+      },
+      {
+        name: 'should center the window on the active item',
+        active: 20,
+        first: 15,
+        last: 24,
+        ellipsisCount: 2,
+      },
+      {
+        name: 'should clamp the window at the end',
+        active: 42,
+        first: 33,
+        last: 42,
+        ellipsisCount: 1,
+      },
+    ])('$name', ({ active, first, last, ellipsisCount }) => {
+      setActive(active);
 
-      expect(texts()).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10']);
-      expect(fixture.nativeElement.querySelectorAll('.nav-ellipsis').length).toBe(1);
-    });
-
-    it('should center the window on the active item', () => {
-      fixture.componentRef.setInput('activeItem', 20);
-      fixture.detectChanges();
-
-      expect(texts()[0]).toBe('15');
-      expect(texts()[9]).toBe('24');
-      expect(fixture.nativeElement.querySelectorAll('.nav-ellipsis').length).toBe(2);
-    });
-
-    it('should clamp the window at the end', () => {
-      fixture.componentRef.setInput('activeItem', 42);
-      fixture.detectChanges();
-
-      expect(texts()[0]).toBe('33');
-      expect(texts()[9]).toBe('42');
+      expect(texts()).toEqual(range(first, last));
+      expect(ellipses().length).toBe(ellipsisCount);
     });
 
     it('should page the window via the ellipsis buttons', () => {
-      fixture.componentRef.setInput('activeItem', 20);
-      fixture.detectChanges();
+      setActive(20);
 
-      const ellipses = fixture.nativeElement.querySelectorAll('.nav-ellipsis');
-      ellipses[0].click();
-      ellipses[1].click();
+      const [before, after] = ellipses();
+      before.click();
+      after.click();
 
       expect(selected).toEqual([5, 34]);
     });
 
     it('should show "active / total"', () => {
-      fixture.componentRef.setInput('activeItem', 7);
-      fixture.detectChanges();
+      setActive(7);
 
       expect(fixture.nativeElement.querySelector('.navigation-count').textContent.trim()).toBe(
         '7 / 42',
@@ -182,7 +188,7 @@ describe('L8cNavigationBarComponent', () => {
       component.onToggleCompleted();
       fixture.detectChanges();
 
-      expect(texts()).toEqual(['4', '5', '6', '7', '8', '9', '10', '11', '12', '13']);
+      expect(texts()).toEqual(range(4, 13));
     });
   });
 
@@ -213,7 +219,7 @@ describe('L8cNavigationBarComponent', () => {
       fixture.detectChanges();
 
       expect(component.totalItems()).toBe(0);
-      expect(fixture.nativeElement.querySelectorAll('.nav-item').length).toBe(0);
+      expect(navItems()).toEqual([]);
       expect(warn).toHaveBeenCalledTimes(1);
     });
 

@@ -91,17 +91,14 @@ describe('L8cStatusComponent', () => {
       expect(warn).toHaveBeenCalledTimes(1);
     });
 
-    it('reads a null status as an empty neutral chip and stringifies numbers', () => {
-      plain.componentRef.setInput('status', null as unknown as string);
+    it('reads a status that is no text as an empty neutral chip and warns', () => {
+      plain.componentRef.setInput('status', {} as unknown as string);
       plain.detectChanges();
-      expect(plain.nativeElement.querySelector('.status-badge').getAttribute('data-tone')).toBe(
-        'neutral',
-      );
 
-      plain.componentRef.setInput('status', 404 as unknown as string);
-      plain.detectChanges();
-      expect(plain.nativeElement.querySelector('.status-badge').textContent.trim()).toBe('404');
-      expect(warn).not.toHaveBeenCalled();
+      const chip = plain.nativeElement.querySelector('.status-badge');
+      expect(chip.textContent.trim()).toBe('');
+      expect(chip.getAttribute('data-tone')).toBe('neutral');
+      expect(warn).toHaveBeenCalledTimes(1);
     });
   });
 });

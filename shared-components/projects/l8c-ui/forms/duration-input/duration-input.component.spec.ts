@@ -37,7 +37,6 @@ describe('L8cDurationInputComponent', () => {
   function type(digits: string): void {
     for (const digit of digits) {
       const element = document.activeElement as HTMLInputElement;
-      // The browser blocks a digit past the segment length through maxlength
       if (element.value.length >= element.maxLength) {
         return;
       }
@@ -66,20 +65,34 @@ describe('L8cDurationInputComponent', () => {
     expect(units()).toEqual(['D', 'H', 'M', 'S']);
   });
 
-  it('moves on to the next segment once two digits are typed', () => {
-    segments()[1].focus();
-    type('1111');
+  it.each([
+    {
+      name: 'moves on to the next segment once two digits are typed',
+      segment: 1,
+      digits: '1111',
+      shown: ['', '11', '11', ''],
+      emitted: '00:11:11:00',
+    },
+    {
+      name: 'moves on right away when a digit cannot start a valid value',
+      segment: 2,
+      digits: '75',
+      shown: ['', '', '07', '5'],
+      emitted: '00:00:07:05',
+    },
+    {
+      name: 'takes three digits of days up to a year',
+      segment: 0,
+      digits: '365',
+      shown: ['365', '', '', ''],
+      emitted: '365:00:00:00',
+    },
+  ])('$name', ({ segment, digits, shown, emitted }) => {
+    segments()[segment].focus();
+    type(digits);
 
-    expect(texts()).toEqual(['', '11', '11', '']);
-    expect(host.emitted()).toBe('00:11:11:00');
-  });
-
-  it('moves on right away when a digit cannot start a valid value', () => {
-    segments()[2].focus();
-    type('75');
-
-    expect(texts()).toEqual(['', '', '07', '5']);
-    expect(host.emitted()).toBe('00:00:07:05');
+    expect(texts()).toEqual(shown);
+    expect(host.emitted()).toBe(emitted);
   });
 
   it('pads a lone digit on blur and fills untouched segments with zeros', () => {
@@ -90,14 +103,6 @@ describe('L8cDurationInputComponent', () => {
 
     expect(texts()).toEqual(['', '01', '', '']);
     expect(host.emitted()).toBe('00:01:00:00');
-  });
-
-  it('takes three digits of days up to a year', () => {
-    segments()[0].focus();
-    type('365');
-
-    expect(texts()).toEqual(['365', '', '', '']);
-    expect(host.emitted()).toBe('365:00:00:00');
   });
 
   it('jumps between segments with ":" and the arrow keys', () => {
@@ -132,22 +137,25 @@ describe('L8cDurationInputComponent', () => {
     expect(texts()).toEqual(['00', '12', '30', '00']);
   });
 
-  it('reads a saved value with its units when read only', () => {
+  it.each([
+    {
+      name: 'reads a saved value with its units when read only',
+      value: '99:23:59:59',
+      text: '99D 23H 59M 59S',
+    },
+    {
+      name: 'marks the segments of a missing value when read only',
+      value: '',
+      text: '--D --H --M --S',
+    },
+  ])('$name', ({ value, text }) => {
     host.readOnly.set(true);
-    host.value.set('99:23:59:59');
+    host.value.set(value);
     fixture.detectChanges();
 
     const display = fixture.nativeElement.querySelector('.duration-input');
-    expect(display.textContent.replace(/\s+/g, ' ').trim()).toBe('99D 23H 59M 59S');
+    expect(display.textContent.replace(/\s+/g, ' ').trim()).toBe(text);
     expect(segments()).toEqual([]);
-  });
-
-  it('marks the segments of a missing value when read only', () => {
-    host.readOnly.set(true);
-    fixture.detectChanges();
-
-    const display = fixture.nativeElement.querySelector('.duration-input');
-    expect(display.textContent.replace(/\s+/g, ' ').trim()).toBe('--D --H --M --S');
   });
 
   it('keeps a stored value that is not a duration visible', () => {

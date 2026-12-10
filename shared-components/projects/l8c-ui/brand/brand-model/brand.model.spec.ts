@@ -5,7 +5,6 @@ import {
   mergeBrandConfig,
   readBrandDefaults,
 } from './brand.model';
-import { BRAND_EDITOR_LABELS, mergeBrandEditorLabels } from '@l8c/ui/brand/brand-editor';
 
 describe('brand model helpers', () => {
   function rootProperty(name: string): string {
@@ -123,18 +122,5 @@ describe('brand model helpers', () => {
     expect(defaults.typography?.fontWeight?.bold).toBe(700);
     expect(defaults.typography?.fontWeight?.normal).toBeUndefined();
     expect(rootProperty('--font-family')).toBe('Applied');
-  });
-
-  it('lays passed labels over the English defaults', () => {
-    const labels = mergeBrandEditorLabels({
-      title: 'Brand',
-      colors: { token: { primary: { label: 'Primary color', description: 'Buttons' } } },
-    });
-
-    expect(labels.title).toBe('Brand');
-    expect(labels.actions.save).toBe(BRAND_EDITOR_LABELS.actions.save);
-    expect(labels.colors.token['primary'].label).toBe('Primary color');
-    expect(labels.colors.token['bg']).toEqual(BRAND_EDITOR_LABELS.colors.token['bg']);
-    expect(mergeBrandEditorLabels(null)).toEqual(BRAND_EDITOR_LABELS);
   });
 });

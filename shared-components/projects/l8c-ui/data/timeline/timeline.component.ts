@@ -23,7 +23,9 @@ import {
   stringInput,
   warnInvalidInput,
 } from '@l8c/ui/internal';
+import { BarState, barPeriod, barSpans } from './timeline-bars';
 import {
+  MAX_DAYS,
   MONTH_NAMES,
   MONTH_SHORT_NAMES,
   TIMELINE_LANGS,
@@ -55,12 +57,9 @@ const SELECTOR = 'l8c-timeline';
 const NAME_WIDTH = 176;
 const DAYS_INSET = 4;
 const FALLBACK_WIDTH = 850;
-const MAX_DAYS = 366;
 const MIN_DAY_WIDTH: Record<TimelineLevel, number> = { days: 26, weeks: 8, months: 2 };
 const FINE_DAY_WIDTH = 6;
 const BAR_LABEL_WIDTH = 76;
-
-type HalfDay = 'off' | 'empty' | 'present' | 'absent' | 'requested';
 
 interface HeaderText {
   label: string;
@@ -83,7 +82,7 @@ interface OffDay {
 
 interface Bar {
   start: number;
-  state: 'present' | 'absent' | 'requested';
+  state: BarState;
   col: string;
   label: string;
   tip: string;
@@ -170,18 +169,6 @@ function span(start: number, days: number): string {
 function isWeekend(date: Date): boolean {
   const weekday = date.getUTCDay();
   return weekday === 0 || weekday === 6;
-}
-
-function daysToWorkingDay(edge: string, step: 1 | -1, isOff: (iso: string) => boolean): number {
-  if (!isOff(edge)) {
-    return 0;
-  }
-  for (let days = 1; days <= MAX_DAYS; days++) {
-    if (!isOff(addDays(edge, step * days))) {
-      return days;
-    }
-  }
-  return 0;
 }
 
 /**
@@ -335,7 +322,6 @@ export class L8cTimelineComponent {
     const fine = dayWidth >= FINE_DAY_WIDTH;
 
     const isos: string[] = [];
-    const off: boolean[] = [];
     const days: DayCell[] = [];
     const offDays: OffDay[] = [];
     const yearStarts: number[] = [];
@@ -348,7 +334,6 @@ export class L8cTimelineComponent {
       const closedLabel = closed.get(iso);
       const isOff = isWeekend(date) || closedLabel !== undefined;
       isos.push(iso);
-      off.push(isOff);
       if (i === 0 || (date.getUTCMonth() === 0 && date.getUTCDate() === 1)) {
         yearStarts.push(i);
       }
@@ -426,8 +411,6 @@ export class L8cTimelineComponent {
             .map((start) => span(start, 1));
 
     const isOffDay = (iso: string): boolean => isWeekend(utcDate(iso)) || closed.has(iso);
-    const lead = daysToWorkingDay(from, -1, isOffDay);
-    const trail = daysToWorkingDay(to, 1, isOffDay);
     const todayIndex = daysBetween(from, today);
     return {
       count,
@@ -435,16 +418,7 @@ export class L8cTimelineComponent {
       dayWidth,
       fine,
       scrolls: count * minDay > available,
-      bridging: {
-        from: addDays(from, -lead),
-        to: addDays(to, trail),
-        lead,
-        off: [
-          ...Array.from({ length: lead }, (_, k) => isOffDay(addDays(from, k - lead))),
-          ...off,
-          ...Array.from({ length: trail }, (_, k) => isOffDay(addDays(to, k + 1))),
-        ],
-      },
+      period: barPeriod(from, to, isOffDay),
       columns: `${NAME_WIDTH + DAYS_INSET}px repeat(${2 * count}, minmax(0, 1fr))`,
       minWidth: Math.ceil(NAME_WIDTH + 2 * DAYS_INSET + count * minDay),
       years,
@@ -503,9 +477,8 @@ export class L8cTimelineComponent {
   });
 
   protected readonly rowViews = computed(() => {
-    const { count, isos, bridging, dayWidth, fine } = this.layout();
-    const { from, to, lead, off } = bridging;
-    const base: HalfDay = this.showPresent() ? 'present' : 'empty';
+    const { isos, period, dayWidth, fine } = this.layout();
+    const showPresent = this.showPresent();
     const lang = this.lang();
     const labels = { absent: this.absentLabel(), requested: this.requestedLabel() };
     const fromNoon = ` (${this.fromNoonLabel()})`;
@@ -513,72 +486,28 @@ export class L8cTimelineComponent {
     const separator = ` ${this.rangeSeparator()} `;
 
     return this.orderedRows().map((row) => {
-      const rank = new Uint8Array(2 * off.length);
-      for (const entry of row.entries) {
-        if (entry.to < from || entry.from > to) {
-          continue;
-        }
-        const afternoonOnly = entry.startsAtNoon && entry.from === entry.to;
-        const first =
-          entry.from < from ? 0 : 2 * daysBetween(from, entry.from) + (entry.startsAtNoon ? 1 : 0);
-        const last =
-          entry.to > to
-            ? rank.length - 1
-            : 2 * daysBetween(from, entry.to) + (entry.endsAtNoon && !afternoonOnly ? 0 : 1);
-        const value = entry.state === 'absent' ? 2 : 1;
-        for (let half = first; half <= last; half++) {
-          rank[half] = Math.max(rank[half], value);
-        }
-      }
-      const halves: HalfDay[] = Array.from(rank, (value, half) =>
-        off[half >> 1] ? 'off' : value === 2 ? 'absent' : value === 1 ? 'requested' : base,
-      );
-
-      const bridged = halves.slice();
-      for (let start = 0; start < halves.length; start++) {
-        if (halves[start] !== 'off') {
-          continue;
-        }
-        let end = start;
-        while (halves[end + 1] === 'off') {
-          end++;
-        }
-        const before = halves[start - 1];
-        if (before !== undefined && before === halves[end + 1] && (before !== 'present' || !fine)) {
-          bridged.fill(before, start, end + 1);
-        }
-        start = end;
-      }
-
-      const filled = bridged.slice(2 * lead, 2 * (lead + count));
-      const bars: Bar[] = [];
-      for (let start = 0; start < filled.length; start++) {
-        const state = filled[start];
-        let end = start;
-        while (filled[end + 1] === state) {
-          end++;
-        }
-        const col = `${2 + start} / ${3 + end}`;
-        if (state === 'present') {
-          bars.push({ start, state, col, label: '', tip: '' });
-        } else if (state === 'absent' || state === 'requested') {
+      const bars = barSpans(row.entries, period, { showPresent, fine }).map(
+        ({ state, start, end }): Bar => {
+          const col = `${2 + start} / ${3 + end}`;
+          if (state === 'present') {
+            return { start, state, col, label: '', tip: '' };
+          }
           const firstDay = isos[start >> 1];
           const lastDay = isos[end >> 1];
           const head = formatDay(firstDay, lang) + (start % 2 ? fromNoon : '');
           const tail = end % 2 ? '' : untilNoon;
-          const period =
+          const days =
             firstDay === lastDay ? head + tail : head + separator + formatDay(lastDay, lang) + tail;
           const wide = ((end - start + 1) * dayWidth) / 2 >= BAR_LABEL_WIDTH;
-          bars.push({
+          return {
             start,
             state,
             col,
             label: wide ? labels[state] : '',
-            tip: `${row.name}: ${labels[state]}, ${period}`,
-          });
-        }
-        start = end;
-      }
+            tip: `${row.name}: ${labels[state]}, ${days}`,
+          };
+        },
+      );
 
       const suffix = row.suffix ?? '';
       return {

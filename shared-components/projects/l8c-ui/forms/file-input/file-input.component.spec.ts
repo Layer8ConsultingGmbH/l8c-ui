@@ -34,15 +34,14 @@ describe('L8cFileInputComponent', () => {
     Array.from(fixture.nativeElement.querySelectorAll('.choose-button button'));
   const csv = (name = 'questions.csv') => new File(['questionText'], name, { type: 'text/csv' });
 
-  /** jsdom has no DataTransfer, so a FileList is faked as an array-like */
-  function fileList(...files: File[]): FileList {
+  function fakeFileList(...files: File[]): FileList {
     return Object.assign([...files], {
       item: (index: number) => files[index] ?? null,
     }) as unknown as FileList;
   }
 
   function chooseNative(...files: File[]): void {
-    Object.defineProperty(native(), 'files', { value: fileList(...files), configurable: true });
+    Object.defineProperty(native(), 'files', { value: fakeFileList(...files), configurable: true });
     native().dispatchEvent(new Event('change'));
     fixture.detectChanges();
   }
@@ -108,7 +107,9 @@ describe('L8cFileInputComponent', () => {
     expect(zone.classList.contains('dragging')).toBe(true);
 
     const drop = new Event('drop', { cancelable: true }) as DragEvent;
-    Object.defineProperty(drop, 'dataTransfer', { value: { files: fileList(csv('dropped.csv')) } });
+    Object.defineProperty(drop, 'dataTransfer', {
+      value: { files: fakeFileList(csv('dropped.csv')) },
+    });
     zone.dispatchEvent(drop);
     fixture.detectChanges();
 
@@ -154,14 +155,14 @@ describe('L8cFileInputComponent', () => {
       expect(warn).toHaveBeenCalledTimes(3);
     });
 
-    it('reads bare boolean attributes as true', () => {
-      plain.componentRef.setInput('multiple', '' as unknown as boolean);
-      plain.componentRef.setInput('disabled', '' as unknown as boolean);
+    it('reads other text for multiple and disabled as false and warns', () => {
+      plain.componentRef.setInput('multiple', 'maybe' as unknown as boolean);
+      plain.componentRef.setInput('disabled', 'maybe' as unknown as boolean);
       plain.detectChanges();
 
-      expect(plain.componentInstance.multiple()).toBe(true);
-      expect(plain.componentInstance.disabled()).toBe(true);
-      expect(warn).not.toHaveBeenCalled();
+      expect(plain.componentInstance.multiple()).toBe(false);
+      expect(plain.componentInstance.disabled()).toBe(false);
+      expect(warn).toHaveBeenCalledTimes(2);
     });
 
     it('reads a non-array files value as an empty list and drops empty entries', () => {

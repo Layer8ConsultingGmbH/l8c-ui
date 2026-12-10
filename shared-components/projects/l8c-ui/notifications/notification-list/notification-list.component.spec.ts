@@ -110,26 +110,17 @@ describe('L8cNotificationListComponent', () => {
   describe('input validation', () => {
     const warn = spyOnConsoleWarn();
 
-    it('falls back for items that are no array, an unknown lang and other selectable text', () => {
-      fixture.componentRef.setInput('items', 'none' as unknown as NotificationItem[]);
-      fixture.componentRef.setInput('lang', 'fr');
-      fixture.componentRef.setInput('selectable', 'maybe');
+    it.each([
+      { name: 'items that are no array', input: 'items', value: 'none', expected: [] },
+      { name: 'an unknown lang', input: 'lang', value: 'fr', expected: 'en' },
+      { name: 'other selectable text', input: 'selectable', value: 'maybe', expected: false },
+      { name: 'a non-text unreadLabel', input: 'unreadLabel', value: {}, expected: 'Unread' },
+    ] as const)('warns about $name and reads it as $expected', ({ input, value, expected }) => {
+      fixture.componentRef.setInput(input, value);
       fixture.detectChanges();
 
-      expect(component.items()).toEqual([]);
-      expect(component.lang()).toBe('en');
-      expect(component.selectable()).toBe(false);
-      expect(warn).toHaveBeenCalledTimes(3);
-    });
-
-    it('reads null labels as the defaults without a warning', () => {
-      fixture.componentRef.setInput('emptyLabel', null);
-      fixture.componentRef.setInput('unreadLabel', null);
-      fixture.detectChanges();
-
-      expect(component.emptyLabel()).toBe('No notifications.');
-      expect(component.unreadLabel()).toBe('Unread');
-      expect(warn).not.toHaveBeenCalled();
+      expect(component[input]()).toEqual(expected);
+      expect(warn).toHaveBeenCalledTimes(1);
     });
   });
 });

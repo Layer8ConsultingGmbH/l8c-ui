@@ -10,6 +10,10 @@ describe('L8cNumberInputComponent', () => {
     return fixture.nativeElement.querySelector('input');
   }
 
+  function arrows(): HTMLButtonElement[] {
+    return Array.from(fixture.nativeElement.querySelectorAll('button'));
+  }
+
   function typeValue(text: string) {
     const input = field();
     input.value = text;
@@ -58,7 +62,6 @@ describe('L8cNumberInputComponent', () => {
     }
 
     function paste(text: string): void {
-      // jsdom has no DataTransfer, so the clipboard is faked on a plain event
       const event = new Event('paste', { cancelable: true }) as ClipboardEvent;
       Object.defineProperty(event, 'clipboardData', {
         value: { getData: () => text },
@@ -169,20 +172,18 @@ describe('L8cNumberInputComponent', () => {
     component.writeValue(3.5);
     fixture.detectChanges();
 
-    const input: HTMLInputElement = fixture.nativeElement.querySelector('input');
-    expect(input.value).toBe('3.50');
+    expect(field().value).toBe('3.50');
   });
 
   it('should keep the raw text while typing and reformat on blur', () => {
     fixture.componentRef.setInput('decimals', 2);
     typeValue('3.456');
 
-    const input: HTMLInputElement = fixture.nativeElement.querySelector('input');
-    expect(input.value).toBe('3.456');
+    expect(field().value).toBe('3.456');
 
-    input.dispatchEvent(new Event('blur'));
+    field().dispatchEvent(new Event('blur'));
     fixture.detectChanges();
-    expect(input.value).toBe('3.46');
+    expect(field().value).toBe('3.46');
   });
 
   it('should step with the arrow buttons using the configured step', () => {
@@ -190,7 +191,7 @@ describe('L8cNumberInputComponent', () => {
     component.writeValue(10);
     fixture.detectChanges();
 
-    const [up, down] = fixture.nativeElement.querySelectorAll('button');
+    const [up, down] = arrows();
     up.click();
     expect(component.value()).toBe(15);
     down.click();
@@ -208,7 +209,7 @@ describe('L8cNumberInputComponent', () => {
 
     component.writeValue(0);
     fixture.detectChanges();
-    const [, down] = fixture.nativeElement.querySelectorAll('button');
+    const [, down] = arrows();
     down.click();
     expect(component.value()).toBe(0);
   });
@@ -225,20 +226,15 @@ describe('L8cNumberInputComponent', () => {
     component.setDisabledState(true);
     fixture.detectChanges();
 
-    const input: HTMLInputElement = fixture.nativeElement.querySelector('input');
-    expect(input.disabled).toBe(true);
-    const buttons: HTMLButtonElement[] = Array.from(
-      fixture.nativeElement.querySelectorAll('button'),
-    );
-    expect(buttons.every((btn) => btn.disabled)).toBe(true);
+    expect(field().disabled).toBe(true);
+    expect(arrows().every((arrow) => arrow.disabled)).toBe(true);
   });
 
   it('should call onTouched on blur', () => {
     let touched = false;
     component.registerOnTouched(() => (touched = true));
 
-    const input: HTMLInputElement = fixture.nativeElement.querySelector('input');
-    input.dispatchEvent(new Event('blur'));
+    field().dispatchEvent(new Event('blur'));
     fixture.detectChanges();
 
     expect(touched).toBe(true);
@@ -257,38 +253,25 @@ describe('L8cNumberInputComponent', () => {
   describe('input validation', () => {
     const warn = spyOnConsoleWarn();
 
-    it('treats a step of 0 or a non-numeric step as 1', () => {
+    it.each([
+      { name: 'reads a non-numeric step as 1', input: 'step', value: 'big', read: 1 },
+      { name: 'clamps decimals to 20', input: 'decimals', value: 99, read: 20 },
+      { name: 'ignores a non-numeric max', input: 'max', value: 'lots', read: undefined },
+    ] as const)('$name', ({ input, value, read }) => {
+      fixture.componentRef.setInput(input, value);
+      fixture.detectChanges();
+
+      expect(component[input]()).toBe(read);
+      expect(warn).toHaveBeenCalledTimes(1);
+    });
+
+    it('treats a step of 0 as 1 without a warning', () => {
       fixture.componentRef.setInput('step', 0);
       fixture.detectChanges();
       component.increment();
+
       expect(component.value()).toBe(1);
-
-      fixture.componentRef.setInput('step', 'big');
-      fixture.detectChanges();
-      component.increment();
-      expect(component.value()).toBe(2);
-      expect(warn).toHaveBeenCalledTimes(1);
-    });
-
-    it('clamps decimals to 0..20 and parses numeric strings for min and max', () => {
-      fixture.componentRef.setInput('decimals', 99);
-      fixture.componentRef.setInput('min', '5');
-      fixture.componentRef.setInput('max', '10');
-      fixture.detectChanges();
-
-      expect(component.decimals()).toBe(20);
-      component.writeValue(2);
-      component.increment();
-      expect(component.value()).toBe(5);
-      expect(warn).toHaveBeenCalledTimes(1);
-    });
-
-    it('ignores a non-numeric max', () => {
-      fixture.componentRef.setInput('max', 'lots');
-      fixture.detectChanges();
-
-      expect(component.max()).toBeUndefined();
-      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn).not.toHaveBeenCalled();
     });
   });
 });

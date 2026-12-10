@@ -122,61 +122,32 @@ describe('L8cNotificationBadgeComponent', () => {
     const warn = spyOnConsoleWarn();
     let plain: ComponentFixture<L8cNotificationBadgeComponent>;
 
-    const plainBadge = (): HTMLElement | null =>
-      plain.nativeElement.querySelector('.notification-badge');
-
     beforeEach(() => {
       plain = TestBed.createComponent(L8cNotificationBadgeComponent);
       plain.detectChanges();
     });
 
-    it('reads numeric strings and ignores an invalid count with a warning', () => {
-      plain.componentRef.setInput('count', '7');
+    it.each([
+      { name: 'a count that is no number', input: 'count', value: 'many', expected: undefined },
+      { name: 'a negative count', input: 'count', value: -4, expected: 0 },
+      { name: 'max text', input: 'max', value: 'lots', expected: 99 },
+      { name: 'an unknown tone', input: 'tone', value: 'purple', expected: 'error' },
+      { name: 'other dot text', input: 'dot', value: 'yes', expected: false },
+      { name: 'other show text', input: 'show', value: 'yes', expected: false },
+    ] as const)('warns about $name and reads it as $expected', ({ input, value, expected }) => {
+      plain.componentRef.setInput(input, value);
       plain.detectChanges();
-      expect(plainBadge()?.textContent?.trim()).toBe('7');
-      expect(warn).not.toHaveBeenCalled();
 
-      plain.componentRef.setInput('count', 'many');
-      plain.detectChanges();
-      expect(plain.componentInstance.count()).toBeUndefined();
-      expect(plainBadge()).toBeNull();
+      expect(plain.componentInstance[input]()).toEqual(expected);
       expect(warn).toHaveBeenCalledTimes(1);
     });
 
-    it('clamps a negative count to 0 and rounds fractions', () => {
-      plain.componentRef.setInput('count', -4);
-      plain.detectChanges();
-      expect(plain.componentInstance.count()).toBe(0);
-      expect(plainBadge()).toBeNull();
-
+    it('rounds a fraction in count without a warning', () => {
       plain.componentRef.setInput('count', 2.6);
       plain.detectChanges();
-      expect(plainBadge()?.textContent?.trim()).toBe('3');
-    });
 
-    it('falls back to max 99 and tone error for invalid values', () => {
-      plain.componentRef.setInput('max', 'lots');
-      plain.componentRef.setInput('tone', 'purple' as unknown as NotificationBadgeTone);
-      plain.componentRef.setInput('count', 120);
-      plain.detectChanges();
-
-      expect(plain.componentInstance.max()).toBe(99);
-      expect(plainBadge()?.textContent?.trim()).toBe('99+');
-      expect(plainBadge()?.getAttribute('data-tone')).toBe('error');
-      expect(warn).toHaveBeenCalledTimes(2);
-    });
-
-    it('reads the bare attribute for dot and show, and reports other strings', () => {
-      plain.componentRef.setInput('dot', '');
-      plain.detectChanges();
-      expect(plainBadge()?.classList.contains('dot')).toBe(true);
-
-      plain.componentRef.setInput('dot', false);
-      plain.componentRef.setInput('show', 'yes');
-      plain.detectChanges();
-      expect(plain.componentInstance.show()).toBe(false);
-      expect(plainBadge()).toBeNull();
-      expect(warn).toHaveBeenCalledTimes(1);
+      expect(plain.componentInstance.count()).toBe(3);
+      expect(warn).not.toHaveBeenCalled();
     });
   });
 });

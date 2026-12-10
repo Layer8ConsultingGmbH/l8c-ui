@@ -15,6 +15,13 @@ describe('L8cTableComponent', () => {
     component = fixture.componentInstance;
   });
 
+  function render(inputs: Record<string, unknown>): void {
+    for (const [name, value] of Object.entries(inputs)) {
+      fixture.componentRef.setInput(name, value);
+    }
+    fixture.detectChanges();
+  }
+
   it('should create', () => {
     expect(component).toBeTruthy();
   });
@@ -25,8 +32,7 @@ describe('L8cTableComponent', () => {
       { key: 'age', label: 'Age' },
     ];
 
-    fixture.componentRef.setInput('columns', columns);
-    fixture.detectChanges();
+    render({ columns });
 
     const headers = fixture.nativeElement.querySelectorAll('th');
     expect(headers.length).toBe(2);
@@ -44,9 +50,7 @@ describe('L8cTableComponent', () => {
       { name: 'Jane', age: 25 },
     ];
 
-    fixture.componentRef.setInput('columns', columns);
-    fixture.componentRef.setInput('data', data);
-    fixture.detectChanges();
+    render({ columns, data });
 
     const rows = fixture.nativeElement.querySelectorAll('tbody tr');
     expect(rows.length).toBe(2);
@@ -56,9 +60,7 @@ describe('L8cTableComponent', () => {
     const columns: TableColumn[] = [{ key: 'name', label: 'Name' }];
     const data = [{ name: 'John' }];
 
-    fixture.componentRef.setInput('columns', columns);
-    fixture.componentRef.setInput('data', data);
-    fixture.detectChanges();
+    render({ columns, data });
 
     let emittedRow: any;
     component.rowClicked.subscribe((row) => {
@@ -72,11 +74,12 @@ describe('L8cTableComponent', () => {
   });
 
   it('should render a no-data row when the data is empty', () => {
-    fixture.componentRef.setInput('columns', [
-      { key: 'name', label: 'Name' },
-      { key: 'age', label: 'Age' },
-    ]);
-    fixture.detectChanges();
+    render({
+      columns: [
+        { key: 'name', label: 'Name' },
+        { key: 'age', label: 'Age' },
+      ],
+    });
 
     const emptyRow = fixture.nativeElement.querySelector('.no-data-row td');
     expect(emptyRow).toBeTruthy();
@@ -84,26 +87,20 @@ describe('L8cTableComponent', () => {
   });
 
   it('should apply the column formatter', () => {
-    fixture.componentRef.setInput('columns', [
-      { key: 'price', label: 'Price', formatter: (value: number) => `${value} EUR` },
-    ]);
-    fixture.componentRef.setInput('data', [{ price: 10 }]);
-    fixture.detectChanges();
+    render({
+      columns: [{ key: 'price', label: 'Price', formatter: (value: number) => `${value} EUR` }],
+      data: [{ price: 10 }],
+    });
 
     const cell = fixture.nativeElement.querySelector('tbody td');
     expect(cell.textContent.trim()).toBe('10 EUR');
   });
 
   it('should render status cells with the mapped tone', () => {
-    fixture.componentRef.setInput('columns', [
-      { key: 'status', label: 'Status', cellType: 'status' },
-    ]);
-    fixture.componentRef.setInput('data', [
-      { status: 'Completed' },
-      { status: 'Failed' },
-      { status: 'something unknown' },
-    ]);
-    fixture.detectChanges();
+    render({
+      columns: [{ key: 'status', label: 'Status', cellType: 'status' }],
+      data: [{ status: 'Completed' }, { status: 'Failed' }, { status: 'something unknown' }],
+    });
 
     const badges = fixture.nativeElement.querySelectorAll('.status-badge');
     expect(badges[0].getAttribute('data-tone')).toBe('success');
@@ -112,11 +109,10 @@ describe('L8cTableComponent', () => {
   });
 
   it('should render a copy button for textCopy cells', () => {
-    fixture.componentRef.setInput('columns', [
-      { key: 'link', label: 'Link', cellType: 'textCopy' },
-    ]);
-    fixture.componentRef.setInput('data', [{ link: 'https://example.com' }]);
-    fixture.detectChanges();
+    render({
+      columns: [{ key: 'link', label: 'Link', cellType: 'textCopy' }],
+      data: [{ link: 'https://example.com' }],
+    });
 
     const cell = fixture.nativeElement.querySelector('.text-copy-cell');
     expect(cell.textContent).toContain('https://example.com');
@@ -130,9 +126,7 @@ describe('L8cTableComponent', () => {
     ];
 
     beforeEach(() => {
-      fixture.componentRef.setInput('columns', sortableColumns);
-      fixture.componentRef.setInput('data', [{ name: 'John', age: 30 }]);
-      fixture.detectChanges();
+      render({ columns: sortableColumns, data: [{ name: 'John', age: 30 }] });
     });
 
     it('should cycle the sort direction none -> asc -> desc -> none', () => {
@@ -175,9 +169,7 @@ describe('L8cTableComponent', () => {
     const filterableColumn: TableColumn = { key: 'name', label: 'Name', filterable: true };
 
     beforeEach(() => {
-      fixture.componentRef.setInput('columns', [filterableColumn]);
-      fixture.componentRef.setInput('data', [{ name: 'John' }]);
-      fixture.detectChanges();
+      render({ columns: [filterableColumn], data: [{ name: 'John' }] });
     });
 
     it('should emit filterChanged on filter input', () => {
@@ -214,10 +206,11 @@ describe('L8cTableComponent', () => {
     };
 
     beforeEach(() => {
-      fixture.componentRef.setInput('columns', [{ key: 'name', label: 'Name' }]);
-      fixture.componentRef.setInput('showPagination', true);
-      fixture.componentRef.setInput('pageableData', pageable);
-      fixture.detectChanges();
+      render({
+        columns: [{ key: 'name', label: 'Name' }],
+        showPagination: true,
+        pageableData: pageable,
+      });
     });
 
     it('should display the items of the pageable data', () => {
@@ -241,27 +234,24 @@ describe('L8cTableComponent', () => {
     const warn = spyOnConsoleWarn();
 
     it('renders no columns for a non-array columns value and warns', () => {
-      fixture.componentRef.setInput('columns', 'name' as unknown as TableColumn[]);
-      fixture.detectChanges();
+      render({ columns: 'name' });
 
       expect(fixture.nativeElement.querySelectorAll('th').length).toBe(0);
       expect(warn).toHaveBeenCalledTimes(1);
     });
 
     it('drops empty rows from data and warns', () => {
-      fixture.componentRef.setInput('columns', [{ key: 'name', label: 'Name' }]);
-      fixture.componentRef.setInput('data', [{ name: 'A' }, null, { name: 'B' }]);
-      fixture.detectChanges();
+      render({
+        columns: [{ key: 'name', label: 'Name' }],
+        data: [{ name: 'A' }, null, { name: 'B' }],
+      });
 
       expect(fixture.nativeElement.querySelectorAll('tbody tr').length).toBe(2);
       expect(warn).toHaveBeenCalledTimes(1);
     });
 
     it('reads the bare striped attribute as true and an unknown string as the default', () => {
-      fixture.componentRef.setInput('columns', []);
-      fixture.componentRef.setInput('striped', '');
-      fixture.componentRef.setInput('hoverable', 'maybe');
-      fixture.detectChanges();
+      render({ columns: [], striped: '', hoverable: 'maybe' });
 
       expect(component.striped()).toBe(true);
       expect(component.hoverable()).toBe(true);

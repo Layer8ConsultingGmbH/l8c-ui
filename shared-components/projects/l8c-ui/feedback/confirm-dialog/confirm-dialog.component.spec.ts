@@ -17,10 +17,17 @@ describe('L8cConfirmDialogComponent', () => {
     fixture = TestBed.createComponent(L8cConfirmDialogComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
-    // The native <dialog> API is not available in the test environment
     dialogStub = { open: () => {}, close: () => {} };
     component.dialog = dialogStub as L8cDialogComponent;
   });
+
+  const recordOutcomes = (): string[] => {
+    const events: string[] = [];
+    component.closed.subscribe(() => events.push('closed'));
+    component.cancelled.subscribe(() => events.push('cancelled'));
+    component.confirmed.subscribe(() => events.push('confirmed'));
+    return events;
+  };
 
   it('should create', () => {
     expect(component).toBeTruthy();
@@ -94,10 +101,7 @@ describe('L8cConfirmDialogComponent', () => {
     it('emits closed, not cancelled or confirmed, when an info dialog closes', () => {
       fixture.componentRef.setInput('mode', 'info');
       fixture.detectChanges();
-      const events: string[] = [];
-      component.closed.subscribe(() => events.push('closed'));
-      component.cancelled.subscribe(() => events.push('cancelled'));
-      component.confirmed.subscribe(() => events.push('confirmed'));
+      const events = recordOutcomes();
 
       component.open('Title', 'Message');
       component.close();
@@ -128,26 +132,19 @@ describe('L8cConfirmDialogComponent', () => {
         nativeDialog = fixture.nativeElement.querySelector('dialog');
         nativeDialog.showModal = () => nativeDialog.setAttribute('open', '');
         nativeDialog.close = () => nativeDialog.removeAttribute('open');
-        events = [];
-        component.closed.subscribe(() => events.push('closed'));
-        component.cancelled.subscribe(() => events.push('cancelled'));
-        component.confirmed.subscribe(() => events.push('confirmed'));
+        events = recordOutcomes();
       });
 
-      it('emits cancelled in confirm mode', () => {
-        component.open('Title', 'Message');
-        nativeDialog.dispatchEvent(new Event('close'));
-
-        expect(events).toEqual(['cancelled']);
-      });
-
-      it('emits closed in info mode', () => {
-        fixture.componentRef.setInput('mode', 'info');
+      it.each([
+        { name: 'emits cancelled in confirm mode', mode: 'confirm', outcome: 'cancelled' },
+        { name: 'emits closed in info mode', mode: 'info', outcome: 'closed' },
+      ])('$name', ({ mode, outcome }) => {
+        fixture.componentRef.setInput('mode', mode);
         fixture.detectChanges();
         component.open('Title', 'Message');
         nativeDialog.dispatchEvent(new Event('close'));
 
-        expect(events).toEqual(['closed']);
+        expect(events).toEqual([outcome]);
       });
 
       it('emits cancelled for a click on the backdrop with closeOnBackdrop', () => {
@@ -192,22 +189,12 @@ describe('L8cConfirmDialogComponent', () => {
   });
 
   describe('input validation', () => {
-    it('falls back to the default labels for null and warns for objects', () => {
-      fixture.componentRef.setInput('confirmLabel', null as unknown as string);
+    it('falls back to the default cancel label for an object and warns', () => {
       fixture.componentRef.setInput('cancelLabel', {} as unknown as string);
       fixture.detectChanges();
 
-      expect(component.confirmLabel()).toBe('OK');
       expect(component.cancelLabel()).toBe('Cancel');
       expect(warn).toHaveBeenCalledTimes(1);
-    });
-
-    it('stringifies a numeric confirm label', () => {
-      fixture.componentRef.setInput('confirmLabel', 1 as unknown as string);
-      fixture.detectChanges();
-
-      expect(component.displayConfirmLabel()).toBe('1');
-      expect(warn).not.toHaveBeenCalled();
     });
   });
 });

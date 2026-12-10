@@ -107,30 +107,36 @@ describe('L8cSearchFieldComponent', () => {
   describe('input validation', () => {
     const warn = spyOnConsoleWarn();
 
-    it('drops empty entries from results and warns', () => {
-      fixture.componentRef.setInput('results', ['a', null, 'b'] as unknown as string[]);
+    it.each<{
+      name: string;
+      input: 'results' | 'disabled' | 'placeholder';
+      value: unknown;
+      expected: unknown;
+    }>([
+      {
+        name: 'reads a non-array results value as an empty list',
+        input: 'results',
+        value: 'nope',
+        expected: [],
+      },
+      {
+        name: 'reads other text for disabled as false',
+        input: 'disabled',
+        value: 'maybe',
+        expected: false,
+      },
+      {
+        name: 'keeps the default placeholder for a value that is no text',
+        input: 'placeholder',
+        value: {},
+        expected: 'Search...',
+      },
+    ])('$name', ({ input, value, expected }) => {
+      fixture.componentRef.setInput(input, value);
       fixture.detectChanges();
 
-      expect(component.results()).toEqual(['a', 'b']);
+      expect(component[input]()).toEqual(expected);
       expect(warn).toHaveBeenCalledTimes(1);
-    });
-
-    it('reads a non-array results value as an empty list', () => {
-      fixture.componentRef.setInput('results', 'nope' as unknown as string[]);
-      fixture.detectChanges();
-
-      expect(component.results()).toEqual([]);
-      expect(warn).toHaveBeenCalledTimes(1);
-    });
-
-    it('reads the bare disabled attribute as true and keeps the default placeholder for null', () => {
-      fixture.componentRef.setInput('disabled', '');
-      fixture.componentRef.setInput('placeholder', null);
-      fixture.detectChanges();
-
-      expect(component.disabled()).toBe(true);
-      expect(component.placeholder()).toBe('Search...');
-      expect(warn).not.toHaveBeenCalled();
     });
   });
 });

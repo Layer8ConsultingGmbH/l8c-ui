@@ -54,7 +54,7 @@ class LabelledHostComponent {
   `,
 })
 class ValidationHostComponent {
-  text = 42 as unknown as string;
+  text = {} as unknown as string;
   placement = 'diagonal' as unknown as TooltipPlacement;
   delay = -5;
 }
@@ -160,6 +160,7 @@ describe('L8cTooltipDirective', () => {
 
     afterEach(() => {
       labelled.destroy();
+      vi.restoreAllMocks();
     });
 
     it('shows the tooltip but keeps the own description untouched', () => {
@@ -220,14 +221,13 @@ describe('L8cTooltipDirective', () => {
         expect.any(Function),
         expect.objectContaining({ capture: true }),
       );
-      removeListener.mockRestore();
     });
   });
 
   describe('input validation', () => {
     const warn = spyOnConsoleWarn();
 
-    it('reads an unknown placement as top, a negative delay as 0 and a number as text', () => {
+    it('reads an unknown placement as top, a negative delay as 0 and an object as no text', () => {
       const validation = TestBed.createComponent(ValidationHostComponent);
       validation.detectChanges();
       const directive = validation.debugElement
@@ -236,8 +236,8 @@ describe('L8cTooltipDirective', () => {
 
       expect(directive.placement()).toBe('top');
       expect(directive.delay()).toBe(0);
-      expect(directive.text()).toBe('42');
-      expect(warn).toHaveBeenCalledTimes(2);
+      expect(directive.text()).toBeUndefined();
+      expect(warn).toHaveBeenCalledTimes(3);
 
       validation.destroy();
     });

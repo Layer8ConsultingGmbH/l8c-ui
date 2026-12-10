@@ -63,7 +63,7 @@ class HostComponent {
   }
 }
 
-interface EditorApi {
+interface ProtectedEditorApi {
   form: FormGroup;
   selectionControl: FormControl<string>;
   selectionOptions: () => { value: string; label: string }[];
@@ -85,16 +85,15 @@ interface EditorApi {
 describe('L8cBrandEditorComponent', () => {
   let fixture: ComponentFixture<HostComponent>;
   let host: HostComponent;
-  let api: EditorApi;
+  let api: ProtectedEditorApi;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({ imports: [HostComponent] }).compileComponents();
     fixture = TestBed.createComponent(HostComponent);
     host = fixture.componentInstance;
     fixture.detectChanges();
-    // The template-facing API is protected; tests reach it through the instance
     api = fixture.debugElement.query((el) => el.name === 'l8c-brand-editor')
-      .componentInstance as EditorApi;
+      .componentInstance as ProtectedEditorApi;
   });
 
   function control(path: string) {
@@ -112,6 +111,17 @@ describe('L8cBrandEditorComponent', () => {
   function openFromHost(id: number | null, config: BrandConfig | null = STORED): void {
     host.open(id, config);
     fixture.detectChanges();
+  }
+
+  function openWithChangedPrimary(): void {
+    openFromHost(1);
+    control('colors.dark.primary').setValue('#000000');
+  }
+
+  function stubConfirmDialog() {
+    const open = vi.fn();
+    api.confirmDialog = { open };
+    return open;
   }
 
   it('lists the configurations with the active one marked and starts with nothing selected', () => {
@@ -163,8 +173,7 @@ describe('L8cBrandEditorComponent', () => {
   });
 
   it('is clean again once the host passes the saved config back', () => {
-    openFromHost(1);
-    control('colors.dark.primary').setValue('#000000');
+    openWithChangedPrimary();
     expect(api.dirty()).toBe(true);
 
     openFromHost(1, api.currentDraft());
@@ -174,8 +183,7 @@ describe('L8cBrandEditorComponent', () => {
   });
 
   it('discards the draft on reset', () => {
-    openFromHost(1);
-    control('colors.dark.primary').setValue('#000000');
+    openWithChangedPrimary();
 
     api.reset();
 
@@ -193,10 +201,8 @@ describe('L8cBrandEditorComponent', () => {
   });
 
   it('asks before leaving unsaved changes and reverts the dropdown on cancel', () => {
-    openFromHost(1);
-    control('colors.dark.primary').setValue('#000000');
-    const open = vi.fn();
-    api.confirmDialog = { open };
+    openWithChangedPrimary();
+    const open = stubConfirmDialog();
 
     pick('2');
     expect(open).toHaveBeenCalledWith(
@@ -232,8 +238,7 @@ describe('L8cBrandEditorComponent', () => {
 
   it('deletes after confirmation, with the stronger message for the active configuration', () => {
     openFromHost(1);
-    const open = vi.fn();
-    api.confirmDialog = { open };
+    const open = stubConfirmDialog();
 
     api.deleteSelected();
     expect(open).toHaveBeenCalledWith(
@@ -272,8 +277,7 @@ describe('L8cBrandEditorComponent', () => {
 
   describe('input validation', () => {
     const warn = spyOnConsoleWarn();
-    // Angular warns about [disabled] on reactive controls; only the library's warnings count
-    const libWarnings = () =>
+    const libraryWarnings = () =>
       warn.mock.calls.filter((call: unknown[]) => String(call[0]).startsWith('[@l8c/ui]'));
 
     it('offers no configurations when configs is no array', () => {
@@ -281,44 +285,38 @@ describe('L8cBrandEditorComponent', () => {
       fixture.detectChanges();
 
       expect(api.selectionOptions().map((o) => o.value)).toEqual(['']);
-      expect(libWarnings().length).toBe(1);
+      expect(libraryWarnings().length).toBe(1);
     });
 
     it('reads a numeric selectedId string and treats a non-numeric one as no selection', () => {
-      host.selectedId.set('1' as unknown as number);
-      host.config.set(STORED);
-      fixture.detectChanges();
+      openFromHost('1' as unknown as number);
       expect(control('name').value).toBe('Corporate');
       expect(api.canDelete()).toBe(true);
-      expect(libWarnings()).toEqual([]);
+      expect(libraryWarnings()).toEqual([]);
 
       host.selectedId.set('first' as unknown as number);
       fixture.detectChanges();
       expect(api.canDelete()).toBe(false);
-      expect(libWarnings().length).toBe(1);
+      expect(libraryWarnings().length).toBe(1);
     });
 
     it('ignores a config that is no object and keeps the defaults', () => {
-      host.selectedId.set(2);
-      host.config.set('red' as unknown as BrandConfig);
-      fixture.detectChanges();
+      openFromHost(2, 'red' as unknown as BrandConfig);
 
       expect(control('colors.dark.primary').value).toBe('#2a7ab8');
-      expect(libWarnings().length).toBe(1);
+      expect(libraryWarnings().length).toBe(1);
     });
 
     it('reads saving as a boolean attribute and warns on other text', () => {
-      host.selectedId.set(1);
-      host.config.set(STORED);
       host.saving.set('' as unknown as boolean);
-      fixture.detectChanges();
+      openFromHost(1);
       expect(api.canDelete()).toBe(false);
-      expect(libWarnings()).toEqual([]);
+      expect(libraryWarnings()).toEqual([]);
 
       host.saving.set('maybe' as unknown as boolean);
       fixture.detectChanges();
       expect(api.canDelete()).toBe(true);
-      expect(libWarnings().length).toBe(1);
+      expect(libraryWarnings().length).toBe(1);
     });
   });
 });

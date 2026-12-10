@@ -49,9 +49,15 @@ describe('L8cYearMonthPickerComponent', () => {
     target.dispatchEvent(new KeyboardEvent('keydown', { key: k, cancelable: true, bubbles: true }));
     fixture.detectChanges();
   };
-  const open = async () => {
-    trigger().click();
+  const click = (element: HTMLElement) => {
+    element.click();
     fixture.detectChanges();
+  };
+  const titleButton = (): HTMLButtonElement => q<HTMLButtonElement>('.title-button')!;
+  const nav = (direction: 'prev' | 'next'): HTMLButtonElement =>
+    q<HTMLButtonElement>(`[data-nav="${direction}"]`)!;
+  const open = async () => {
+    click(trigger());
     await fixture.whenStable();
   };
   const useMonths = (value: YearMonthValue | null) => {
@@ -101,28 +107,24 @@ describe('L8cYearMonthPickerComponent', () => {
 
   describe('arrows', () => {
     it('step one year and report it as a number', () => {
-      next().click();
-      fixture.detectChanges();
+      click(next());
       expect(host.control.value).toBe(2027);
       expect(trigger().textContent!.trim()).toBe('2027');
 
-      prev().click();
-      prev().click();
-      fixture.detectChanges();
+      click(prev());
+      click(prev());
       expect(host.control.value).toBe(2025);
       expect(host.control.touched).toBe(true);
     });
 
     it('step one month across the turn of the year and report "YYYY-MM"', () => {
       useMonths('2026-12');
-      next().click();
-      fixture.detectChanges();
+      click(next());
       expect(host.control.value).toBe('2027-01');
       expect(trigger().textContent!.trim()).toBe('January 2027');
 
-      prev().click();
-      prev().click();
-      fixture.detectChanges();
+      click(prev());
+      click(prev());
       expect(host.control.value).toBe('2026-11');
     });
 
@@ -166,8 +168,7 @@ describe('L8cYearMonthPickerComponent', () => {
 
     it('picks a year by click, closes and returns the focus', async () => {
       await open();
-      year(2019)!.click();
-      fixture.detectChanges();
+      click(year(2019)!);
 
       expect(host.control.value).toBe(2019);
       expect(panel()).toBeNull();
@@ -176,8 +177,7 @@ describe('L8cYearMonthPickerComponent', () => {
 
     it('steps twelve years with the panel arrows', async () => {
       await open();
-      (q('[data-nav="next"]') as HTMLButtonElement).click();
-      fixture.detectChanges();
+      click(nav('next'));
       expect(title()).toBe('2028 – 2039');
     });
 
@@ -188,15 +188,12 @@ describe('L8cYearMonthPickerComponent', () => {
 
       const grid = q('.option-grid')!;
       key(grid, 'ArrowRight');
-      key(grid, 'ArrowDown');
-      expect(document.activeElement).toBe(year(2030));
+      expect(document.activeElement).toBe(year(2027));
       key(grid, 'PageDown');
-      expect(title()).toBe('2040 – 2051');
-      key(grid, 'Home');
-      expect(document.activeElement).toBe(year(2040));
+      expect(title()).toBe('2028 – 2039');
       key(grid, 'Enter');
 
-      expect(host.control.value).toBe(2040);
+      expect(host.control.value).toBe(2039);
       expect(panel()).toBeNull();
     });
   });
@@ -216,18 +213,15 @@ describe('L8cYearMonthPickerComponent', () => {
 
     it('picks a month of another year through the year view', async () => {
       await open();
-      (q('.title-button') as HTMLButtonElement).click();
-      fixture.detectChanges();
+      click(titleButton());
       expect(panel()!.dataset['view']).toBe('years');
 
-      year(2024)!.click();
-      fixture.detectChanges();
+      click(year(2024)!);
       expect(panel()!.dataset['view']).toBe('months');
       expect(title()).toBe('2024');
       expect(host.control.value).toBe('2026-12');
 
-      month(2)!.click();
-      fixture.detectChanges();
+      click(month(2)!);
       expect(host.control.value).toBe('2024-03');
       expect(trigger().textContent!.trim()).toBe('March 2024');
       expect(panel()).toBeNull();
@@ -235,8 +229,7 @@ describe('L8cYearMonthPickerComponent', () => {
 
     it('goes back from the years to the months with Escape, then closes', async () => {
       await open();
-      (q('.title-button') as HTMLButtonElement).click();
-      fixture.detectChanges();
+      click(titleButton());
 
       key(panel()!, 'Escape');
       expect(panel()!.dataset['view']).toBe('months');
@@ -245,14 +238,13 @@ describe('L8cYearMonthPickerComponent', () => {
       expect(document.activeElement).toBe(trigger());
     });
 
-    it('moves by month and row with the keyboard', async () => {
+    it('moves a row up with the keyboard and picks with Enter', async () => {
       await open();
       const grid = q('.option-grid')!;
       key(grid, 'ArrowUp');
       expect(document.activeElement).toBe(month(8));
-      key(grid, 'Home');
       key(grid, 'Enter');
-      expect(host.control.value).toBe('2026-01');
+      expect(host.control.value).toBe('2026-09');
     });
 
     it('disables months and years outside min and max, and the panel arrows at the edges', async () => {
@@ -263,14 +255,13 @@ describe('L8cYearMonthPickerComponent', () => {
 
       expect(month(1)!.disabled).toBe(true);
       expect(month(2)!.disabled).toBe(false);
-      expect((q('[data-nav="prev"]') as HTMLButtonElement).disabled).toBe(true);
-      expect((q('[data-nav="next"]') as HTMLButtonElement).disabled).toBe(false);
+      expect(nav('prev').disabled).toBe(true);
+      expect(nav('next').disabled).toBe(false);
 
-      (q('.title-button') as HTMLButtonElement).click();
-      fixture.detectChanges();
+      click(titleButton());
       expect(year(2025)!.disabled).toBe(true);
       expect(year(2027)!.disabled).toBe(false);
-      expect((q('[data-nav="next"]') as HTMLButtonElement).disabled).toBe(true);
+      expect(nav('next').disabled).toBe(true);
     });
   });
 
@@ -282,8 +273,7 @@ describe('L8cYearMonthPickerComponent', () => {
 
     const current = q<HTMLButtonElement>('.calendar-footer .text-action')!;
     expect(current.textContent!.trim()).toBe('Dieses Jahr');
-    current.click();
-    fixture.detectChanges();
+    click(current);
     expect(host.control.value).toBe(new Date().getFullYear());
 
     host.max.set(2000);

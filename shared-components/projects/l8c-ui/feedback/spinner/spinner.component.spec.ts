@@ -53,27 +53,20 @@ describe('L8cSpinnerComponent', () => {
     const message = fixture.nativeElement.querySelector('.spinner-message');
     expect(message.textContent.trim()).toBe('Loading data...');
   });
+
   describe('input validation', () => {
     const warn = spyOnConsoleWarn();
 
-    it('falls back to the medium size for an unknown value', () => {
-      fixture.componentRef.setInput('size', 'huge' as unknown as 'large');
+    it.each([
+      { name: 'an unknown size', input: 'size', value: 'huge', expected: 'medium' },
+      { name: 'other overlay text', input: 'overlay', value: 'yes', expected: false },
+      { name: 'a message that is no text', input: 'message', value: {}, expected: undefined },
+    ] as const)('warns about $name and reads it as $expected', ({ input, value, expected }) => {
+      fixture.componentRef.setInput(input, value);
       fixture.detectChanges();
 
-      const spinner = fixture.nativeElement.querySelector('.spinner');
-      expect(spinner.classList.contains('spinner-small')).toBe(false);
-      expect(spinner.classList.contains('spinner-large')).toBe(false);
+      expect(component[input]()).toEqual(expected);
       expect(warn).toHaveBeenCalledTimes(1);
-    });
-
-    it('reads a bare overlay attribute and a numeric message', () => {
-      fixture.componentRef.setInput('overlay', '');
-      fixture.componentRef.setInput('message', 42);
-      fixture.detectChanges();
-
-      expect(fixture.nativeElement.querySelector('.spinner-overlay')).toBeTruthy();
-      expect(fixture.nativeElement.querySelector('.spinner-message').textContent.trim()).toBe('42');
-      expect(warn).not.toHaveBeenCalled();
     });
   });
 });

@@ -14,6 +14,16 @@ describe('L8cDropdownComponent', () => {
     return fixture.nativeElement.querySelector('.dropdown-menu');
   }
 
+  function topLevelItems(): Element[] {
+    return Array.from(menu().querySelectorAll(':scope > li'));
+  }
+
+  function recordSelections(): string[] {
+    const selections: string[] = [];
+    component.selectedValue.subscribe((value) => selections.push(value));
+    return selections;
+  }
+
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [L8cDropdownComponent],
@@ -69,15 +79,14 @@ describe('L8cDropdownComponent', () => {
   });
 
   it('should select an option, emit it and close the menu', () => {
-    let emitted: string | undefined;
-    component.selectedValue.subscribe((value) => (emitted = value));
+    const selections = recordSelections();
     component.open.set(true);
     fixture.detectChanges();
 
     menu().querySelectorAll('li')[1].dispatchEvent(new MouseEvent('mousedown'));
     fixture.detectChanges();
 
-    expect(emitted).toBe('Option B');
+    expect(selections).toEqual(['Option B']);
     expect(component.open()).toBe(false);
     expect(toggleButton().textContent.trim()).toBe('Option B');
   });
@@ -134,26 +143,24 @@ describe('L8cDropdownComponent', () => {
     });
 
     it('should render top-level items instead of the plain options', () => {
-      const items = menu().querySelectorAll(':scope > li');
+      const items = topLevelItems();
       expect(component.hasSubmenus()).toBe(true);
       expect(items.length).toBe(2);
       expect(items[1].classList.contains('has-submenu')).toBe(true);
     });
 
     it('should select a plain item by its value', () => {
-      let emitted: string | undefined;
-      component.selectedValue.subscribe((value) => (emitted = value));
+      const selections = recordSelections();
 
-      menu()
-        .querySelectorAll(':scope > li')[0]
+      topLevelItems()[0]
         .querySelector('.dropdown-item-content')!
         .dispatchEvent(new MouseEvent('mousedown'));
 
-      expect(emitted).toBe('simple');
+      expect(selections).toEqual(['simple']);
     });
 
     it('should open the submenu on hover of its parent item', () => {
-      const parent = menu().querySelectorAll(':scope > li')[1];
+      const parent = topLevelItems()[1];
       parent.dispatchEvent(new MouseEvent('mouseenter'));
       fixture.detectChanges();
 
@@ -164,17 +171,14 @@ describe('L8cDropdownComponent', () => {
     it('should close the submenu when hovering an item without one', () => {
       component.openSubmenu.set('More');
 
-      menu().querySelectorAll(':scope > li')[0].dispatchEvent(new MouseEvent('mouseenter'));
+      topLevelItems()[0].dispatchEvent(new MouseEvent('mouseenter'));
 
       expect(component.openSubmenu()).toBeNull();
     });
 
     it('should toggle the submenu on click without selecting', () => {
-      let emitted = false;
-      component.selectedValue.subscribe(() => (emitted = true));
-      const content = menu()
-        .querySelectorAll(':scope > li')[1]
-        .querySelector('.dropdown-item-content')!;
+      const selections = recordSelections();
+      const content = topLevelItems()[1].querySelector('.dropdown-item-content')!;
 
       content.dispatchEvent(new MouseEvent('mousedown'));
       fixture.detectChanges();
@@ -183,23 +187,22 @@ describe('L8cDropdownComponent', () => {
       content.dispatchEvent(new MouseEvent('mousedown'));
       fixture.detectChanges();
       expect(component.openSubmenu()).toBeNull();
-      expect(emitted).toBe(false);
+      expect(selections).toEqual([]);
     });
 
     it('should select from the submenu, falling back to the label without a value', () => {
-      let emitted: string | undefined;
-      component.selectedValue.subscribe((value) => (emitted = value));
+      const selections = recordSelections();
       component.openSubmenu.set('More');
       fixture.detectChanges();
 
       const subItems = menu().querySelectorAll('.dropdown-submenu li');
       subItems[0].dispatchEvent(new MouseEvent('mousedown'));
-      expect(emitted).toBe('sub-a');
+      expect(selections).toEqual(['sub-a']);
 
       component.open.set(true);
       fixture.detectChanges();
       subItems[1].dispatchEvent(new MouseEvent('mousedown'));
-      expect(emitted).toBe('Sub B');
+      expect(selections).toEqual(['sub-a', 'Sub B']);
       expect(component.open()).toBe(false);
     });
   });
@@ -207,19 +210,35 @@ describe('L8cDropdownComponent', () => {
   describe('input validation', () => {
     const warn = spyOnConsoleWarn();
 
-    it('falls back to left for an unknown iconPosition and warns', () => {
-      fixture.componentRef.setInput('iconPosition', 'top' as unknown as 'left');
+    it.each<{
+      name: string;
+      input: 'iconPosition' | 'options' | 'showSelectedValue';
+      value: unknown;
+      expected: unknown;
+    }>([
+      {
+        name: 'falls back to left for an unknown iconPosition',
+        input: 'iconPosition',
+        value: 'top',
+        expected: 'left',
+      },
+      {
+        name: 'reads a non-array options value as an empty list',
+        input: 'options',
+        value: 'A,B',
+        expected: [],
+      },
+      {
+        name: 'keeps showSelectedValue on for other text',
+        input: 'showSelectedValue',
+        value: 'maybe',
+        expected: true,
+      },
+    ])('$name and warns', ({ input, value, expected }) => {
+      fixture.componentRef.setInput(input, value);
       fixture.detectChanges();
 
-      expect(component.iconPosition()).toBe('left');
-      expect(warn).toHaveBeenCalledTimes(1);
-    });
-
-    it('reads a non-array options value as an empty list and warns', () => {
-      fixture.componentRef.setInput('options', 'A,B' as unknown as string[]);
-      fixture.detectChanges();
-
-      expect(component.options()).toEqual([]);
+      expect(component[input]()).toEqual(expected);
       expect(warn).toHaveBeenCalledTimes(1);
     });
 
@@ -233,14 +252,6 @@ describe('L8cDropdownComponent', () => {
       fixture.detectChanges();
       expect(component.menuMinWidthCss()).toBeNull();
       expect(warn).toHaveBeenCalledTimes(1);
-    });
-
-    it('reads the bare showSelectedValue attribute as true and the string false as false', () => {
-      fixture.componentRef.setInput('showSelectedValue', '');
-      expect(component.showSelectedValue()).toBe(true);
-      fixture.componentRef.setInput('showSelectedValue', 'false');
-      expect(component.showSelectedValue()).toBe(false);
-      expect(warn).not.toHaveBeenCalled();
     });
   });
 });

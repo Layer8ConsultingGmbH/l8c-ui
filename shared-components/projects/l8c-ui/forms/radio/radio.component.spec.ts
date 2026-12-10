@@ -73,6 +73,7 @@ describe('L8cRadioComponent', () => {
 
     selectRadio();
     expect(component.checked()).toBe(false);
+    expect(fixture.nativeElement.querySelector('input').disabled).toBe(true);
   });
   describe('input validation', () => {
     const warn = spyOnConsoleWarn();
@@ -85,15 +86,15 @@ describe('L8cRadioComponent', () => {
       expect(warn).toHaveBeenCalledTimes(1);
     });
 
-    it('stringifies a numeric name and reads a bare disabled attribute', () => {
-      fixture.componentRef.setInput('name', 7);
-      fixture.componentRef.setInput('disabled', '');
+    it('rejects a name that is no text and other text for disabled', () => {
+      fixture.componentRef.setInput('name', {} as unknown as string);
+      fixture.componentRef.setInput('disabled', 'maybe');
       fixture.detectChanges();
 
       const input: HTMLInputElement = fixture.nativeElement.querySelector('input');
-      expect(input.name).toBe('7');
-      expect(input.disabled).toBe(true);
-      expect(warn).not.toHaveBeenCalled();
+      expect(input.name).toBe('');
+      expect(input.disabled).toBe(false);
+      expect(warn).toHaveBeenCalledTimes(2);
     });
   });
 });

@@ -64,7 +64,6 @@ describe('L8cToastContainerComponent', () => {
     const firstPath = (toast: HTMLElement) =>
       toast.querySelector('.toast-icon svg > *:first-child')?.tagName.toLowerCase();
     const [success, error] = toasts();
-    // Both icons start with a circle, so the number of shapes tells them apart
     expect(firstPath(success)).toBe('circle');
     expect(success.querySelectorAll('.toast-icon svg > *').length).toBe(2);
     expect(error.querySelectorAll('.toast-icon svg > *').length).toBe(3);

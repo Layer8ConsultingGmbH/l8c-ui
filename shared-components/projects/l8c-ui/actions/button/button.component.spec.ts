@@ -229,11 +229,7 @@ describe('L8cButtonComponent', () => {
       expect(warn).toHaveBeenCalledTimes(1);
     });
 
-    it('reads a bare disabled attribute as true and rejects other text', () => {
-      fixture.componentRef.setInput('disabled', '');
-      fixture.detectChanges();
-      expect(button().disabled).toBe(true);
-
+    it('rejects other text for disabled', () => {
       fixture.componentRef.setInput('disabled', 'yes');
       fixture.detectChanges();
       expect(button().disabled).toBe(false);

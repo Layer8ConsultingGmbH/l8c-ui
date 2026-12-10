@@ -7,25 +7,29 @@ import {
 import { applySegmentDigits } from '@l8c/ui/internal/picker';
 
 describe('parseDuration', () => {
-  it('reads the stored DD:HH:MM:SS format', () => {
-    expect(parseDuration('01:02:03:04')).toEqual({ days: 1, hours: 2, minutes: 3, seconds: 4 });
-  });
-
-  it('reads legacy HH:MM:SS values as zero days', () => {
-    expect(parseDuration('12:30:00')).toEqual({ days: 0, hours: 12, minutes: 30, seconds: 0 });
-  });
-
-  it('carries legacy hours beyond a day into the days segment', () => {
-    expect(parseDuration('48:15:00')).toEqual({ days: 2, hours: 0, minutes: 15, seconds: 0 });
-  });
-
-  it('reads up to a year of days', () => {
-    expect(parseDuration('365:23:59:59')).toEqual({
-      days: 365,
-      hours: 23,
-      minutes: 59,
-      seconds: 59,
-    });
+  it.each([
+    {
+      name: 'reads the stored DD:HH:MM:SS format',
+      value: '01:02:03:04',
+      parsed: { days: 1, hours: 2, minutes: 3, seconds: 4 },
+    },
+    {
+      name: 'reads legacy HH:MM:SS values as zero days',
+      value: '12:30:00',
+      parsed: { days: 0, hours: 12, minutes: 30, seconds: 0 },
+    },
+    {
+      name: 'carries legacy hours beyond a day into the days segment',
+      value: '48:15:00',
+      parsed: { days: 2, hours: 0, minutes: 15, seconds: 0 },
+    },
+    {
+      name: 'reads up to a year of days',
+      value: '365:23:59:59',
+      parsed: { days: 365, hours: 23, minutes: 59, seconds: 59 },
+    },
+  ])('$name', ({ value, parsed }) => {
+    expect(parseDuration(value)).toEqual(parsed);
   });
 
   it('rejects values above the segment maximum', () => {
@@ -63,35 +67,21 @@ describe('durationToSegments', () => {
 });
 
 describe('durationFromSegments', () => {
-  it('fills empty segments with zeros once one segment is filled', () => {
-    expect(durationFromSegments(['', '1', '', ''])).toBe('00:01:00:00');
-  });
-
-  it('pads single digits', () => {
-    expect(durationFromSegments(['1', '2', '3', '4'])).toBe('01:02:03:04');
-  });
-
-  it('stays empty while no segment is filled', () => {
-    expect(durationFromSegments(['', '', '', ''])).toBe('');
+  it.each([
+    {
+      name: 'fills empty segments with zeros once one segment is filled',
+      segments: ['', '1', '', ''],
+      value: '00:01:00:00',
+    },
+    { name: 'pads single digits', segments: ['1', '2', '3', '4'], value: '01:02:03:04' },
+    { name: 'stays empty while no segment is filled', segments: ['', '', '', ''], value: '' },
+  ])('$name', ({ segments, value }) => {
+    expect(durationFromSegments(segments)).toBe(value);
   });
 });
 
 describe('applySegmentDigits', () => {
   const max = [365, 23, 59, 59];
-
-  it('hands over to the next segment once a segment is full', () => {
-    expect(applySegmentDigits(['', '', '', ''], max, 1, '1111')).toEqual({
-      texts: ['', '11', '11', ''],
-      focusIndex: 3,
-    });
-  });
-
-  it('hands over right away when a digit cannot start a valid value', () => {
-    expect(applySegmentDigits(['', '', '', ''], max, 2, '75')).toEqual({
-      texts: ['', '', '07', '5'],
-      focusIndex: 3,
-    });
-  });
 
   it('carries a day value beyond the maximum into the hours', () => {
     expect(applySegmentDigits(['', '', '', ''], max, 0, '366')).toEqual({

@@ -100,6 +100,25 @@ describe('L8cSideNavComponent', () => {
     return fixture.nativeElement.querySelector(`#${group.getAttribute('aria-controls')}`);
   }
 
+  function flyout(): HTMLElement | null {
+    return fixture.nativeElement.querySelector('.nav-flyout');
+  }
+
+  function clickManage(): void {
+    navItems()[1].click();
+    fixture.detectChanges();
+  }
+
+  function collapse(): void {
+    component.collapsed.set(true);
+    fixture.detectChanges();
+  }
+
+  function setActive(key: string): void {
+    fixture.componentRef.setInput('active', key);
+    fixture.detectChanges();
+  }
+
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [L8cSideNavComponent],
@@ -133,8 +152,7 @@ describe('L8cSideNavComponent', () => {
   });
 
   it('should mark the active leaf item as the current page', () => {
-    fixture.componentRef.setInput('active', 'overview');
-    fixture.detectChanges();
+    setActive('overview');
 
     expect(navItems()[0].classList.contains('active')).toBe(true);
     expect(navItems()[0].getAttribute('aria-current')).toBe('page');
@@ -170,8 +188,7 @@ describe('L8cSideNavComponent', () => {
     });
 
     it('opens the group of the active entry and marks only the entry as current', () => {
-      fixture.componentRef.setInput('active', 'manage-groups');
-      fixture.detectChanges();
+      setActive('manage-groups');
 
       const group = navItems()[1];
       expect(group.getAttribute('aria-expanded')).toBe('true');
@@ -187,8 +204,7 @@ describe('L8cSideNavComponent', () => {
     });
 
     it('lets the user close the group of the active entry, and opens it again on the next page in it', () => {
-      fixture.componentRef.setInput('active', 'manage-users');
-      fixture.detectChanges();
+      setActive('manage-users');
       const group = navItems()[1];
 
       group.click();
@@ -202,14 +218,12 @@ describe('L8cSideNavComponent', () => {
       fixture.detectChanges();
       expect(navItems()[1].getAttribute('aria-expanded')).toBe('false');
 
-      fixture.componentRef.setInput('active', 'manage-groups');
-      fixture.detectChanges();
+      setActive('manage-groups');
       expect(navItems()[1].getAttribute('aria-expanded')).toBe('true');
     });
 
     it('selects a sub-item on click', () => {
-      navItems()[1].click();
-      fixture.detectChanges();
+      clickManage();
 
       subItems()[1].click();
 
@@ -266,18 +280,15 @@ describe('L8cSideNavComponent', () => {
       f.nativeElement.querySelector('.nav-group').getAttribute('aria-expanded');
 
     it('opens the remembered groups again, e.g. after a reload', () => {
-      navItems()[1].click();
-      fixture.detectChanges();
+      clickManage();
 
       expect(JSON.parse(storage().getItem('l8c-side-nav-open-groups')!)).toEqual(['manage']);
       expect(isOpen(create())).toBe('true');
     });
 
     it('forgets a group the user closed', () => {
-      navItems()[1].click();
-      fixture.detectChanges();
-      navItems()[1].click();
-      fixture.detectChanges();
+      clickManage();
+      clickManage();
 
       expect(isOpen(create())).toBe('false');
     });
@@ -320,8 +331,7 @@ describe('L8cSideNavComponent', () => {
 
     beforeEach(() => {
       fixture.componentRef.setInput('items', linked);
-      fixture.componentRef.setInput('active', 'templates');
-      fixture.detectChanges();
+      setActive('templates');
     });
 
     // jsdom cannot load another document, so the click is cancelled after the side nav had its turn
@@ -372,17 +382,14 @@ describe('L8cSideNavComponent', () => {
     it('shows the label as the title of a link only on the collapsed rail', () => {
       expect(navItems()[0].hasAttribute('title')).toBe(false);
 
-      component.collapsed.set(true);
-      fixture.detectChanges();
+      collapse();
 
       expect(navItems()[0].getAttribute('title')).toBe('Overview');
     });
 
     it('renders the flyout entries with an href as links', () => {
-      component.collapsed.set(true);
-      fixture.detectChanges();
-      navItems()[1].click();
-      fixture.detectChanges();
+      collapse();
+      clickManage();
 
       const entries = Array.from<HTMLElement>(
         fixture.nativeElement.querySelectorAll('.nav-flyout-item'),
@@ -422,8 +429,7 @@ describe('L8cSideNavComponent', () => {
     const aside = fixture.nativeElement.querySelector('.side-nav');
     expect(aside.style.width).toBe('300px');
 
-    component.collapsed.set(true);
-    fixture.detectChanges();
+    collapse();
     expect(aside.style.width).toBe('50px');
   });
 
@@ -436,27 +442,24 @@ describe('L8cSideNavComponent', () => {
     expect(toggle.title).toBe('Einklappen');
     expect(toggle.textContent).toContain('Einklappen');
 
-    component.collapsed.set(true);
-    fixture.detectChanges();
+    collapse();
     expect(toggle.title).toBe('Ausklappen');
   });
 
   describe('collapsed flyout', () => {
     beforeEach(() => {
-      component.collapsed.set(true);
-      fixture.detectChanges();
+      collapse();
     });
 
     it('should open a flyout with the children instead of navigating', () => {
-      navItems()[1].click();
-      fixture.detectChanges();
+      clickManage();
 
-      const flyout = fixture.nativeElement.querySelector('.nav-flyout');
+      const menu = flyout()!;
       expect(navigated).toEqual([]);
-      expect(flyout).toBeTruthy();
-      expect(flyout.querySelectorAll('.nav-flyout-item').length).toBe(2);
+      expect(menu).toBeTruthy();
+      expect(menu.querySelectorAll('.nav-flyout-item').length).toBe(2);
       expect(navItems()[1].getAttribute('aria-expanded')).toBe('true');
-      expect(navItems()[1].getAttribute('aria-controls')).toBe(flyout.id);
+      expect(navItems()[1].getAttribute('aria-controls')).toBe(menu.id);
     });
 
     it('marks a group with a chevron on the icon and announces its menu', () => {
@@ -471,51 +474,42 @@ describe('L8cSideNavComponent', () => {
     });
 
     it('keeps the box on the group icon while it holds the active entry', () => {
-      fixture.componentRef.setInput('active', 'manage-users');
-      fixture.detectChanges();
+      setActive('manage-users');
 
       expect(navItems()[1].classList.contains('active')).toBe(true);
       expect(fixture.nativeElement.querySelector('.nav-sub-item')).toBeNull();
     });
 
     it('should navigate and close the flyout when a flyout item is clicked', () => {
-      navItems()[1].click();
-      fixture.detectChanges();
+      clickManage();
 
       fixture.nativeElement.querySelectorAll('.nav-flyout-item')[1].click();
       fixture.detectChanges();
 
       expect(navigated).toEqual(['manage-groups']);
-      expect(fixture.nativeElement.querySelector('.nav-flyout')).toBeNull();
+      expect(flyout()).toBeNull();
     });
 
-    it('should toggle the flyout closed when the section is clicked again', () => {
-      navItems()[1].click();
-      fixture.detectChanges();
-      navItems()[1].click();
-      fixture.detectChanges();
+    it.each([
+      {
+        name: 'should toggle the flyout closed when the section is clicked again',
+        close: () => navItems()[1].click(),
+      },
+      {
+        name: 'should close the flyout on escape',
+        close: () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })),
+      },
+      {
+        name: 'should close the flyout when clicking outside the nav',
+        close: () => document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })),
+      },
+    ])('$name', ({ close }) => {
+      clickManage();
 
-      expect(fixture.nativeElement.querySelector('.nav-flyout')).toBeNull();
-    });
-
-    it('should close the flyout on escape', () => {
-      navItems()[1].click();
-      fixture.detectChanges();
-
-      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-      fixture.detectChanges();
-
-      expect(fixture.nativeElement.querySelector('.nav-flyout')).toBeNull();
-    });
-
-    it('should close the flyout when clicking outside the nav', () => {
-      navItems()[1].click();
+      close();
       fixture.detectChanges();
 
-      document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
-      fixture.detectChanges();
-
-      expect(fixture.nativeElement.querySelector('.nav-flyout')).toBeNull();
+      expect(flyout()).toBeNull();
     });
 
     it('should still navigate directly for leaf items', () => {
@@ -557,8 +551,7 @@ describe('L8cSideNavComponent', () => {
     beforeEach(() => {
       fixture.componentRef.setInput('items', withHelp);
       fixture.componentRef.setInput('helpLabel', 'Open help');
-      fixture.componentRef.setInput('active', 'templates');
-      fixture.detectChanges();
+      setActive('templates');
     });
 
     it('renders a help link next to items and sub-items that have one, opening a new tab', () => {
@@ -584,8 +577,7 @@ describe('L8cSideNavComponent', () => {
     });
 
     it('hides the help links on the collapsed rail', () => {
-      component.collapsed.set(true);
-      fixture.detectChanges();
+      collapse();
 
       expect(helpLinks()).toEqual([]);
     });
@@ -599,22 +591,31 @@ describe('L8cSideNavComponent', () => {
   describe('input validation', () => {
     const warn = spyOnConsoleWarn();
 
-    it('renders no items for a non-array items value and warns', () => {
-      fixture.componentRef.setInput('items', 'home' as unknown as SideNavItem[]);
+    it.each([
+      {
+        name: 'renders no items for a non-array items value and warns',
+        input: 'items' as const,
+        bad: 'home',
+        expected: [],
+      },
+      {
+        name: 'falls back for a non-numeric width and warns',
+        input: 'width' as const,
+        bad: 'wide',
+        expected: 240,
+      },
+      {
+        name: 'clamps a negative collapsedWidth and warns',
+        input: 'collapsedWidth' as const,
+        bad: -10,
+        expected: 0,
+      },
+    ])('$name', ({ input, bad, expected }) => {
+      fixture.componentRef.setInput(input, bad);
       fixture.detectChanges();
 
-      expect(component.items()).toEqual([]);
+      expect(component[input]()).toEqual(expected);
       expect(warn).toHaveBeenCalledTimes(1);
-    });
-
-    it('falls back for a non-numeric width and clamps a negative collapsedWidth', () => {
-      fixture.componentRef.setInput('width', 'wide' as unknown as number);
-      fixture.componentRef.setInput('collapsedWidth', -10);
-      fixture.detectChanges();
-
-      expect(component.width()).toBe(240);
-      expect(component.collapsedWidth()).toBe(0);
-      expect(warn).toHaveBeenCalledTimes(2);
     });
 
     it('gives a px number topOffset its unit and rejects text', () => {

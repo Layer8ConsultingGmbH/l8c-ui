@@ -28,6 +28,11 @@ describe('L8cTimePickerComponent', () => {
   const clock = (): HTMLButtonElement => fixture.nativeElement.querySelector('.clock-button');
   const options = (): HTMLButtonElement[] =>
     Array.from(fixture.nativeElement.querySelectorAll('.time-option'));
+  const list = (): HTMLElement => fixture.nativeElement.querySelector('.time-list');
+  const openList = () => {
+    clock().click();
+    fixture.detectChanges();
+  };
 
   function type(digits: string): void {
     for (const digit of digits) {
@@ -98,27 +103,23 @@ describe('L8cTimePickerComponent', () => {
   it('lifts the list into the top layer and places it in viewport coordinates', async () => {
     const show = vi.fn();
     HTMLElement.prototype.showPopover = show;
-    clock().click();
-    fixture.detectChanges();
+    openList();
     await fixture.whenStable();
 
-    const list: HTMLElement = fixture.nativeElement.querySelector('.time-list');
-    expect(list.getAttribute('popover')).toBe('manual');
+    expect(list().getAttribute('popover')).toBe('manual');
     expect(show).toHaveBeenCalledTimes(1);
-    expect(list.style.top).toMatch(/px$/);
-    expect(list.style.left).toMatch(/px$/);
+    expect(list().style.top).toMatch(/px$/);
+    expect(list().style.left).toMatch(/px$/);
   });
 
   it('makes the list as wide as the field, from 96px to 120px', async () => {
     const box: HTMLElement = fixture.nativeElement.querySelector('.picker-field');
     vi.spyOn(box, 'getBoundingClientRect').mockReturnValue({ width: 104 } as DOMRect);
-    clock().click();
-    fixture.detectChanges();
+    openList();
     await fixture.whenStable();
 
-    const list: HTMLElement = fixture.nativeElement.querySelector('.time-list');
-    expect(list.style.width).toBe('104px');
-    const style = getComputedStyle(list);
+    expect(list().style.width).toBe('104px');
+    const style = getComputedStyle(list());
     expect(style.minWidth).toBe('96px');
     expect(style.maxWidth).toBe('120px');
   });
@@ -126,8 +127,7 @@ describe('L8cTimePickerComponent', () => {
   it('lists times by step, marks the current one and picks by click', () => {
     host.value.set('14:30');
     fixture.detectChanges();
-    clock().click();
-    fixture.detectChanges();
+    openList();
 
     expect(options().length).toBe(48);
     expect(options()[0].textContent?.trim()).toBe('00:00');
@@ -148,19 +148,15 @@ describe('L8cTimePickerComponent', () => {
   it('lists every quarter of an hour with step 15', () => {
     host.step.set(15);
     fixture.detectChanges();
-    clock().click();
-    fixture.detectChanges();
+    openList();
 
     expect(options().length).toBe(96);
     expect(options()[1].textContent?.trim()).toBe('00:15');
   });
 
   it('closes the list on Escape', () => {
-    clock().click();
-    fixture.detectChanges();
-    fixture.nativeElement
-      .querySelector('.time-list')
-      .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    openList();
+    list().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     fixture.detectChanges();
 
     expect(options()).toEqual([]);
@@ -169,28 +165,22 @@ describe('L8cTimePickerComponent', () => {
   describe('input validation', () => {
     const warn = spyOnConsoleWarn();
 
-    it('keeps the default step for a step that is no number', () => {
-      host.step.set('fast' as unknown as number);
+    it.each([
+      {
+        name: 'keeps the default step for a step that is no number',
+        step: 'fast',
+        times: 48,
+        warnings: 1,
+      },
+      { name: 'clamps the step to one day', step: 5000, times: 1, warnings: 1 },
+      { name: 'reads a numeric string as the step', step: '60', times: 24, warnings: 0 },
+    ])('$name', ({ step, times, warnings }) => {
+      host.step.set(step as number);
       fixture.detectChanges();
-      clock().click();
-      fixture.detectChanges();
+      openList();
 
-      expect(options().length).toBe(48);
-      expect(warn).toHaveBeenCalledTimes(1);
-    });
-
-    it('clamps the step to one day and reads numeric strings', () => {
-      host.step.set(5000);
-      fixture.detectChanges();
-      clock().click();
-      fixture.detectChanges();
-      expect(options().length).toBe(1);
-      expect(warn).toHaveBeenCalledTimes(1);
-
-      host.step.set('60' as unknown as number);
-      fixture.detectChanges();
-      expect(options().length).toBe(24);
-      expect(warn).toHaveBeenCalledTimes(1);
+      expect(options().length).toBe(times);
+      expect(warn).toHaveBeenCalledTimes(warnings);
     });
   });
 });

@@ -96,32 +96,46 @@ describe('L8cColorInputComponent', () => {
       plain.detectChanges();
     });
 
-    it('falls back to 200px for a width that is no CSS length and warns', () => {
-      plain.componentRef.setInput('width', 'wide' as unknown as number);
+    it.each<{
+      name: string;
+      input: 'width' | 'required' | 'placeholder' | 'label';
+      value: unknown;
+      expected: unknown;
+    }>([
+      {
+        name: 'falls back to 200px for a width that is no CSS length',
+        input: 'width',
+        value: 'wide',
+        expected: 200,
+      },
+      {
+        name: 'reads other text for required as false',
+        input: 'required',
+        value: 'maybe',
+        expected: false,
+      },
+      {
+        name: 'falls back to the default placeholder for a value that is no text',
+        input: 'placeholder',
+        value: {},
+        expected: '#rrggbb',
+      },
+      { name: 'ignores an object label', input: 'label', value: {}, expected: undefined },
+    ])('$name and warns', ({ input, value, expected }) => {
+      plain.componentRef.setInput(input, value);
       plain.detectChanges();
 
-      expect(plain.componentInstance.width()).toBe(200);
+      expect(plain.componentInstance[input]()).toBe(expected);
       expect(warn).toHaveBeenCalledTimes(1);
     });
 
-    it('keeps CSS lengths and reads the bare required attribute as true', () => {
+    it('keeps a CSS length as the width of the field', () => {
       plain.componentRef.setInput('width', '100%');
-      plain.componentRef.setInput('required', '' as unknown as boolean);
       plain.detectChanges();
 
       expect(plain.componentInstance.width()).toBe('100%');
-      expect(plain.componentInstance.required()).toBe(true);
+      expect(plain.nativeElement.querySelector('.color-container').style.width).toBe('100%');
       expect(warn).not.toHaveBeenCalled();
-    });
-
-    it('falls back to the default placeholder for null and ignores an object label', () => {
-      plain.componentRef.setInput('placeholder', null);
-      plain.componentRef.setInput('label', {} as unknown as string);
-      plain.detectChanges();
-
-      expect(plain.componentInstance.placeholder()).toBe('#rrggbb');
-      expect(plain.componentInstance.label()).toBeUndefined();
-      expect(warn).toHaveBeenCalledTimes(1);
     });
   });
 });

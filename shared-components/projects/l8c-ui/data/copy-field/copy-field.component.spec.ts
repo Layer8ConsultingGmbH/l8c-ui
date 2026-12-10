@@ -28,6 +28,7 @@ describe('L8cCopyFieldComponent', () => {
   let fixture: ComponentFixture<HostComponent>;
   let field: L8cCopyFieldComponent;
   let writeText: ReturnType<typeof vi.fn>;
+  let originalClipboard: PropertyDescriptor | undefined;
 
   const query = (selector: string): HTMLElement => fixture.nativeElement.querySelector(selector);
   const box = () => query('.copy-field-box');
@@ -42,6 +43,7 @@ describe('L8cCopyFieldComponent', () => {
   }
 
   beforeEach(async () => {
+    originalClipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
     writeText = vi.fn().mockResolvedValue(undefined);
     mockClipboard({ writeText });
     await TestBed.configureTestingModule({ imports: [HostComponent] }).compileComponents();
@@ -52,6 +54,11 @@ describe('L8cCopyFieldComponent', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    if (originalClipboard) {
+      Object.defineProperty(navigator, 'clipboard', originalClipboard);
+    } else {
+      delete (navigator as { clipboard?: unknown }).clipboard;
+    }
   });
 
   it('shows the label and the value with the copy button inside the box after the value', () => {

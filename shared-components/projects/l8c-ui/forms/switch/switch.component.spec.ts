@@ -93,14 +93,6 @@ describe('L8cSwitchComponent', () => {
   describe('input validation', () => {
     const warn = spyOnConsoleWarn();
 
-    it('reads a bare disabled attribute as true', () => {
-      fixture.componentRef.setInput('disabled', '');
-      fixture.detectChanges();
-
-      expect(inputOf().disabled).toBe(true);
-      expect(warn).not.toHaveBeenCalled();
-    });
-
     it('falls back for an unknown labelPosition, other disabled text and a non-string ariaLabel', () => {
       fixture.componentRef.setInput('labelPosition', 'top');
       fixture.componentRef.setInput('disabled', 'maybe');

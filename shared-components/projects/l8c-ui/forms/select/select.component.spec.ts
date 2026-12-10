@@ -13,11 +13,18 @@ describe('L8cSelectComponent', () => {
     { value: 'en', label: 'English' },
   ];
 
+  function selectElement(): HTMLSelectElement {
+    return fixture.nativeElement.querySelector('select');
+  }
+
   function selectValue(value: string) {
-    const select: HTMLSelectElement = fixture.nativeElement.querySelector('select');
-    select.value = value;
-    select.dispatchEvent(new Event('change'));
+    selectElement().value = value;
+    selectElement().dispatchEvent(new Event('change'));
     fixture.detectChanges();
+  }
+
+  function nextTask(): Promise<void> {
+    return new Promise((resolve) => setTimeout(resolve, 0));
   }
 
   beforeEach(async () => {
@@ -68,24 +75,35 @@ describe('L8cSelectComponent', () => {
     expect(component.value()).toBe('en');
   });
 
-  it('should keep the selection when a placeholder exists', async () => {
+  it.each([
+    {
+      name: 'should keep the selection when a placeholder exists',
+      inputs: { placeholder: 'Choose...' },
+    },
+    { name: 'should keep the selection when no placeholder exists', inputs: {} },
+    {
+      name: 'should keep the selection with resetAfterSelect but no placeholder',
+      inputs: { resetAfterSelect: true },
+    },
+  ])('$name', async ({ inputs }) => {
     let cvaValue: string | undefined;
     component.registerOnChange((value: string) => (cvaValue = value));
-    fixture.componentRef.setInput('placeholder', 'Choose...');
+    for (const [name, value] of Object.entries(inputs)) {
+      fixture.componentRef.setInput(name, value);
+    }
     fixture.detectChanges();
 
     selectValue('en');
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await nextTask();
     fixture.detectChanges();
 
     expect(component.value()).toBe('en');
     expect(cvaValue).toBe('en');
-    expect(fixture.nativeElement.querySelector('select').value).toBe('en');
+    expect(selectElement().value).toBe('en');
   });
 
-  it('should keep the selection when no placeholder exists', async () => {
+  it('should select a value outside a form', () => {
     selectValue('en');
-    await new Promise((resolve) => setTimeout(resolve, 0));
 
     expect(component.value()).toBe('en');
   });
@@ -103,23 +121,13 @@ describe('L8cSelectComponent', () => {
       selectValue('en');
       expect(component.value()).toBe('en');
 
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await nextTask();
       fixture.detectChanges();
 
       expect(emitted).toEqual(['en']);
       expect(cvaValues).toEqual(['en', '']);
       expect(component.value()).toBe('');
-      expect(fixture.nativeElement.querySelector('select').value).toBe('');
-    });
-
-    it('has no effect without a placeholder', async () => {
-      fixture.componentRef.setInput('resetAfterSelect', true);
-      fixture.detectChanges();
-
-      selectValue('en');
-      await new Promise((resolve) => setTimeout(resolve, 0));
-
-      expect(component.value()).toBe('en');
+      expect(selectElement().value).toBe('');
     });
 
     it('reads a bare resetAfterSelect attribute', () => {
@@ -151,7 +159,7 @@ describe('L8cSelectComponent', () => {
 
       select.value = 'de';
       select.dispatchEvent(new Event('change'));
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await nextTask();
       host.detectChanges();
 
       expect(host.componentInstance.control.value).toBe('de');
@@ -172,8 +180,7 @@ describe('L8cSelectComponent', () => {
     fixture.componentRef.setInput('options', options);
     fixture.detectChanges();
 
-    const select: HTMLSelectElement = fixture.nativeElement.querySelector('select');
-    expect(select.value).toBe('en');
+    expect(selectElement().value).toBe('en');
   });
 
   it('should update the value via writeValue', () => {
@@ -188,21 +195,19 @@ describe('L8cSelectComponent', () => {
     component.setDisabledState(true);
     fixture.detectChanges();
 
-    const select = fixture.nativeElement.querySelector('select');
-    expect(select.disabled).toBe(true);
+    expect(selectElement().disabled).toBe(true);
     expect(component.disabled()).toBe(true);
   });
 
   it('should track focus state and call onTouched on blur', () => {
     let touched = false;
     component.registerOnTouched(() => (touched = true));
-    const select = fixture.nativeElement.querySelector('select');
 
-    select.dispatchEvent(new Event('focus'));
+    selectElement().dispatchEvent(new Event('focus'));
     fixture.detectChanges();
     expect(component.isFocused()).toBe(true);
 
-    select.dispatchEvent(new Event('blur'));
+    selectElement().dispatchEvent(new Event('blur'));
     fixture.detectChanges();
     expect(component.isFocused()).toBe(false);
     expect(touched).toBe(true);
@@ -232,11 +237,11 @@ describe('L8cSelectComponent', () => {
     it('reads a bare required attribute and rejects other text', () => {
       fixture.componentRef.setInput('required', '');
       fixture.detectChanges();
-      expect(fixture.nativeElement.querySelector('select').required).toBe(true);
+      expect(selectElement().required).toBe(true);
 
       fixture.componentRef.setInput('required', 'nope');
       fixture.detectChanges();
-      expect(fixture.nativeElement.querySelector('select').required).toBe(false);
+      expect(selectElement().required).toBe(false);
       expect(warn).toHaveBeenCalledTimes(1);
     });
   });

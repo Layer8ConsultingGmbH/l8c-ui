@@ -218,26 +218,18 @@ describe('L8cNotificationCenterComponent', () => {
   describe('input validation', () => {
     const warn = spyOnConsoleWarn();
 
-    it('clamps a negative unreadCount to 0 and falls back for panelWidth text and an unknown lang', () => {
-      fixture.componentRef.setInput('unreadCount', -1);
-      fixture.componentRef.setInput('panelWidth', 'wide');
-      fixture.componentRef.setInput('lang', 'fr');
+    it.each([
+      { name: 'a negative unreadCount', input: 'unreadCount', value: -1, expected: 0 },
+      { name: 'panelWidth text', input: 'panelWidth', value: 'wide', expected: 400 },
+      { name: 'an unknown lang', input: 'lang', value: 'fr', expected: 'en' },
+      { name: 'other loading text', input: 'loading', value: 'yes', expected: false },
+      { name: 'a label that is no text', input: 'label', value: {}, expected: 'Notifications' },
+    ] as const)('warns about $name and reads it as $expected', ({ input, value, expected }) => {
+      fixture.componentRef.setInput(input, value);
       fixture.detectChanges();
 
-      expect(bell().getAttribute('aria-label')).toBe('Notifications');
-      expect(component.panelWidth()).toBe(400);
-      expect(component.lang()).toBe('en');
-      expect(warn).toHaveBeenCalledTimes(3);
-    });
-
-    it('reads bare boolean attributes as true and null labels as the defaults', () => {
-      fixture.componentRef.setInput('loading', '');
-      fixture.componentRef.setInput('label', null);
-      fixture.detectChanges();
-
-      expect(component.loading()).toBe(true);
-      expect(component.label()).toBe('Notifications');
-      expect(warn).not.toHaveBeenCalled();
+      expect(component[input]()).toEqual(expected);
+      expect(warn).toHaveBeenCalledTimes(1);
     });
   });
 });

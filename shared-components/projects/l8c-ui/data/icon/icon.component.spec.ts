@@ -59,14 +59,13 @@ describe('L8cIconComponent', () => {
   });
 
   it('should render circle-help as the same glyph as circle-question-mark', () => {
-    // Compares element children, because Angular adds comment nodes to the svg
-    const shapes = (name: string): string[] => {
+    const elementChildren = (name: string): string[] => {
       fixture.componentRef.setInput('name', name);
       fixture.detectChanges();
       const svg: SVGElement = fixture.nativeElement.querySelector('svg');
       return Array.from(svg.children).map((shape) => shape.outerHTML);
     };
-    expect(shapes('circle-help')).toEqual(shapes('circle-question-mark'));
+    expect(elementChildren('circle-help')).toEqual(elementChildren('circle-question-mark'));
   });
 
   it('should switch the rendered icon when the name changes', () => {
@@ -77,6 +76,7 @@ describe('L8cIconComponent', () => {
     expect(paths.length).toBe(2);
     expect(paths[0].getAttribute('d')).toBe('M18 6 6 18');
   });
+
   describe('input validation', () => {
     const warn = spyOnConsoleWarn();
 
@@ -89,23 +89,16 @@ describe('L8cIconComponent', () => {
       expect(warn).toHaveBeenCalledTimes(1);
     });
 
-    it('parses a numeric string size and clamps size to at least 1', () => {
-      fixture.componentRef.setInput('size', '20');
-      fixture.detectChanges();
-      expect(fixture.nativeElement.querySelector('svg').getAttribute('width')).toBe('20');
-
-      fixture.componentRef.setInput('size', -4);
-      fixture.detectChanges();
-      expect(fixture.nativeElement.querySelector('svg').getAttribute('width')).toBe('1');
-      expect(warn).toHaveBeenCalledTimes(1);
-    });
-
-    it('falls back to 24 for a non-numeric size', () => {
-      fixture.componentRef.setInput('size', 'big');
+    it.each([
+      { name: 'parses a numeric string size', size: '20', width: '20', warnings: 0 },
+      { name: 'clamps size to at least 1', size: -4, width: '1', warnings: 1 },
+      { name: 'falls back to 24 for a non-numeric size', size: 'big', width: '24', warnings: 1 },
+    ])('$name', ({ size, width, warnings }) => {
+      fixture.componentRef.setInput('size', size);
       fixture.detectChanges();
 
-      expect(fixture.nativeElement.querySelector('svg').getAttribute('width')).toBe('24');
-      expect(warn).toHaveBeenCalledTimes(1);
+      expect(fixture.nativeElement.querySelector('svg').getAttribute('width')).toBe(width);
+      expect(warn).toHaveBeenCalledTimes(warnings);
     });
   });
 });

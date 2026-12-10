@@ -44,6 +44,9 @@ export const WEEKDAY_NAMES: Record<TimelineLang, readonly string[]> = {
   de: ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'],
 };
 
+/** Longest period the timeline shows */
+export const MAX_DAYS = 366;
+
 const DAY_MS = 86_400_000;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 

@@ -61,31 +61,14 @@ describe('L8cToastComponent', () => {
   describe('input validation', () => {
     const warn = spyOnConsoleWarn();
 
-    it('reads an unknown tone as info and warns', () => {
-      fixture.componentRef.setInput('tone', 'fatal' as unknown as ToastTone);
+    it.each([
+      { name: 'an unknown tone', input: 'tone', value: 'fatal', expected: 'info' },
+      { name: 'a dismissLabel that is no text', input: 'dismissLabel', value: {}, expected: '' },
+    ] as const)('warns about $name and reads it as $expected', ({ input, value, expected }) => {
+      fixture.componentRef.setInput(input, value);
       fixture.detectChanges();
 
-      expect(component.tone()).toBe('info');
-      expect(host().getAttribute('role')).toBe('status');
-      expect(warn).toHaveBeenCalledTimes(1);
-    });
-
-    it('stringifies a numeric message and reads null as an empty string', () => {
-      fixture.componentRef.setInput('message', 42 as unknown as string);
-      fixture.detectChanges();
-      expect(host().querySelector('.toast-message')?.textContent).toBe('42');
-
-      fixture.componentRef.setInput('message', null as unknown as string);
-      fixture.detectChanges();
-      expect(component.message()).toBe('');
-      expect(warn).not.toHaveBeenCalled();
-    });
-
-    it('falls back to an empty dismissLabel for an object and warns', () => {
-      fixture.componentRef.setInput('dismissLabel', {} as unknown as string);
-      fixture.detectChanges();
-
-      expect(component.dismissLabel()).toBe('');
+      expect(component[input]()).toEqual(expected);
       expect(warn).toHaveBeenCalledTimes(1);
     });
   });

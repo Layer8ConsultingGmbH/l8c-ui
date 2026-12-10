@@ -44,26 +44,33 @@ describe('L8cCardComponent', () => {
     component = fixture.componentInstance;
   });
 
+  function render(inputs: Record<string, unknown> = {}): HTMLElement {
+    for (const [name, value] of Object.entries(inputs)) {
+      fixture.componentRef.setInput(name, value);
+    }
+    fixture.detectChanges();
+    return fixture.nativeElement.firstElementChild;
+  }
+
+  function find(selector: string): HTMLElement | null {
+    return fixture.nativeElement.querySelector(selector);
+  }
+
   it('should create', () => {
     fixture.detectChanges();
     expect(component).toBeTruthy();
   });
 
   it('should display title when provided', () => {
-    fixture.componentRef.setInput('title', 'Test Title');
-    fixture.detectChanges();
+    render({ title: 'Test Title' });
 
-    const cardElement = fixture.nativeElement;
-    const titleElement = cardElement.querySelector('.card-title');
-
+    const titleElement = find('.card-title');
     expect(titleElement).toBeTruthy();
-    expect(titleElement.textContent).toContain('Test Title');
+    expect(titleElement!.textContent).toContain('Test Title');
   });
 
   it('shows the eyebrow above the title', () => {
-    fixture.componentRef.setInput('eyebrow', 'Prevent');
-    fixture.componentRef.setInput('title', 'Awareness and audits');
-    fixture.detectChanges();
+    render({ eyebrow: 'Prevent', title: 'Awareness and audits' });
 
     const content = fixture.nativeElement.querySelector('.card-header-content');
     const eyebrow = content.querySelector('.card-eyebrow');
@@ -76,24 +83,19 @@ describe('L8cCardComponent', () => {
   });
 
   it('shows the header for an eyebrow alone and no eyebrow without one', () => {
-    fixture.componentRef.setInput('eyebrow', 'Industries');
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('.card-header')).toBeTruthy();
+    render({ eyebrow: 'Industries' });
+    expect(find('.card-header')).toBeTruthy();
 
-    fixture.componentRef.setInput('eyebrow', undefined);
-    fixture.componentRef.setInput('title', 'Title only');
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('.card-eyebrow')).toBeNull();
+    render({ eyebrow: undefined, title: 'Title only' });
+    expect(find('.card-eyebrow')).toBeNull();
   });
 
   it('is solid by default and glass with surface="glass"', () => {
-    fixture.detectChanges();
-    const card = fixture.nativeElement.firstElementChild;
+    const card = render();
     expect(component.surface()).toBe('solid');
     expect(card.classList.contains('surface-glass')).toBe(false);
 
-    fixture.componentRef.setInput('surface', 'glass');
-    fixture.detectChanges();
+    render({ surface: 'glass' });
     expect(card.classList.contains('surface-glass')).toBe(true);
     expect(card.classList.contains('elevation-low')).toBe(true);
     expect(card.classList.contains('padding-medium')).toBe(true);
@@ -102,152 +104,89 @@ describe('L8cCardComponent', () => {
     );
   });
 
-  it('should apply correct elevation class', () => {
-    fixture.componentRef.setInput('elevation', 'high');
-    fixture.detectChanges();
-
-    const cardElement = fixture.nativeElement.firstElementChild;
-    expect(cardElement.classList.contains('elevation-high')).toBeTruthy();
+  it.each([
+    {
+      name: 'should apply correct elevation class',
+      inputs: { elevation: 'high' },
+      cssClass: 'elevation-high',
+    },
+    {
+      name: 'should apply correct padding class',
+      inputs: { padding: 'large' },
+      cssClass: 'padding-large',
+    },
+    {
+      name: 'should apply clickable class when clickable is true',
+      inputs: { clickable: true },
+      cssClass: 'clickable',
+    },
+  ])('$name', ({ inputs, cssClass }) => {
+    expect(render(inputs).classList.contains(cssClass)).toBe(true);
   });
 
-  it('should apply clickable class when clickable is true', () => {
-    fixture.componentRef.setInput('clickable', true);
-    fixture.detectChanges();
+  it.each([
+    { name: 'should emit cardClick event when clicked and clickable', clickable: true, clicks: 1 },
+    { name: 'should not emit cardClick event when not clickable', clickable: false, clicks: 0 },
+  ])('$name', ({ clickable, clicks }) => {
+    const clicked = vi.fn();
+    component.cardClick.subscribe(clicked);
 
-    const cardElement = fixture.nativeElement.firstElementChild;
-    expect(cardElement.classList.contains('clickable')).toBeTruthy();
+    render({ clickable }).click();
+
+    expect(clicked).toHaveBeenCalledTimes(clicks);
   });
 
-  it('should emit cardClick event when clicked and clickable', () => {
-    fixture.componentRef.setInput('clickable', true);
-    let emitted = false;
-    component.cardClick.subscribe(() => {
-      emitted = true;
-    });
-    fixture.detectChanges();
+  it.each([
+    { name: 'should show collapse button when collapsible is true', collapsible: true },
+    { name: 'should not show collapse button when collapsible is false', collapsible: false },
+  ])('$name', ({ collapsible }) => {
+    render({ collapsible, title: 'Test' });
 
-    const cardElement = fixture.nativeElement.firstElementChild;
-    cardElement.click();
-
-    expect(emitted).toBeTruthy();
+    expect(find('.collapse-button') !== null).toBe(collapsible);
   });
 
-  it('should not emit cardClick event when not clickable', () => {
-    fixture.componentRef.setInput('clickable', false);
-    let emitted = false;
-    component.cardClick.subscribe(() => {
-      emitted = true;
-    });
-    fixture.detectChanges();
+  it('should toggle collapsed state and emit expandedChange when collapse button is clicked', () => {
+    const emitted: boolean[] = [];
+    component.expandedChange.subscribe((expanded) => emitted.push(expanded));
+    render({ collapsible: true, title: 'Test' });
+    expect(component.collapsed()).toBe(false);
 
-    const cardElement = fixture.nativeElement.firstElementChild;
-    cardElement.click();
-
-    expect(emitted).toBeFalsy();
-  });
-
-  it('should apply correct padding class', () => {
-    fixture.componentRef.setInput('padding', 'large');
-    fixture.detectChanges();
-
-    const cardElement = fixture.nativeElement.firstElementChild;
-    expect(cardElement.classList.contains('padding-large')).toBeTruthy();
-  });
-
-  it('should show collapse button when collapsible is true', () => {
-    fixture.componentRef.setInput('collapsible', true);
-    fixture.componentRef.setInput('title', 'Test');
-    fixture.detectChanges();
-
-    const collapseButton = fixture.nativeElement.querySelector('.collapse-button');
-    expect(collapseButton).toBeTruthy();
-  });
-
-  it('should not show collapse button when collapsible is false', () => {
-    fixture.componentRef.setInput('collapsible', false);
-    fixture.componentRef.setInput('title', 'Test');
-    fixture.detectChanges();
-
-    const collapseButton = fixture.nativeElement.querySelector('.collapse-button');
-    expect(collapseButton).toBeFalsy();
-  });
-
-  it('should toggle collapsed state when collapse button is clicked', () => {
-    fixture.componentRef.setInput('collapsible', true);
-    fixture.componentRef.setInput('title', 'Test');
-    fixture.detectChanges();
-
-    expect(component.collapsed()).toBeFalsy();
-
-    const collapseButton = fixture.nativeElement.querySelector('.collapse-button');
+    const collapseButton = find('.collapse-button')!;
     collapseButton.click();
     fixture.detectChanges();
-
-    expect(component.collapsed()).toBeTruthy();
+    expect(component.collapsed()).toBe(true);
 
     collapseButton.click();
     fixture.detectChanges();
-
-    expect(component.collapsed()).toBeFalsy();
+    expect(component.collapsed()).toBe(false);
+    expect(emitted).toEqual([false, true]);
   });
 
-  it('should hide content when collapsed', () => {
-    fixture.componentRef.setInput('collapsible', true);
-    fixture.componentRef.setInput('title', 'Test');
-    fixture.detectChanges();
-
-    let contentElement = fixture.nativeElement.querySelector('.card-content');
-    expect(contentElement).toBeTruthy();
+  it('should hide content and apply collapsed class when collapsed', () => {
+    const card = render({ collapsible: true, title: 'Test' });
+    expect(find('.card-content')).toBeTruthy();
 
     component.collapsed.set(true);
     fixture.detectChanges();
 
-    contentElement = fixture.nativeElement.querySelector('.card-content');
-    expect(contentElement).toBeFalsy();
+    expect(find('.card-content')).toBeNull();
+    expect(card.classList.contains('collapsed')).toBe(true);
   });
 
   it('should sync the collapsed state from the isExpanded input when collapsible', () => {
-    fixture.componentRef.setInput('collapsible', true);
-    fixture.componentRef.setInput('isExpanded', false);
-    fixture.detectChanges();
+    render({ collapsible: true, isExpanded: false });
     expect(component.collapsed()).toBeTruthy();
 
-    fixture.componentRef.setInput('isExpanded', true);
-    fixture.detectChanges();
+    render({ isExpanded: true });
     expect(component.collapsed()).toBeFalsy();
   });
 
   it('should ignore isExpanded when not collapsible', () => {
-    fixture.componentRef.setInput('collapsible', false);
-    fixture.componentRef.setInput('isExpanded', false);
-    fixture.detectChanges();
+    render({ collapsible: false, isExpanded: false });
 
     expect(component.collapsed()).toBeFalsy();
   });
 
-  it('should emit expandedChange when toggling', () => {
-    fixture.componentRef.setInput('collapsible', true);
-    fixture.componentRef.setInput('title', 'Test');
-    const emitted: boolean[] = [];
-    component.expandedChange.subscribe((expanded) => emitted.push(expanded));
-    fixture.detectChanges();
-
-    const collapseButton = fixture.nativeElement.querySelector('.collapse-button');
-    collapseButton.click();
-    collapseButton.click();
-
-    expect(emitted).toEqual([false, true]);
-  });
-
-  it('should apply collapsed class when collapsed', () => {
-    fixture.componentRef.setInput('collapsible', true);
-    fixture.componentRef.setInput('title', 'Test');
-    component.collapsed.set(true);
-    fixture.detectChanges();
-
-    const cardElement = fixture.nativeElement.firstElementChild;
-    expect(cardElement.classList.contains('collapsed')).toBeTruthy();
-  });
   it('shows a static title without the browser tooltip over the card', () => {
     const page = TestBed.createComponent(StaticTitleHostComponent);
     page.detectChanges();
@@ -328,22 +267,38 @@ describe('L8cCardComponent', () => {
   describe('input validation', () => {
     const warn = spyOnConsoleWarn();
 
-    it('falls back to low elevation and medium padding for unknown values', () => {
-      fixture.componentRef.setInput('elevation', 'extreme' as unknown as 'high');
-      fixture.componentRef.setInput('padding', 'huge' as unknown as 'large');
-      fixture.detectChanges();
+    it.each([
+      {
+        name: 'falls back to low elevation for an unknown elevation',
+        input: 'elevation' as const,
+        value: 'extreme',
+        expected: 'low',
+        selector: '.elevation-low',
+      },
+      {
+        name: 'falls back to medium padding for an unknown padding',
+        input: 'padding' as const,
+        value: 'huge',
+        expected: 'medium',
+        selector: '.padding-medium',
+      },
+      {
+        name: 'falls back to the solid surface for an unknown surface',
+        input: 'surface' as const,
+        value: 'frosted',
+        expected: 'solid',
+        selector: ':not(.surface-glass)',
+      },
+    ])('$name', ({ input, value, expected, selector }) => {
+      const card = render({ [input]: value });
 
-      const card = fixture.nativeElement.firstElementChild;
-      expect(card.classList.contains('elevation-low')).toBe(true);
-      expect(card.classList.contains('padding-medium')).toBe(true);
-      expect(warn).toHaveBeenCalledTimes(2);
+      expect(component[input]()).toBe(expected);
+      expect(card.matches(selector)).toBe(true);
+      expect(warn).toHaveBeenCalledTimes(1);
     });
 
     it('reads bare boolean attributes and keeps isExpanded uncontrolled when unset', () => {
-      fixture.componentRef.setInput('clickable', '');
-      fixture.componentRef.setInput('collapsible', 'true');
-      fixture.componentRef.setInput('isExpanded', null);
-      fixture.detectChanges();
+      render({ clickable: '', collapsible: 'true', isExpanded: null });
 
       expect(component.clickable()).toBe(true);
       expect(component.collapsible()).toBe(true);
@@ -351,22 +306,10 @@ describe('L8cCardComponent', () => {
       expect(warn).not.toHaveBeenCalled();
     });
 
-    it('falls back to the solid surface for an unknown surface', () => {
-      fixture.componentRef.setInput('surface', 'frosted' as unknown as 'glass');
-      fixture.detectChanges();
-
-      expect(component.surface()).toBe('solid');
-      expect(fixture.nativeElement.firstElementChild.classList.contains('surface-glass')).toBe(
-        false,
-      );
-      expect(warn).toHaveBeenCalledTimes(1);
-    });
-
     it('rejects a non-string title', () => {
-      fixture.componentRef.setInput('title', {} as unknown as string);
-      fixture.detectChanges();
+      render({ title: {} });
 
-      expect(fixture.nativeElement.querySelector('.card-title')).toBeNull();
+      expect(find('.card-title')).toBeNull();
       expect(warn).toHaveBeenCalledTimes(1);
     });
   });
