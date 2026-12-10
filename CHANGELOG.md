@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-10
+
 ### Added
 
 - `l8c-timeline`: the rows are sorted by name, A to Z by default (`Intl.Collator` of `lang`: case and accents aside, numbers by value), with a switch in the corner of the lowest header row that turns the order to Z to A and back (Design System v0.5.28 Timeline). Rows with the new `pinned` flag of `TimelineRow` (for example the own row) stay first in their given order. `[(sort)]` (`asc`, `desc`) sets and follows the order, `sortable="false"` keeps the given order and hides the switch; texts `sortLabel` ("Sort names", read with the current order), `sortAscLabel` ("A–Z") and `sortDescLabel` ("Z–A"). The switch is a button and the first tab stop. Exports `TimelineSort`. Rows used to show in the given order: pass `sortable="false"` to keep that.
@@ -179,7 +181,8 @@ Deprecated on npm in favour of 1.0.1 because of incorrect peer dependency ranges
 
 - Initial public release with standalone components: button, card, input, number-input, checkbox, radio, select, dropdown, search-field, table, pagination, carousel, dialog, confirm-dialog, navigation-bar, side-nav, account-menu, product-switcher, icon and spinner.
 
-[Unreleased]: https://github.com/Layer8ConsultingGmbH/l8c-ui/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/Layer8ConsultingGmbH/l8c-ui/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/Layer8ConsultingGmbH/l8c-ui/compare/v1.5.0...v2.0.0
 [1.5.0]: https://github.com/Layer8ConsultingGmbH/l8c-ui/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/Layer8ConsultingGmbH/l8c-ui/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/Layer8ConsultingGmbH/l8c-ui/compare/v1.2.0...v1.3.0
