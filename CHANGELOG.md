@@ -26,6 +26,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - `l8c-product-switcher`: a long product name ends in an ellipsis when the button is too narrow, for example in a side navigation; before, it pushed the chevron out of the button. The full name stays in the menu and in the accessible name of the button.
+- `l8cTooltip`: a text without spaces, for example a long name, wraps inside the tooltip; before, it ran out of the 260px box.
 
 ## [1.5.0] - 2026-12-08
 

@@ -203,5 +203,6 @@ const TOOLTIP_STYLE: Record<string, string> = {
   'font-weight': 'var(--font-weight-medium, 500)',
   'line-height': 'var(--line-height-normal, 1.4)',
   'white-space': 'normal',
+  'overflow-wrap': 'anywhere',
   'pointer-events': 'none',
 };
