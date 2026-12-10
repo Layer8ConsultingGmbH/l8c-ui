@@ -1,9 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
   ElementRef,
-  HostListener,
   Injector,
   afterNextRender,
   computed,
@@ -27,13 +25,13 @@ import {
   optionalStringInput,
   stringInput,
 } from '@l8c/ui/internal';
-import { showPanel } from '@l8c/ui/internal/picker';
 import {
   EMPTY_SEGMENT,
   applySegmentDigits,
   focusSegment,
   padSegment,
   pastedDigits,
+  pickerPanel,
   segmentKeydown,
 } from '@l8c/ui/internal/picker';
 
@@ -106,7 +104,6 @@ export class L8cTimePickerComponent implements ControlValueAccessor {
   });
 
   protected readonly emptySegment = EMPTY_SEGMENT;
-  protected readonly open = signal(false);
   protected readonly focused = signal(false);
   private lastEmitted: string | null = null;
   protected readonly segmentTexts = linkedSignal<string, string[]>({
@@ -133,13 +130,13 @@ export class L8cTimePickerComponent implements ControlValueAccessor {
   private readonly trigger = viewChild<ElementRef<HTMLButtonElement>>('trigger');
   private readonly list = viewChild<ElementRef<HTMLElement>>('list');
   private readonly field = viewChild<ElementRef<HTMLElement>>('field');
-  private readonly host = inject(ElementRef<HTMLElement>);
   private readonly injector = inject(Injector);
-  private stopFollowing: (() => void) | null = null;
-
-  constructor() {
-    inject(DestroyRef).onDestroy(() => this.hidePanel());
-  }
+  private readonly popover = pickerPanel({
+    anchor: () => this.field()?.nativeElement,
+    panel: () => this.list()?.nativeElement,
+    trigger: () => this.trigger()?.nativeElement,
+  });
+  protected readonly open = this.popover.isOpen;
 
   private onChange: (value: string) => void = () => {};
   private onTouched: () => void = () => {};
@@ -158,19 +155,6 @@ export class L8cTimePickerComponent implements ControlValueAccessor {
 
   setDisabledState(isDisabled: boolean): void {
     this.disabled.set(isDisabled);
-  }
-
-  @HostListener('document:mousedown', ['$event'])
-  protected onDocumentMousedown(event: MouseEvent): void {
-    if (this.open() && !this.host.nativeElement.contains(event.target as Node)) {
-      this.hidePanel();
-    }
-  }
-
-  private hidePanel(): void {
-    this.stopFollowing?.();
-    this.stopFollowing = null;
-    this.open.set(false);
   }
 
   protected onInput(index: number, event: Event): void {
@@ -230,20 +214,16 @@ export class L8cTimePickerComponent implements ControlValueAccessor {
 
   protected toggle(): void {
     if (this.open()) {
-      this.close(true);
+      this.popover.close(true);
       return;
     }
     if (this.disabled()) {
       return;
     }
-    this.open.set(true);
+    this.popover.open();
     afterNextRender(
       () => {
         const list = this.list()?.nativeElement;
-        const field = this.field()?.nativeElement;
-        if (list && field && this.open()) {
-          this.stopFollowing = showPanel(field, list);
-        }
         const current =
           list?.querySelector<HTMLElement>('[aria-selected="true"]') ??
           list?.querySelector<HTMLElement>('button');
@@ -253,24 +233,17 @@ export class L8cTimePickerComponent implements ControlValueAccessor {
     );
   }
 
-  protected close(refocus: boolean): void {
-    this.hidePanel();
-    if (refocus) {
-      this.trigger()?.nativeElement.focus();
-    }
-  }
-
   protected pick(time: string): void {
     this.segmentTexts.set(toSegments(time));
     this.writeToDom();
     this.update(time);
-    this.close(true);
+    this.popover.close(true);
   }
 
   protected onListKeydown(event: KeyboardEvent): void {
     if (event.key === 'Escape') {
       event.stopPropagation();
-      this.close(true);
+      this.popover.close(true);
       return;
     }
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') {

@@ -1,0 +1,9 @@
+@use './calendar-shared' as calendar;
+
+:host {
+  @include calendar.option-grid;
+}
+
+.option {
+  @include calendar.option;
+}

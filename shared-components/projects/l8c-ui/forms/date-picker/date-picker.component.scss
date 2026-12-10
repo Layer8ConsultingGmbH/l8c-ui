@@ -78,14 +78,6 @@
   @include calendar.title-button;
 }
 
-.option-grid {
-  @include calendar.option-grid;
-}
-
-.option {
-  @include calendar.option;
-}
-
 .nav-button {
   @include picker.trigger;
   width: 30px;

@@ -113,14 +113,6 @@
   height: 30px;
 }
 
-.option-grid {
-  @include calendar.option-grid;
-}
-
-.option {
-  @include calendar.option;
-}
-
 .calendar-footer {
   @include calendar.footer;
   justify-content: flex-end;

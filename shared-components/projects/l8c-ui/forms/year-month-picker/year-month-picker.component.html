@@ -95,46 +95,25 @@
       </div>
 
       @if (view() === 'months') {
-        <div class="option-grid months" role="grid" (keydown)="onMonthsKeydown($event)">
-          @for (month of months(); track month.index) {
-            <button
-              type="button"
-              class="option"
-              role="gridcell"
-              [class.selected]="month.selected"
-              [class.current]="month.current"
-              [attr.data-month]="month.index"
-              [attr.tabindex]="month.cursor ? 0 : -1"
-              [attr.aria-selected]="month.selected"
-              [attr.aria-current]="month.current ? 'date' : null"
-              [attr.aria-label]="month.name"
-              [disabled]="month.disabled"
-              (click)="pickMonth(month.index)"
-            >
-              {{ month.label }}
-            </button>
-          }
-        </div>
+        <l8c-picker-month-grid
+          [fullNames]="true"
+          [cursor]="cursor()"
+          [selected]="selectedMonth()"
+          [min]="min()"
+          [max]="max()"
+          [lang]="lang()"
+          (cursorChange)="moveCursor($event)"
+          (picked)="pickMonth($event)"
+        />
       } @else {
-        <div class="option-grid years" role="grid" (keydown)="onYearsKeydown($event)">
-          @for (year of years(); track year.year) {
-            <button
-              type="button"
-              class="option"
-              role="gridcell"
-              [class.selected]="year.selected"
-              [class.current]="year.current"
-              [attr.data-year]="year.year"
-              [attr.tabindex]="year.cursor ? 0 : -1"
-              [attr.aria-selected]="year.selected"
-              [attr.aria-current]="year.current ? 'date' : null"
-              [disabled]="year.disabled"
-              (click)="pickYear(year.year)"
-            >
-              {{ year.year }}
-            </button>
-          }
-        </div>
+        <l8c-picker-year-grid
+          [cursor]="cursor().y"
+          [selected]="selected().y"
+          [min]="min()?.y ?? null"
+          [max]="max()?.y ?? null"
+          (cursorChange)="moveCursorToYear($event)"
+          (picked)="pickYear($event)"
+        />
       }
 
       <div class="calendar-footer">

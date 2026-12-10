@@ -1,9 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
   ElementRef,
-  HostListener,
   Injector,
   afterNextRender,
   computed,
@@ -27,22 +25,23 @@ import {
   stringInput,
 } from '@l8c/ui/internal';
 import {
-  YEARS_PER_VIEW,
-  pickerLangInput,
-  yearBlockStart,
-  showPanel,
-} from '@l8c/ui/internal/picker';
-import { L8cFormatDatePipe } from './format-date.pipe';
-import {
-  MONTHS,
+  L8cPickerMonthGridComponent,
+  L8cPickerYearGridComponent,
   MONTHS_LONG,
   PickerLang,
   WEEKDAYS,
+  YEARS_PER_VIEW,
+  YearMonth,
   formatDate,
+  monthIndex,
   parseIsoDate,
   pickerLang,
+  pickerLangInput,
+  pickerPanel,
   toIsoDate,
+  yearBlockStart,
 } from '@l8c/ui/internal/picker';
+import { L8cFormatDatePipe } from './format-date.pipe';
 
 const SELECTOR = 'l8c-date-picker';
 
@@ -62,23 +61,6 @@ interface CalendarDay {
   disabled: boolean;
 }
 
-interface CalendarMonth {
-  index: number;
-  label: string;
-  selected: boolean;
-  current: boolean;
-  cursor: boolean;
-  disabled: boolean;
-}
-
-interface CalendarYear {
-  year: number;
-  selected: boolean;
-  current: boolean;
-  cursor: boolean;
-  disabled: boolean;
-}
-
 /**
  * Date field with a calendar popover that replaces the native `type="date"`,
  * with day, month and year views. The value is ISO "YYYY-MM-DD" or "".
@@ -86,7 +68,12 @@ interface CalendarYear {
  */
 @Component({
   selector: 'l8c-date-picker',
-  imports: [L8cIconComponent, L8cFormatDatePipe],
+  imports: [
+    L8cIconComponent,
+    L8cFormatDatePipe,
+    L8cPickerMonthGridComponent,
+    L8cPickerYearGridComponent,
+  ],
   templateUrl: './date-picker.component.html',
   styleUrls: ['./date-picker.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -170,7 +157,6 @@ export class L8cDatePickerComponent implements ControlValueAccessor {
   });
 
   protected readonly id = `l8c-date-picker-${nextId++}`;
-  protected readonly isOpen = signal(false);
   protected readonly view = signal<DatePickerView>('days');
   protected readonly cursor = signal<Date>(startOfDay(new Date()));
 
@@ -255,47 +241,30 @@ export class L8cDatePickerComponent implements ControlValueAccessor {
     });
   });
 
-  protected readonly months = computed<CalendarMonth[]>(() => {
-    const cursor = this.cursor();
-    const year = cursor.getFullYear();
+  protected readonly cursorMonth = computed(() => toYearMonth(this.cursor()));
+  protected readonly selectedMonth = computed(() => {
     const selected = this.selectedDate();
-    const today = new Date();
-    return MONTHS[this.language()].map((label, index) => ({
-      index,
-      label,
-      selected: selected?.getFullYear() === year && selected.getMonth() === index,
-      current: today.getFullYear() === year && today.getMonth() === index,
-      cursor: cursor.getMonth() === index,
-      disabled: this.isMonthOutOfRange(year, index),
-    }));
+    return selected ? toYearMonth(selected) : null;
   });
-
-  protected readonly years = computed<CalendarYear[]>(() => {
-    const start = this.yearBlockStart();
-    const cursorYear = this.cursor().getFullYear();
-    const selectedYear = this.selectedDate()?.getFullYear();
-    const currentYear = new Date().getFullYear();
-    return Array.from({ length: YEARS_PER_VIEW }, (_, index) => {
-      const year = start + index;
-      return {
-        year,
-        selected: year === selectedYear,
-        current: year === currentYear,
-        cursor: year === cursorYear,
-        disabled: this.isYearOutOfRange(year),
-      };
-    });
+  protected readonly minMonth = computed(() => {
+    const min = parseIsoDate(this.min());
+    return min ? toYearMonth(min) : null;
+  });
+  protected readonly maxMonth = computed(() => {
+    const max = parseIsoDate(this.max());
+    return max ? toYearMonth(max) : null;
   });
 
   private readonly trigger = viewChild<ElementRef<HTMLButtonElement>>('trigger');
   private readonly panel = viewChild<ElementRef<HTMLElement>>('panel');
-  private readonly host = inject(ElementRef<HTMLElement>);
   private readonly injector = inject(Injector);
-  private stopFollowing: (() => void) | null = null;
-
-  constructor() {
-    inject(DestroyRef).onDestroy(() => this.hidePanel());
-  }
+  private readonly popover = pickerPanel({
+    anchor: () => this.trigger()?.nativeElement,
+    panel: () => this.panel()?.nativeElement,
+    trigger: () => this.trigger()?.nativeElement,
+    closed: () => this.onTouched(),
+  });
+  protected readonly isOpen = this.popover.isOpen;
 
   private onChange: (value: string) => void = () => {};
   private onTouched: () => void = () => {};
@@ -316,14 +285,6 @@ export class L8cDatePickerComponent implements ControlValueAccessor {
     this.disabled.set(isDisabled);
   }
 
-  @HostListener('document:mousedown', ['$event'])
-  protected onDocumentMousedown(event: MouseEvent): void {
-    if (this.isOpen() && !this.host.nativeElement.contains(event.target as Node)) {
-      this.hidePanel();
-      this.onTouched();
-    }
-  }
-
   /** Opens the calendar on the value or today; does nothing while disabled or already open */
   open(): void {
     if (this.isOpen() || this.disabled()) {
@@ -331,47 +292,23 @@ export class L8cDatePickerComponent implements ControlValueAccessor {
     }
     this.cursor.set(this.selectedDate() ?? startOfDay(new Date()));
     this.view.set('days');
-    this.isOpen.set(true);
-    afterNextRender(
-      () => {
-        const trigger = this.trigger()?.nativeElement;
-        const panel = this.panel()?.nativeElement;
-        if (trigger && panel && this.isOpen()) {
-          this.stopFollowing = showPanel(trigger, panel);
-        }
-      },
-      { injector: this.injector },
-    );
+    this.popover.open();
     this.focusCursor();
   }
 
   /** Closes the calendar without moving the focus. Does nothing while it is closed. */
   close(): void {
     if (this.isOpen()) {
-      this.closePanel(false);
+      this.popover.close(false);
     }
   }
 
   protected toggle(): void {
     if (this.isOpen()) {
-      this.closePanel(true);
+      this.popover.close(true);
       return;
     }
     this.open();
-  }
-
-  protected closePanel(refocus: boolean): void {
-    this.hidePanel();
-    this.onTouched();
-    if (refocus) {
-      this.trigger()?.nativeElement.focus();
-    }
-  }
-
-  private hidePanel(): void {
-    this.stopFollowing?.();
-    this.stopFollowing = null;
-    this.isOpen.set(false);
   }
 
   protected onPanelKeydown(event: KeyboardEvent): void {
@@ -381,7 +318,7 @@ export class L8cDatePickerComponent implements ControlValueAccessor {
     event.stopPropagation();
     event.preventDefault();
     if (this.view() === 'days') {
-      this.closePanel(true);
+      this.popover.close(true);
     } else {
       this.showView(this.view() === 'years' ? 'months' : 'days');
     }
@@ -485,7 +422,7 @@ export class L8cDatePickerComponent implements ControlValueAccessor {
       return;
     }
     this.update(toIsoDate(date));
-    this.closePanel(true);
+    this.popover.close(true);
   }
 
   protected pickToday(): void {
@@ -494,95 +431,24 @@ export class L8cDatePickerComponent implements ControlValueAccessor {
 
   protected clear(): void {
     this.update('');
-    this.closePanel(true);
+    this.popover.close(true);
   }
 
-  protected onMonthsKeydown(event: KeyboardEvent): void {
-    switch (event.key) {
-      case 'ArrowLeft':
-        this.moveMonths(-1);
-        break;
-      case 'ArrowRight':
-        this.moveMonths(1);
-        break;
-      case 'ArrowUp':
-        this.moveMonths(-3);
-        break;
-      case 'ArrowDown':
-        this.moveMonths(3);
-        break;
-      case 'PageUp':
-        this.moveYears(-1);
-        break;
-      case 'PageDown':
-        this.moveYears(1);
-        break;
-      case 'Home':
-        this.moveMonths(-this.cursor().getMonth());
-        break;
-      case 'End':
-        this.moveMonths(11 - this.cursor().getMonth());
-        break;
-      case 'Enter':
-      case ' ':
-        this.pickMonth(this.cursor().getMonth());
-        break;
-      default:
-        return;
-    }
-    event.preventDefault();
+  protected moveCursorToMonth(month: YearMonth): void {
+    this.moveMonths(monthIndex(month) - monthIndex(this.cursorMonth()));
   }
 
-  protected pickMonth(month: number): void {
-    const cursor = this.cursor();
-    if (this.isMonthOutOfRange(cursor.getFullYear(), month)) {
-      return;
-    }
-    this.cursor.set(shiftMonths(cursor, month - cursor.getMonth()));
+  protected moveCursorToYear(year: number): void {
+    this.moveYears(year - this.cursor().getFullYear());
+  }
+
+  protected pickMonth(month: YearMonth): void {
+    this.moveCursorToMonth(month);
     this.showView('days');
   }
 
-  protected onYearsKeydown(event: KeyboardEvent): void {
-    switch (event.key) {
-      case 'ArrowLeft':
-        this.moveYears(-1);
-        break;
-      case 'ArrowRight':
-        this.moveYears(1);
-        break;
-      case 'ArrowUp':
-        this.moveYears(-3);
-        break;
-      case 'ArrowDown':
-        this.moveYears(3);
-        break;
-      case 'PageUp':
-        this.moveYears(-YEARS_PER_VIEW);
-        break;
-      case 'PageDown':
-        this.moveYears(YEARS_PER_VIEW);
-        break;
-      case 'Home':
-        this.moveYears(this.yearBlockStart() - this.cursor().getFullYear());
-        break;
-      case 'End':
-        this.moveYears(this.yearBlockStart() + YEARS_PER_VIEW - 1 - this.cursor().getFullYear());
-        break;
-      case 'Enter':
-      case ' ':
-        this.pickYear(this.cursor().getFullYear());
-        break;
-      default:
-        return;
-    }
-    event.preventDefault();
-  }
-
   protected pickYear(year: number): void {
-    if (this.isYearOutOfRange(year)) {
-      return;
-    }
-    this.cursor.set(shiftMonths(this.cursor(), (year - this.cursor().getFullYear()) * 12));
+    this.moveCursorToYear(year);
     this.showView('months');
   }
 
@@ -600,20 +466,6 @@ export class L8cDatePickerComponent implements ControlValueAccessor {
     const min = parseIsoDate(this.min());
     const max = parseIsoDate(this.max());
     return (min !== null && date < min) || (max !== null && date > max);
-  }
-
-  private isMonthOutOfRange(year: number, month: number): boolean {
-    const min = parseIsoDate(this.min());
-    const max = parseIsoDate(this.max());
-    const first = new Date(year, month, 1);
-    const last = new Date(year, month + 1, 0);
-    return (min !== null && last < min) || (max !== null && first > max);
-  }
-
-  private isYearOutOfRange(year: number): boolean {
-    const min = parseIsoDate(this.min());
-    const max = parseIsoDate(this.max());
-    return (min !== null && year < min.getFullYear()) || (max !== null && year > max.getFullYear());
   }
 
   private focusCursor(): void {
@@ -649,6 +501,10 @@ function startOfDay(date: Date): Date {
 
 function sameDay(a: Date | null, b: Date | null): boolean {
   return a !== null && b !== null && toIsoDate(a) === toIsoDate(b);
+}
+
+function toYearMonth(date: Date): YearMonth {
+  return { y: date.getFullYear(), m: date.getMonth() };
 }
 
 function shiftMonths(date: Date, months: number): Date {

@@ -1,9 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
   ElementRef,
-  HostListener,
   Injector,
   afterNextRender,
   computed,
@@ -26,60 +24,33 @@ import {
   warnInvalidInput,
 } from '@l8c/ui/internal';
 import {
-  MONTHS,
+  L8cPickerMonthGridComponent,
+  L8cPickerYearGridComponent,
   MONTHS_LONG,
   PickerLang,
   YEARS_PER_VIEW,
+  YearMonth,
+  fromMonthIndex,
+  monthIndex,
   pickerLangInput,
+  pickerPanel,
   yearBlockStart,
-  showPanel,
 } from '@l8c/ui/internal/picker';
+import {
+  DEFAULT_LABELS,
+  KINDS,
+  YearMonthPickerKind,
+  YearMonthValue,
+  formatYearMonth,
+  parseYearMonth,
+} from './year-month';
+
+export type { YearMonthPickerKind, YearMonthValue } from './year-month';
 
 const SELECTOR = 'l8c-year-month-picker';
-const KINDS = ['year', 'month'] as const;
-
-/** `year`: the value is a year (`2026`); `month`: the value is a month as "YYYY-MM" (`"2026-12"`) */
-export type YearMonthPickerKind = (typeof KINDS)[number];
-/** A year as number (`2026`) or a month as "YYYY-MM" (`"2026-12"`); a year can also be given as "YYYY" */
-export type YearMonthValue = number | string;
 
 /** What the panel shows: the twelve months of a year or a block of twelve years */
 export type YearMonthPickerView = 'months' | 'years';
-
-interface YearMonth {
-  y: number;
-  m: number;
-}
-
-const DEFAULT_LABELS: Record<
-  YearMonthPickerKind,
-  { choose: string; prev: string; next: string; current: string }
-> = {
-  year: { choose: 'Choose year', prev: 'Previous year', next: 'Next year', current: 'This year' },
-  month: {
-    choose: 'Choose month',
-    prev: 'Previous month',
-    next: 'Next month',
-    current: 'This month',
-  },
-};
-
-const pad = (value: number) => String(value).padStart(2, '0');
-
-function parseYearMonth(value: unknown): YearMonth | null {
-  if (typeof value === 'number') {
-    return Number.isFinite(value) ? { y: Math.trunc(value), m: 0 } : null;
-  }
-  if (typeof value !== 'string') {
-    return null;
-  }
-  const match = /^(\d{4})(?:-(\d{2}))?$/.exec(value.trim());
-  if (!match) {
-    return null;
-  }
-  const m = match[2] ? Number(match[2]) - 1 : 0;
-  return m >= 0 && m <= 11 ? { y: Number(match[1]), m } : null;
-}
 
 function boundInput(name: 'min' | 'max') {
   return (value: YearMonthValue | null | undefined): YearMonth | null => {
@@ -94,30 +65,6 @@ function boundInput(name: 'min' | 'max') {
   };
 }
 
-const monthIndex = (p: YearMonth) => p.y * 12 + p.m;
-const fromMonthIndex = (index: number): YearMonth => ({
-  y: Math.floor(index / 12),
-  m: ((index % 12) + 12) % 12,
-});
-
-interface PanelMonth {
-  index: number;
-  label: string;
-  name: string;
-  selected: boolean;
-  current: boolean;
-  cursor: boolean;
-  disabled: boolean;
-}
-
-interface PanelYear {
-  year: number;
-  selected: boolean;
-  current: boolean;
-  cursor: boolean;
-  disabled: boolean;
-}
-
 /**
  * Picks one year or one month in an overview panel, with optional arrows
  * beside the value that step by one. Made for the header of a card, next to
@@ -125,7 +72,7 @@ interface PanelYear {
  */
 @Component({
   selector: 'l8c-year-month-picker',
-  imports: [L8cIconComponent],
+  imports: [L8cIconComponent, L8cPickerMonthGridComponent, L8cPickerYearGridComponent],
   templateUrl: './year-month-picker.component.html',
   styleUrls: ['./year-month-picker.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -194,7 +141,6 @@ export class L8cYearMonthPickerComponent implements ControlValueAccessor {
     transform: stringInput(SELECTOR, 'nextYearsLabel', 'Next years'),
   });
 
-  protected readonly isOpen = signal(false);
   protected readonly view = signal<YearMonthPickerView>('years');
   protected readonly cursor = signal<YearMonth>({ y: 0, m: 0 });
 
@@ -255,52 +201,22 @@ export class L8cYearMonthPickerComponent implements ControlValueAccessor {
     };
   });
 
-  protected readonly months = computed<PanelMonth[]>(() => {
-    const cursor = this.cursor();
-    const selected = this.isMonth() ? this.selected() : null;
-    const today = new Date();
-    const lang = this.lang();
-    return MONTHS[lang].map((label, index) => ({
-      index,
-      label,
-      name: `${MONTHS_LONG[lang][index]} ${cursor.y}`,
-      selected: selected !== null && selected.y === cursor.y && selected.m === index,
-      current: today.getFullYear() === cursor.y && today.getMonth() === index,
-      cursor: cursor.m === index,
-      disabled: this.isMonthOut(cursor.y, index),
-    }));
-  });
-
-  protected readonly years = computed<PanelYear[]>(() => {
-    const start = this.blockStart();
-    const cursorYear = this.cursor().y;
-    const selectedYear = this.selected().y;
-    const currentYear = new Date().getFullYear();
-    return Array.from({ length: YEARS_PER_VIEW }, (_, index) => {
-      const year = start + index;
-      return {
-        year,
-        selected: year === selectedYear,
-        current: year === currentYear,
-        cursor: year === cursorYear,
-        disabled: this.isYearOut(year),
-      };
-    });
-  });
+  protected readonly selectedMonth = computed(() => (this.isMonth() ? this.selected() : null));
 
   private readonly control = viewChild<ElementRef<HTMLElement>>('control');
   private readonly trigger = viewChild<ElementRef<HTMLButtonElement>>('trigger');
   private readonly panel = viewChild<ElementRef<HTMLElement>>('panel');
-  private readonly host = inject(ElementRef<HTMLElement>);
   private readonly injector = inject(Injector);
-  private stopFollowing: (() => void) | null = null;
+  private readonly popover = pickerPanel({
+    anchor: () => this.control()?.nativeElement,
+    panel: () => this.panel()?.nativeElement,
+    trigger: () => this.trigger()?.nativeElement,
+    closed: () => this.onTouched(),
+  });
+  protected readonly isOpen = this.popover.isOpen;
 
   private onChange: (value: YearMonthValue) => void = () => {};
   private onTouched: () => void = () => {};
-
-  constructor() {
-    inject(DestroyRef).onDestroy(() => this.hidePanel());
-  }
 
   writeValue(value: YearMonthValue | null | undefined): void {
     this.value.set(value === '' || value === undefined ? null : value);
@@ -318,14 +234,6 @@ export class L8cYearMonthPickerComponent implements ControlValueAccessor {
     this.disabled.set(isDisabled);
   }
 
-  @HostListener('document:mousedown', ['$event'])
-  protected onDocumentMousedown(event: MouseEvent): void {
-    if (this.isOpen() && !this.host.nativeElement.contains(event.target as Node)) {
-      this.hidePanel();
-      this.onTouched();
-    }
-  }
-
   /** Opens the panel on the chosen value; does nothing while disabled or already open */
   open(): void {
     if (this.isOpen() || this.disabled()) {
@@ -333,30 +241,20 @@ export class L8cYearMonthPickerComponent implements ControlValueAccessor {
     }
     this.cursor.set(this.selected());
     this.view.set(this.isMonth() ? 'months' : 'years');
-    this.isOpen.set(true);
-    afterNextRender(
-      () => {
-        const control = this.control()?.nativeElement;
-        const panel = this.panel()?.nativeElement;
-        if (control && panel && this.isOpen()) {
-          this.stopFollowing = showPanel(control, panel);
-        }
-      },
-      { injector: this.injector },
-    );
+    this.popover.open();
     this.focusCursor();
   }
 
   /** Closes the panel without moving the focus. Does nothing while it is closed. */
   close(): void {
     if (this.isOpen()) {
-      this.closePanel(false);
+      this.popover.close(false);
     }
   }
 
   protected toggle(): void {
     if (this.isOpen()) {
-      this.closePanel(true);
+      this.popover.close(true);
       return;
     }
     this.open();
@@ -383,7 +281,7 @@ export class L8cYearMonthPickerComponent implements ControlValueAccessor {
     if (this.isMonth() && this.view() === 'years') {
       this.showView('months');
     } else {
-      this.closePanel(true);
+      this.popover.close(true);
     }
   }
 
@@ -397,106 +295,33 @@ export class L8cYearMonthPickerComponent implements ControlValueAccessor {
     this.moveYears(this.view() === 'months' ? direction : direction * YEARS_PER_VIEW);
   }
 
-  protected onMonthsKeydown(event: KeyboardEvent): void {
-    const month = this.cursor().m;
-    switch (event.key) {
-      case 'ArrowLeft':
-        this.moveMonths(-1);
-        break;
-      case 'ArrowRight':
-        this.moveMonths(1);
-        break;
-      case 'ArrowUp':
-        this.moveMonths(-3);
-        break;
-      case 'ArrowDown':
-        this.moveMonths(3);
-        break;
-      case 'PageUp':
-        this.moveYears(-1);
-        break;
-      case 'PageDown':
-        this.moveYears(1);
-        break;
-      case 'Home':
-        this.moveMonths(-month);
-        break;
-      case 'End':
-        this.moveMonths(11 - month);
-        break;
-      case 'Enter':
-      case ' ':
-        this.pickMonth(month);
-        break;
-      default:
-        return;
-    }
-    event.preventDefault();
+  protected moveCursor(cursor: YearMonth): void {
+    this.cursor.set(cursor);
+    this.focusCursor();
   }
 
-  protected pickMonth(month: number): void {
-    const year = this.cursor().y;
-    if (this.isMonthOut(year, month)) {
-      return;
-    }
-    this.emit({ y: year, m: month });
-    this.closePanel(true);
+  protected moveCursorToYear(year: number): void {
+    this.moveCursor({ y: year, m: this.cursor().m });
   }
 
-  protected onYearsKeydown(event: KeyboardEvent): void {
-    const year = this.cursor().y;
-    const start = this.blockStart();
-    switch (event.key) {
-      case 'ArrowLeft':
-        this.moveYears(-1);
-        break;
-      case 'ArrowRight':
-        this.moveYears(1);
-        break;
-      case 'ArrowUp':
-        this.moveYears(-3);
-        break;
-      case 'ArrowDown':
-        this.moveYears(3);
-        break;
-      case 'PageUp':
-        this.moveYears(-YEARS_PER_VIEW);
-        break;
-      case 'PageDown':
-        this.moveYears(YEARS_PER_VIEW);
-        break;
-      case 'Home':
-        this.moveYears(start - year);
-        break;
-      case 'End':
-        this.moveYears(start + YEARS_PER_VIEW - 1 - year);
-        break;
-      case 'Enter':
-      case ' ':
-        this.pickYear(year);
-        break;
-      default:
-        return;
-    }
-    event.preventDefault();
+  protected pickMonth(month: YearMonth): void {
+    this.emit(month);
+    this.popover.close(true);
   }
 
   protected pickYear(year: number): void {
-    if (this.isYearOut(year)) {
-      return;
-    }
     if (this.isMonth()) {
       this.cursor.set({ y: year, m: this.cursor().m });
       this.showView('months');
       return;
     }
     this.emit({ y: year, m: 0 });
-    this.closePanel(true);
+    this.popover.close(true);
   }
 
   protected pickCurrent(): void {
     this.emit(this.today());
-    this.closePanel(true);
+    this.popover.close(true);
   }
 
   private today(): YearMonth {
@@ -515,7 +340,7 @@ export class L8cYearMonthPickerComponent implements ControlValueAccessor {
     if (this.isOut(value)) {
       return;
     }
-    const next: YearMonthValue = this.isMonth() ? `${value.y}-${pad(value.m + 1)}` : value.y;
+    const next: YearMonthValue = this.isMonth() ? formatYearMonth(value) : value.y;
     this.value.set(next);
     this.onChange(next);
   }
@@ -537,34 +362,13 @@ export class L8cYearMonthPickerComponent implements ControlValueAccessor {
     return (min !== null && index < monthIndex(min)) || (max !== null && index > monthIndex(max));
   }
 
-  private moveMonths(months: number): void {
-    this.cursor.set(fromMonthIndex(monthIndex(this.cursor()) + months));
-    this.focusCursor();
-  }
-
   private moveYears(years: number): void {
-    const cursor = this.cursor();
-    this.cursor.set({ y: cursor.y + years, m: cursor.m });
-    this.focusCursor();
+    this.moveCursorToYear(this.cursor().y + years);
   }
 
   private showView(view: YearMonthPickerView): void {
     this.view.set(view);
     this.focusCursor();
-  }
-
-  private closePanel(refocus: boolean): void {
-    this.hidePanel();
-    this.onTouched();
-    if (refocus) {
-      this.trigger()?.nativeElement.focus();
-    }
-  }
-
-  private hidePanel(): void {
-    this.stopFollowing?.();
-    this.stopFollowing = null;
-    this.isOpen.set(false);
   }
 
   private focusCursor(): void {

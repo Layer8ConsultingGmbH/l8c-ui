@@ -1,0 +1,17 @@
+@for (year of years(); track year.year) {
+  <button
+    type="button"
+    class="option"
+    role="gridcell"
+    [class.selected]="year.selected"
+    [class.current]="year.current"
+    [attr.data-year]="year.year"
+    [attr.tabindex]="year.cursor ? 0 : -1"
+    [attr.aria-selected]="year.selected"
+    [attr.aria-current]="year.current ? 'date' : null"
+    [disabled]="year.disabled"
+    (click)="pick(year.year)"
+  >
+    {{ year.year }}
+  </button>
+}
