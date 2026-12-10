@@ -46,6 +46,18 @@ For larger changes or new components, open an issue first so we can agree on the
 - **Accessibility.** Interactive components need keyboard support and appropriate ARIA attributes.
 - **No new runtime dependencies** without discussion. The library intentionally depends only on Angular.
 
+## Tests
+
+Every component, directive, service, pipe and file of pure functions has a `*.spec.ts` next to it. Vitest runs them with globals, so `describe`, `it` and `vi` need no import.
+
+- **Tables for tests of the same shape.** Tests with the same steps and other values become one `it.each` with a name per row. A case that needs a field of its own stays a single test, and so does a test with its own sequence of events (focus, tooltip, overlay, observer).
+- **Setup once.** Repeated setup becomes a helper or a builder in the spec.
+- **Input validation.** The `input validation` block of a component checks that its inputs are wired to their transform (the fallback and the warning, one case per input) and what the component validates itself. What `internal/shared/input-validation.spec.ts` covers is not tested again.
+- **Warnings and cleanup.** The `console.warn` spy comes from `spyOnConsoleWarn()` in `testing/console-warn.ts`, called once in the `describe`. Fake timers, spies and patched globals are restored in `afterEach`, not with `try`/`finally`.
+- **No case twice.** Tests that check the same case merge; a case that another spec of the library covers is not repeated.
+- **Pure functions in their own spec.** A pure function is tested directly, not through a component. Logic that is only testable through the DOM moves into a pure function first.
+- **No comments.** The test name says what is checked. The reason for a workaround (jsdom or browser quirk) may take one line.
+
 ## Commit messages
 
 Use short, imperative subjects (`add tone input to button`, `fix table sort on nullable columns`). Reference issues where applicable (`fixes #12`).
