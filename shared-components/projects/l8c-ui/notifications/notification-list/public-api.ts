@@ -3,4 +3,4 @@ export type {
   NotificationItem,
   NotificationListLang,
   NotificationTone,
-} from './notification-list.component';
+} from './notification-list.model';

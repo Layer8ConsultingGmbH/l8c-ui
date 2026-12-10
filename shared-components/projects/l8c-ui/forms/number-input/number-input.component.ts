@@ -9,7 +9,7 @@
   signal,
 } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
-import { L8cIconComponent } from '@l8c/ui/data/icon';
+import { L8cIconComponent } from '@l8c/ui/display/icon';
 import {
   NumberInput,
   numberInput,

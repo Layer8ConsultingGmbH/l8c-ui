@@ -7,12 +7,8 @@ import {
   StringInput,
 } from '@l8c/ui/internal';
 
+import { SWITCH_LABEL_POSITIONS, SwitchLabelPosition } from './switch.model';
 const SELECTOR = 'l8c-switch';
-const LABEL_POSITIONS = ['end', 'start'] as const;
-
-/** Side of the projected label: after the track (`end`) or before it (`start`) */
-export type SwitchLabelPosition = (typeof LABEL_POSITIONS)[number];
-
 /**
  * On and off control for a setting that applies at once, such as one notification event
  * (Design System Switch). A native checkbox with `role="switch"` stays in the accessibility
@@ -31,7 +27,7 @@ export class L8cSwitchComponent {
     transform: booleanInput(SELECTOR, 'disabled'),
   });
   labelPosition = input<SwitchLabelPosition, SwitchLabelPosition | null | undefined>('end', {
-    transform: oneOf(SELECTOR, 'labelPosition', LABEL_POSITIONS, 'end'),
+    transform: oneOf(SELECTOR, 'labelPosition', SWITCH_LABEL_POSITIONS, 'end'),
   });
   /** Accessible name when no label is projected, for example in a table cell */
   ariaLabel = input<string | undefined, StringInput>(undefined, {

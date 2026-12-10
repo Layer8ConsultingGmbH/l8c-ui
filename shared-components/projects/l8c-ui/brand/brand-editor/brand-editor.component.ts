@@ -14,7 +14,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { L8cButtonComponent } from '@l8c/ui/actions/button';
-import { L8cCardComponent } from '@l8c/ui/data/card';
+import { L8cCardComponent } from '@l8c/ui/display/card';
 import { L8cColorInputComponent } from '@l8c/ui/forms/color-input';
 import { L8cConfirmDialogComponent } from '@l8c/ui/feedback/confirm-dialog';
 import { L8cFileInputComponent } from '@l8c/ui/forms/file-input';
@@ -53,9 +53,7 @@ import {
   warnInvalidInput,
 } from '@l8c/ui/internal';
 
-/** Image fields of the brand: the two theme logos and the favicon */
-export type BrandImageSlot = BrandTheme | 'favicon';
-
+import { BrandImageSlot } from './brand-editor.model';
 type ColorGroup = FormGroup<Record<BrandColorToken, FormControl<string>>>;
 type NumberGroup<K extends string> = FormGroup<Record<K, FormControl<number | null>>>;
 type TextGroup<K extends string> = FormGroup<Record<K, FormControl<string>>>;

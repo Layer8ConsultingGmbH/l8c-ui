@@ -13,7 +13,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
-import { L8cIconComponent } from '@l8c/ui/data/icon';
+import { L8cIconComponent } from '@l8c/ui/display/icon';
 import {
   BooleanInput,
   CssLengthInput,
@@ -43,12 +43,10 @@ import {
 } from '@l8c/ui/internal/picker';
 import { L8cFormatDatePipe } from './format-date.pipe';
 
+import { DatePickerView } from './date-picker.model';
 const SELECTOR = 'l8c-date-picker';
 
 let nextId = 0;
-
-/** What the popover shows: the days of a month, the months of a year or a block of years */
-export type DatePickerView = 'days' | 'months' | 'years';
 
 interface CalendarDay {
   date: Date;

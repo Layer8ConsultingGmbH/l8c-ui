@@ -1,6 +1,7 @@
 ﻿import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { L8cTooltipDirective, TooltipPlacement } from './tooltip.directive';
+import { L8cTooltipDirective } from './tooltip.directive';
+import { TooltipPlacement } from './tooltip.model';
 import { spyOnConsoleWarn } from '../../testing/console-warn';
 
 @Component({

@@ -1,7 +1,8 @@
 ﻿import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { L8cSelectComponent, SelectOption } from './select.component';
+import { L8cSelectComponent } from './select.component';
+import { SelectOption } from './select.model';
 import { spyOnConsoleWarn } from '../../testing/console-warn';
 
 describe('L8cSelectComponent', () => {

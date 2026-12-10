@@ -8,9 +8,7 @@ import {
   optionalNumberInput,
 } from '@l8c/ui/internal';
 
-/** Background of the badge */
-export type NotificationBadgeTone = 'primary' | 'error' | 'success' | 'warning';
-
+import { NotificationBadgeTone } from './notification-badge.model';
 const TONES: readonly NotificationBadgeTone[] = ['primary', 'error', 'success', 'warning'];
 const showTransform = booleanInput('l8c-notification-badge', 'show');
 

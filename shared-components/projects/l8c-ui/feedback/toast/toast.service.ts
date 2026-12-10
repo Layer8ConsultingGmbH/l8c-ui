@@ -1,13 +1,6 @@
 import { Injectable, signal } from '@angular/core';
 
-export type ToastTone = 'info' | 'success' | 'error';
-
-export interface ToastItem {
-  id: number;
-  tone: ToastTone;
-  message: string;
-}
-
+import { ToastItem, ToastTone } from './toast.model';
 /** How long info and success toasts stay, in milliseconds */
 export const DEFAULT_TOAST_DURATION = 2600;
 

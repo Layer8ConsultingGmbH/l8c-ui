@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { L8cToastComponent } from './toast.component';
-import { ToastTone } from './toast.service';
+import { ToastTone } from './toast.model';
 import { spyOnConsoleWarn } from '../../testing/console-warn';
 
 describe('L8cToastComponent', () => {

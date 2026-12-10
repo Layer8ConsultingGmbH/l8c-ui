@@ -1,6 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { L8cTabsComponent, TabItem, TabsSize } from './tabs.component';
+import { L8cTabsComponent } from './tabs.component';
+import { TabItem, TabsSize } from './tabs.model';
 import { spyOnConsoleWarn } from '../../testing/console-warn';
 
 const TABS: TabItem[] = [

@@ -4,4 +4,4 @@ export type {
   NotificationSettingsChannel,
   NotificationSettingsEvent,
   NotificationSettingsValue,
-} from './notification-settings.component';
+} from './notification-settings.model';

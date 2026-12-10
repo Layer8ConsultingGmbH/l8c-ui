@@ -19,19 +19,9 @@ import {
   stringInput,
 } from '@l8c/ui/internal';
 import { L8cRadioComponent, RadioAppearance } from '@l8c/ui/forms/radio';
-import { SelectOption } from '@l8c/ui/forms/select';
-
+import { RADIO_GROUP_LAYOUTS, RadioGroupLayout, RadioGroupOption } from './radio-group.model';
 const SELECTOR = 'l8c-radio-group';
-const LAYOUTS = ['horizontal', 'vertical'] as const;
 const APPEARANCES = ['plain', 'row'] as const;
-
-/** `horizontal`: options in a row that wraps on narrow screens; `vertical`: stacked */
-export type RadioGroupLayout = (typeof LAYOUTS)[number];
-
-/** The option model of `l8c-select`, plus `disabled` for a single option */
-export interface RadioGroupOption extends SelectOption {
-  disabled?: boolean;
-}
 
 let nextId = 0;
 
@@ -78,7 +68,7 @@ export class L8cRadioGroupComponent implements ControlValueAccessor {
   });
   readonly disabled = model<boolean>(false);
   readonly layout = input<RadioGroupLayout, RadioGroupLayout | null | undefined>('horizontal', {
-    transform: oneOf(SELECTOR, 'layout', LAYOUTS, 'horizontal'),
+    transform: oneOf(SELECTOR, 'layout', RADIO_GROUP_LAYOUTS, 'horizontal'),
   });
   readonly appearance = input<RadioAppearance, RadioAppearance | null | undefined>('plain', {
     transform: oneOf(SELECTOR, 'appearance', APPEARANCES, 'plain'),

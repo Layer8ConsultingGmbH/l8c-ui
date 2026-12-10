@@ -7,7 +7,7 @@
   output,
   signal,
 } from '@angular/core';
-import { L8cIconComponent, IconName } from '@l8c/ui/data/icon';
+import { L8cIconComponent, IconName } from '@l8c/ui/display/icon';
 import {
   arrayInput,
   booleanInput,
@@ -20,8 +20,7 @@ import {
   type StringInput,
 } from '@l8c/ui/internal';
 
-const ICON_POSITIONS = ['left', 'right'] as const;
-export type DropdownIconPosition = (typeof ICON_POSITIONS)[number];
+import { DropdownIconPosition, DropdownOption, DROPDOWN_ICON_POSITIONS } from './dropdown.model';
 const C = 'l8c-dropdown';
 
 function toCssLength(value: number | string | undefined): string | null {
@@ -29,15 +28,6 @@ function toCssLength(value: number | string | undefined): string | null {
     return null;
   }
   return typeof value === 'number' ? `${value}px` : value;
-}
-
-export interface DropdownOption {
-  label: string;
-  value?: string;
-  icon?: IconName;
-  iconAlternative?: IconName;
-  isActive?: boolean;
-  submenu?: DropdownOption[];
 }
 
 /**
@@ -71,7 +61,7 @@ export class L8cDropdownComponent {
   readonly iconAlternative = input<IconName | undefined>(undefined);
   readonly iconPosition = input<DropdownIconPosition, DropdownIconPosition | null | undefined>(
     'left',
-    { transform: oneOf(C, 'iconPosition', ICON_POSITIONS, 'left') },
+    { transform: oneOf(C, 'iconPosition', DROPDOWN_ICON_POSITIONS, 'left') },
   );
   readonly backgroundColor = input<string | undefined, StringInput>(undefined, {
     transform: optionalStringInput(C, 'backgroundColor'),

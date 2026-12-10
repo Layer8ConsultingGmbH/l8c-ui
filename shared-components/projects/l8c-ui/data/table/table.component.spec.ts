@@ -1,5 +1,6 @@
 ﻿import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { L8cTableComponent, TableColumn, PageableData } from './table.component';
+import { L8cTableComponent } from './table.component';
+import { TableColumn, PageableData } from './table.model';
 import { spyOnConsoleWarn } from '../../testing/console-warn';
 
 describe('L8cTableComponent', () => {

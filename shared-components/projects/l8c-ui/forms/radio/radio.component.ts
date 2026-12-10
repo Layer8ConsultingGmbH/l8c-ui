@@ -8,9 +8,7 @@ import {
   StringInput,
 } from '@l8c/ui/internal';
 
-const RADIO_APPEARANCES = ['plain', 'row'] as const;
-export type RadioAppearance = (typeof RADIO_APPEARANCES)[number];
-
+import { RADIO_APPEARANCES, RadioAppearance } from './radio.model';
 /**
  * Custom-styled radio button with a projected label. The parent owns the
  * selection: bind `[checked]` per option and react to `(checkedChange)`.

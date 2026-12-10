@@ -1,7 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { L8cPickerMonthGridComponent } from './month-grid.component';
-import { YearMonth } from './year-month';
+import { L8cPickerMonthGridComponent } from './picker-month-grid.component';
+import { YearMonth } from './picker-year-month';
 
 @Component({
   imports: [L8cPickerMonthGridComponent],

@@ -1,9 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import {
-  L8cNotificationBadgeComponent,
-  NotificationBadgeTone,
-} from './notification-badge.component';
+import { L8cNotificationBadgeComponent } from './notification-badge.component';
+import { NotificationBadgeTone } from './notification-badge.model';
 import { spyOnConsoleWarn } from '../../testing/console-warn';
 
 @Component({

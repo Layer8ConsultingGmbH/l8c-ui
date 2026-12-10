@@ -8,7 +8,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { showPanel } from './popover';
+import { showPanel } from './picker-popover';
 
 export interface PickerPanelElements {
   /** The element the panel sits at and is as wide as */

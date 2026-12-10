@@ -1,5 +1,6 @@
 ﻿import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { L8cPaginationComponent, PageChangeEvent } from './pagination.component';
+import { L8cPaginationComponent } from './pagination.component';
+import { PageChangeEvent } from './pagination.model';
 import { spyOnConsoleWarn } from '../../testing/console-warn';
 
 describe('L8cPaginationComponent', () => {

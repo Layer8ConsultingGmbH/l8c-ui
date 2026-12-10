@@ -6,7 +6,7 @@ import {
   pastedDigits,
   segmentDigits,
   segmentKeydown,
-} from './segments';
+} from './picker-segments';
 
 const DURATION_MAX = [365, 23, 59, 59] as const;
 const TIME_MAX = [23, 59] as const;

@@ -8,7 +8,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { ButtonAction, L8cButtonComponent } from '@l8c/ui/actions/button';
-import { L8cIconComponent, IconName, isIconName } from '@l8c/ui/data/icon';
+import { L8cIconComponent, IconName, isIconName } from '@l8c/ui/display/icon';
 import {
   BooleanInput,
   StringInput,
@@ -20,6 +20,7 @@ import {
   warnInvalidInput,
 } from '@l8c/ui/internal';
 
+import { FileInputItem } from './file-input.model';
 const VARIANTS = ['dropzone', 'button'] as const;
 type Variant = (typeof VARIANTS)[number];
 const BUTTON_ACTIONS: readonly ButtonAction[] = [
@@ -40,12 +41,6 @@ function buttonIconInput(value: IconName | null | undefined): IconName {
   }
   warnInvalidInput('l8c-file-input', 'buttonIcon', value, 'unknown icon, using "upload"');
   return 'upload';
-}
-
-/** A chosen file as listed below the drop zone; a File is one */
-export interface FileInputItem {
-  name: string;
-  size?: number;
 }
 
 /** Formats as "12 KB" or "1.5 MB" */

@@ -11,7 +11,7 @@ import {
 import { NgTemplateOutlet } from '@angular/common';
 import { L8cPaginationComponent, PageChangeEvent } from '@l8c/ui/data/pagination';
 import { L8cButtonComponent } from '@l8c/ui/actions/button';
-import { L8cIconComponent, IconName } from '@l8c/ui/data/icon';
+import { L8cIconComponent, IconName } from '@l8c/ui/display/icon';
 import {
   arrayInput,
   booleanInput,
@@ -23,10 +23,9 @@ import {
 const C = 'l8c-table';
 const DEFAULT_SHOWING_ENTRIES_TEMPLATE = 'Showing {start} to {end} of {total} entries';
 
-export type CellType = 'text' | 'number' | 'status' | 'action' | 'textCopy';
-export type ColumnSort = 'none' | 'asc' | 'desc';
 import type { StatusTone } from '@l8c/ui/feedback/status';
 
+import { CellBadge, CellType, ColumnSort, PageableData, TableColumn } from './table.model';
 const STATUS_TONES: Record<string, StatusTone> = {
   ready: 'primary',
   scheduled: 'primary',
@@ -53,44 +52,6 @@ const STATUS_TONES: Record<string, StatusTone> = {
   overdue: 'error',
   expired: 'error',
 };
-
-/** Small pill rendered after a text cell value */
-export interface CellBadge {
-  label: string;
-  icon?: IconName;
-  /** Shown as a tooltip */
-  title?: string;
-  /** Defaults to neutral */
-  tone?: StatusTone;
-}
-
-export interface TableColumn {
-  key: string;
-  label: string;
-  subtitle?: string;
-  width?: string;
-  align?: 'left' | 'center' | 'right';
-  formatter?: (value: any) => string;
-  cellType?: CellType;
-  sortable?: boolean;
-  filterable?: boolean;
-  /** Muted icon before the value of a text cell */
-  icon?: (row: any) => IconName | null;
-  /** Tooltip of the cell icon */
-  iconLabel?: (row: any) => string;
-  /** Pill after the value of a text cell */
-  badge?: (row: any) => CellBadge | null;
-  /** Renders the value of a text cell as a toned pill; null renders plain text for that row */
-  valueTone?: (row: any) => StatusTone | null;
-}
-
-export interface PageableData<T> {
-  items: T[];
-  total: number;
-  page: number;
-  size: number;
-  pages: number;
-}
 
 /**
  * Data table with typed cells (text, number, status, copy, action), optional

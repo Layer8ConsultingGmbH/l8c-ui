@@ -1,15 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { StringInput, optionalOneOf, stringInput } from '@l8c/ui/internal';
 
-/** Tone of a pill: status chips and the badges of `l8c-table` */
-export type StatusTone = 'neutral' | 'primary' | 'success' | 'warning' | 'error';
-
+import { StatusTone, WorkflowStatus } from './status.model';
 const TONES: readonly StatusTone[] = ['neutral', 'primary', 'success', 'warning', 'error'];
 const toneTransform = optionalOneOf('l8c-status', 'tone', TONES);
-
-/** Workflow statuses with their own `--status-*` colors */
-export type WorkflowStatus =
-  'draft' | 'ready' | 'open' | 'in-progress' | 'completed' | 'done' | 'archived';
 
 const WORKFLOW_STATUSES: Record<string, WorkflowStatus> = {
   draft: 'draft',

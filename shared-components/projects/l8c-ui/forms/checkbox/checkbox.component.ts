@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, input, model } from '@angular/core';
-import { L8cIconComponent } from '@l8c/ui/data/icon';
+import { L8cIconComponent } from '@l8c/ui/display/icon';
 import { BooleanInput, booleanInput, optionalStringInput, StringInput } from '@l8c/ui/internal';
 
 /** Custom-styled checkbox with a projected label, two-way bindable via `[(checked)]`. */

@@ -14,7 +14,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { L8cButtonComponent } from '@l8c/ui/actions/button';
-import { L8cIconComponent } from '@l8c/ui/data/icon';
+import { L8cIconComponent } from '@l8c/ui/display/icon';
 import { L8cNotificationBadgeComponent } from '@l8c/ui/notifications/notification-badge';
 import {
   L8cNotificationListComponent,

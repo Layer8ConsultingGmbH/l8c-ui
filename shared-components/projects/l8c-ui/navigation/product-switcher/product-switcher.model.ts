@@ -1,4 +1,4 @@
-import { IconName } from '@l8c/ui/data/icon';
+import { IconName } from '@l8c/ui/display/icon';
 
 export interface PlatformProduct {
   key: string;

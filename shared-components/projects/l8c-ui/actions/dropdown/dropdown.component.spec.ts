@@ -1,5 +1,6 @@
 ﻿import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { L8cDropdownComponent, DropdownOption } from './dropdown.component';
+import { L8cDropdownComponent } from './dropdown.component';
+import { DropdownOption } from './dropdown.model';
 import { spyOnConsoleWarn } from '../../testing/console-warn';
 
 describe('L8cDropdownComponent', () => {

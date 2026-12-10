@@ -2,11 +2,8 @@ import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RadioAppearance } from '@l8c/ui/forms/radio';
-import {
-  L8cRadioGroupComponent,
-  RadioGroupLayout,
-  RadioGroupOption,
-} from './radio-group.component';
+import { L8cRadioGroupComponent } from './radio-group.component';
+import { RadioGroupLayout, RadioGroupOption } from './radio-group.model';
 import { spyOnConsoleWarn } from '../../testing/console-warn';
 
 const REASONS: RadioGroupOption[] = [

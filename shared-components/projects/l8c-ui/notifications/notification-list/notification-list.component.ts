@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { L8cIconComponent, IconName } from '@l8c/ui/data/icon';
+import { L8cIconComponent } from '@l8c/ui/display/icon';
 import {
   BooleanInput,
   StringInput,
@@ -10,29 +10,18 @@ import {
   stringInput,
 } from '@l8c/ui/internal';
 
+import {
+  NOTIFICATION_LIST_LANGS,
+  NotificationItem,
+  NotificationListLang,
+  NotificationTone,
+  NOTIFICATION_TONES,
+} from './notification-list.model';
 const SELECTOR = 'l8c-notification-list';
-const TONES = ['neutral', 'primary', 'success', 'warning', 'error'] as const;
-const LANGS = ['en', 'de'] as const;
 const MONTHS: Record<NotificationListLang, readonly string[]> = {
   en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
   de: ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'],
 };
-
-/** Color of the icon chip of a notification */
-export type NotificationTone = (typeof TONES)[number];
-
-/** Language of the month names in the dates */
-export type NotificationListLang = (typeof LANGS)[number];
-
-/** One notification; `date` is an ISO date and time, or a date without time */
-export interface NotificationItem {
-  id: string | number;
-  text: string;
-  date?: string | Date | null;
-  read?: boolean;
-  icon?: IconName;
-  tone?: NotificationTone;
-}
 
 const pad = (value: number) => String(value).padStart(2, '0');
 
@@ -78,7 +67,7 @@ export class L8cNotificationListComponent {
     transform: booleanInput(SELECTOR, 'selectable'),
   });
   lang = input<NotificationListLang, NotificationListLang | null | undefined>('en', {
-    transform: oneOf(SELECTOR, 'lang', LANGS, 'en'),
+    transform: oneOf(SELECTOR, 'lang', NOTIFICATION_LIST_LANGS, 'en'),
   });
   emptyLabel = input<string, StringInput>('No notifications.', {
     transform: stringInput(SELECTOR, 'emptyLabel', 'No notifications.'),
@@ -94,7 +83,7 @@ export class L8cNotificationListComponent {
     this.items().map((item) => ({
       item,
       unread: !item.read,
-      tone: TONES.includes(item.tone as NotificationTone) ? item.tone : 'neutral',
+      tone: NOTIFICATION_TONES.includes(item.tone as NotificationTone) ? item.tone : 'neutral',
       date: formatNotificationDate(item.date, this.lang()),
     })),
   );

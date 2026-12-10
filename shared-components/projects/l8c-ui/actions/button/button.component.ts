@@ -10,7 +10,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { L8cIconComponent, IconName, isIconName } from '@l8c/ui/data/icon';
+import { L8cIconComponent, IconName, isIconName } from '@l8c/ui/display/icon';
 import {
   BooleanInput,
   booleanInput,
@@ -20,15 +20,16 @@ import {
   warnInvalidInput,
 } from '@l8c/ui/internal';
 
-const BUTTON_ACTIONS = ['primary', 'nav', 'secondary', 'ghost', 'tab', 'danger'] as const;
-const BUTTON_SIZES = ['default', 'mini', 'large'] as const;
-const BUTTON_TONES = ['default', 'primary', 'danger', 'success', 'warning'] as const;
+import {
+  BUTTON_ACTIONS,
+  BUTTON_SIZES,
+  BUTTON_TONES,
+  ButtonAction,
+  ButtonIconType,
+  ButtonSize,
+  ButtonTone,
+} from './button.model';
 const BUTTON_TYPES = ['button', 'submit'] as const;
-
-export type ButtonAction = (typeof BUTTON_ACTIONS)[number];
-export type ButtonSize = (typeof BUTTON_SIZES)[number];
-export type ButtonIconType = IconName | 'none';
-export type ButtonTone = (typeof BUTTON_TONES)[number];
 
 function buttonIcon(value: ButtonIconType | null | undefined): ButtonIconType {
   if (value === null || value === undefined || value === 'none' || isIconName(value)) {

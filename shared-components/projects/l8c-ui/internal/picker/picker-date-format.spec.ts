@@ -7,7 +7,7 @@ import {
   parseIsoDate,
   pickerLang,
   toIsoDate,
-} from './date-format';
+} from './picker-date-format';
 
 describe('date-format', () => {
   describe('pickerLang', () => {

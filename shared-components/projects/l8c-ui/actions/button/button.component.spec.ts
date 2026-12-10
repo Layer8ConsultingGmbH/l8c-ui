@@ -1,7 +1,8 @@
 ﻿import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { L8cIconComponent } from '@l8c/ui/data/icon';
-import { ButtonIconType, L8cButtonComponent } from './button.component';
+import { L8cIconComponent } from '@l8c/ui/display/icon';
+import { L8cButtonComponent } from './button.component';
+import { ButtonIconType } from './button.model';
 import { spyOnConsoleWarn } from '../../testing/console-warn';
 
 @Component({

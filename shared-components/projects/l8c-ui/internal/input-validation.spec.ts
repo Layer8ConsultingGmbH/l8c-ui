@@ -11,7 +11,7 @@
   stringInput,
   warnInvalidInput,
 } from './input-validation';
-import { spyOnConsoleWarn } from '../../testing/console-warn';
+import { spyOnConsoleWarn } from '../testing/console-warn';
 
 describe('input validation transforms', () => {
   const warn = spyOnConsoleWarn();

@@ -1,9 +1,9 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import {
   L8cNotificationListComponent,
-  NotificationItem,
   formatNotificationDate,
 } from './notification-list.component';
+import { NotificationItem } from './notification-list.model';
 import { spyOnConsoleWarn } from '../../testing/console-warn';
 
 const ITEMS: NotificationItem[] = [

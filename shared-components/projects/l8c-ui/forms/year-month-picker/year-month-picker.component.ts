@@ -13,7 +13,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
-import { L8cIconComponent } from '@l8c/ui/data/icon';
+import { L8cIconComponent } from '@l8c/ui/display/icon';
 import {
   BooleanInput,
   StringInput,
@@ -43,14 +43,12 @@ import {
   YearMonthValue,
   formatYearMonth,
   parseYearMonth,
-} from './year-month';
+} from './year-month-format';
 
-export type { YearMonthPickerKind, YearMonthValue } from './year-month';
+import { YearMonthPickerView } from './year-month-picker.model';
+export type { YearMonthPickerKind, YearMonthValue } from './year-month-format';
 
 const SELECTOR = 'l8c-year-month-picker';
-
-/** What the panel shows: the twelve months of a year or a block of twelve years */
-export type YearMonthPickerView = 'months' | 'years';
 
 function boundInput(name: 'min' | 'max') {
   return (value: YearMonthValue | null | undefined): YearMonth | null => {

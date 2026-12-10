@@ -1,4 +1,4 @@
-import { formatYearMonth, parseYearMonth } from './year-month';
+import { formatYearMonth, parseYearMonth } from './year-month-format';
 
 describe('parseYearMonth', () => {
   it.each([

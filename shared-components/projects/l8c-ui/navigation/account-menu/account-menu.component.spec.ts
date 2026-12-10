@@ -1,5 +1,6 @@
 ﻿import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { L8cAccountMenuComponent, AccountMenuOption } from './account-menu.component';
+import { L8cAccountMenuComponent } from './account-menu.component';
+import { AccountMenuOption } from './account-menu.model';
 import { spyOnConsoleWarn } from '../../testing/console-warn';
 
 describe('L8cAccountMenuComponent', () => {

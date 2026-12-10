@@ -16,9 +16,7 @@ import {
   optionalStringInput,
 } from '@l8c/ui/internal';
 
-const TOOLTIP_PLACEMENTS = ['top', 'bottom', 'left', 'right'] as const;
-export type TooltipPlacement = (typeof TOOLTIP_PLACEMENTS)[number];
-
+import { TOOLTIP_PLACEMENTS, TooltipPlacement } from './tooltip.model';
 let nextId = 0;
 
 const GAP_PX = 6;

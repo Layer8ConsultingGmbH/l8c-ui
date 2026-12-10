@@ -11,9 +11,7 @@ import { L8cDialogComponent } from '@l8c/ui/feedback/dialog';
 import { L8cButtonComponent } from '@l8c/ui/actions/button';
 import { BooleanInput, StringInput, booleanInput, oneOf, stringInput } from '@l8c/ui/internal';
 
-const MODES = ['confirm', 'info'] as const;
-export type ConfirmDialogMode = (typeof MODES)[number];
-
+import { ConfirmDialogMode, CONFIRM_DIALOG_MODES } from './confirm-dialog.model';
 /**
  * Modal dialog for a decision (confirm mode: cancel and confirm button) or a
  * message (info mode: one close button), opened via `open()`. Escape and a
@@ -32,7 +30,7 @@ export class L8cConfirmDialogComponent {
 
   /** 'confirm' (default): cancel + confirm. 'info': one close button, no decision */
   mode = input<ConfirmDialogMode, ConfirmDialogMode | null | undefined>('confirm', {
-    transform: oneOf('l8c-confirm-dialog', 'mode', MODES, 'confirm'),
+    transform: oneOf('l8c-confirm-dialog', 'mode', CONFIRM_DIALOG_MODES, 'confirm'),
   });
   /** Confirm mode: label of the cancel button */
   cancelLabel = input<string, StringInput>('Cancel', {

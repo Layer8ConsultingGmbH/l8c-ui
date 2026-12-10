@@ -8,7 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
-import { L8cIconComponent } from '@l8c/ui/data/icon';
+import { L8cIconComponent } from '@l8c/ui/display/icon';
 import {
   arrayInput,
   BooleanInput,
@@ -18,11 +18,7 @@ import {
   StringInput,
 } from '@l8c/ui/internal';
 
-export interface SelectOption {
-  value: string;
-  label: string;
-}
-
+import { SelectOption } from './select.model';
 /** Native select with label, placeholder and error line, usable as a form control. */
 @Component({
   selector: 'l8c-select',

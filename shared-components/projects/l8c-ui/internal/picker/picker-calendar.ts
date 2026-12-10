@@ -1,5 +1,5 @@
 import { warnInvalidInput } from '@l8c/ui/internal';
-import { PICKER_LANGS, PickerLang } from './date-format';
+import { PICKER_LANGS, PickerLang } from './picker-date-format';
 
 /** Years shown at once in the year view */
 export const YEARS_PER_VIEW = 12;

@@ -1,7 +1,7 @@
 ﻿import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { L8cButtonComponent } from '@l8c/ui/actions/button';
-import { L8cIconComponent } from '@l8c/ui/data/icon';
+import { L8cIconComponent } from '@l8c/ui/display/icon';
 import {
   arrayInput,
   booleanInput,

@@ -10,18 +10,13 @@ import {
   type StringInput,
 } from '@l8c/ui/internal';
 
+import { PageChangeEvent } from './pagination.model';
 const C = 'l8c-pagination';
 const DEFAULT_PAGE_SIZE_OPTIONS = [2, 10, 25];
 const DEFAULT_PAGE_INFO_TEMPLATE = 'Showing {start} to {end} of {total} entries';
 
 function isPositiveInteger(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value > 0;
-}
-
-export interface PageChangeEvent {
-  /** Zero-based */
-  page: number;
-  size: number;
 }
 
 /** Page navigation with page numbers, an optional page size selector and an entries info text */

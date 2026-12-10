@@ -16,7 +16,7 @@
     "module": "preserve",
     "paths": {
       "@l8c/ui": [
-        "./projects/l8c-ui/src/public-api.ts"
+        "./projects/l8c-ui/public-api.ts"
       ],
       "@l8c/ui/*": [
         "./projects/l8c-ui/*/public-api.ts"

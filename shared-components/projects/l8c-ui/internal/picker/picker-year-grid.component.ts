@@ -1,12 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { YEARS_PER_VIEW, yearBlockStart } from './calendar';
+import { YEARS_PER_VIEW, yearBlockStart } from './picker-calendar';
 import { optionGridKeyAction } from './option-grid-keys';
 
 /** The block of twelve years around the cursor as a grid of three columns, for the panels of the pickers. */
 @Component({
   selector: 'l8c-picker-year-grid',
-  templateUrl: './year-grid.component.html',
-  styleUrls: ['./option-grid.component.scss'],
+  templateUrl: './picker-year-grid.component.html',
+  styleUrls: ['./option-grid.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'option-grid years',

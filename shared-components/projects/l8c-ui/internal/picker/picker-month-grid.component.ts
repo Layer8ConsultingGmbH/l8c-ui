@@ -1,15 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { MONTHS, MONTHS_LONG, PickerLang } from './date-format';
+import { MONTHS, MONTHS_LONG, PickerLang } from './picker-date-format';
 import { optionGridKeyAction } from './option-grid-keys';
-import { YearMonth, fromMonthIndex, monthIndex } from './year-month';
+import { YearMonth, fromMonthIndex, monthIndex } from './picker-year-month';
 
 const MONTHS_PER_YEAR = 12;
 
 /** The twelve months of the cursor's year as a grid of three columns, for the panels of the pickers. */
 @Component({
   selector: 'l8c-picker-month-grid',
-  templateUrl: './month-grid.component.html',
-  styleUrls: ['./option-grid.component.scss'],
+  templateUrl: './picker-month-grid.component.html',
+  styleUrls: ['./option-grid.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'option-grid months',

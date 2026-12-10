@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { L8cButtonComponent } from '@l8c/ui/actions/button';
-import { L8cIconComponent } from '@l8c/ui/data/icon';
-import { ToastTone } from './toast.service';
+import { L8cIconComponent } from '@l8c/ui/display/icon';
+import { ToastTone } from './toast.model';
 import { StringInput, oneOf, stringInput } from '@l8c/ui/internal';
 
 const TOAST_TONES: readonly ToastTone[] = ['info', 'success', 'error'];

@@ -1,4 +1,4 @@
-import { PANEL_GAP, positionPanel, showPanel } from './popover';
+import { PANEL_GAP, positionPanel, showPanel } from './picker-popover';
 
 describe('picker popover', () => {
   let anchor: HTMLElement;

@@ -11,24 +11,11 @@ import {
   model,
   viewChild,
 } from '@angular/core';
-import { IconName, L8cIconComponent } from '@l8c/ui/data/icon';
+import { L8cIconComponent } from '@l8c/ui/display/icon';
 import { StringInput, arrayInput, oneOf, optionalStringInput } from '@l8c/ui/internal';
 
+import { TABS_SIZES, TabItem, TabsSize } from './tabs.model';
 const SELECTOR = 'l8c-tabs';
-const SIZES = ['large', 'medium'] as const;
-
-/** `large` (default) for page sections, `medium` inside cards */
-export type TabsSize = (typeof SIZES)[number];
-
-/** One tab: `key` identifies it in `active`, `icon` stands before the label, `count` after it */
-export interface TabItem {
-  key: string;
-  label: string;
-  icon?: IconName;
-  count?: number | string | null;
-  disabled?: boolean;
-}
-
 let nextId = 0;
 
 /**
@@ -50,7 +37,7 @@ export class L8cTabsComponent {
   /** Key of the shown tab */
   readonly active = model<string>('');
   readonly size = input<TabsSize, TabsSize | null | undefined>('large', {
-    transform: oneOf(SELECTOR, 'size', SIZES, 'large'),
+    transform: oneOf(SELECTOR, 'size', TABS_SIZES, 'large'),
   });
   /** Accessible name of the tab list, e.g. the page title */
   readonly label = input<string | undefined, StringInput>(undefined, {

@@ -14,7 +14,7 @@
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { SideNavItem } from './side-nav.model';
-import { L8cIconComponent, IconName } from '@l8c/ui/data/icon';
+import { L8cIconComponent, IconName } from '@l8c/ui/display/icon';
 import { L8cTooltipDirective } from '@l8c/ui/feedback/tooltip';
 import {
   arrayInput,

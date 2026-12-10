@@ -1,6 +1,7 @@
 ﻿import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { FileInputItem, L8cFileInputComponent, formatFileSize } from './file-input.component';
+import { L8cFileInputComponent, formatFileSize } from './file-input.component';
+import { FileInputItem } from './file-input.model';
 import { spyOnConsoleWarn } from '../../testing/console-warn';
 
 @Component({

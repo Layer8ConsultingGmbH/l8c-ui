@@ -1,9 +1,9 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { L8cNotificationSettingsComponent } from './notification-settings.component';
 import {
-  L8cNotificationSettingsComponent,
   NotificationSettingChange,
   NotificationSettingsEvent,
-} from './notification-settings.component';
+} from './notification-settings.model';
 import { spyOnConsoleWarn } from '../../testing/console-warn';
 
 const EVENTS: NotificationSettingsEvent[] = [

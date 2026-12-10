@@ -1,7 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { L8cStatusComponent } from './status.component';
-import { StatusTone } from './status.component';
+import { StatusTone } from './status.model';
 import { spyOnConsoleWarn } from '../../testing/console-warn';
 
 @Component({

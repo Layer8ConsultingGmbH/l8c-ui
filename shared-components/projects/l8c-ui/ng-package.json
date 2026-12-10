@@ -3,6 +3,6 @@
   "dest": "../../dist/l8c-ui",
   "assets": ["THIRD_PARTY_NOTICES.md", "licenses/*"],
   "lib": {
-    "entryFile": "src/public-api.ts"
+    "entryFile": "public-api.ts"
   }
 }
