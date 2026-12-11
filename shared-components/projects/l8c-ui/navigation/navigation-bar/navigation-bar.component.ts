@@ -1,4 +1,14 @@
-﻿import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+﻿import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  computed,
+  effect,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { L8cButtonComponent } from '@l8c/ui/actions/button';
 import { L8cIconComponent } from '@l8c/ui/display/icon';
@@ -6,12 +16,23 @@ import {
   arrayInput,
   booleanInput,
   numberInput,
+  oneOf,
   stringInput,
   warnInvalidInput,
   type BooleanInput,
   type NumberInput,
   type StringInput,
 } from '@l8c/ui/internal';
+import {
+  ASSUMED_PART_WIDTHS,
+  ASSUMED_ROW_WIDTH,
+  acceptsMeasurement,
+  fitNavigationBar,
+  measureNavigationRow,
+  type NavigationBarMetrics,
+  type NavigationBarPartWidths,
+} from './navigation-bar-fit';
+import { NAVIGATION_BAR_TYPES, type NavigationBarType } from './navigation-bar.model';
 
 const C = 'l8c-navigation-bar';
 
@@ -24,10 +45,13 @@ function integerPositions(name: string, positions: readonly number[]): number[] 
 }
 
 /**
- * Sticky navigation bar for stepping through a list of numbered items: one
- * button per 1-based position, previous and next, a jump field, and optional
- * back link, done button and a toggle that hides completed positions.
- * Content marked `navActions` is projected next to the done button.
+ * Slim sticky navigation bar of one of two types. `item` steps through a list of
+ * items: one button per 1-based position, numbered without the info positions,
+ * previous and next, a jump field and an optional toggle that hides completed
+ * positions; it fits itself
+ * to its width, first with fewer numbers, then without the jump label, the
+ * count and the label. `action` shows an optional back link and done button,
+ * with content marked `navActions` projected next to the done button.
  */
 @Component({
   selector: 'l8c-navigation-bar',
@@ -37,7 +61,12 @@ function integerPositions(name: string, positions: readonly number[]): number[] 
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class L8cNavigationBarComponent {
-  totalItems = input.required<number, NumberInput>({
+  /** `action` renders the back link and done button, `item` the numbered navigation */
+  navigationBarType = input<NavigationBarType, NavigationBarType | null | undefined>('item', {
+    transform: oneOf(C, 'navigationBarType', NAVIGATION_BAR_TYPES, 'item'),
+  });
+
+  totalItems = input<number, NumberInput>(0, {
     transform: numberInput(C, 'totalItems', 0, { min: 0, integer: true }),
   });
 
@@ -52,7 +81,7 @@ export class L8cNavigationBarComponent {
   /** Text of the done button; hidden when empty */
   doneLabel = input<string, StringInput>('', { transform: stringInput(C, 'doneLabel', '') });
 
-  /** 1-based positions shown with an info icon instead of their number */
+  /** 1-based positions shown with an info icon; they take no number, so the numbering, the count and the jump field skip them */
   infoPositions = input<number[], readonly number[] | null | undefined>([], {
     transform: arrayInput(C, 'infoPositions'),
   });
@@ -67,17 +96,17 @@ export class L8cNavigationBarComponent {
     transform: booleanInput(C, 'showVisibilityToggle'),
   });
 
-  /** Most numbered buttons shown at once, as a window that follows the active item */
+  /** Most numbered buttons shown at once, as a window that follows the active item; a narrow bar shows fewer */
   maxVisibleItems = input<number, NumberInput>(10, {
     transform: numberInput(C, 'maxVisibleItems', 10, { min: 1, integer: true }),
   });
 
-  /** Shows "active / total" next to the numbers */
+  /** Shows "active / total" of the numbered positions, unless the bar is too narrow; an active info position shows the number after it */
   showCount = input<boolean, BooleanInput>(true, { transform: booleanInput(C, 'showCount', true) });
 
-  /** Text before the numbers; hidden when empty */
+  /** Text before the numbers; hidden when empty or when the bar is too narrow */
   label = input<string, StringInput>('', { transform: stringInput(C, 'label', '') });
-  /** Text before the jump field; hidden when empty */
+  /** Text before the jump field; hidden when empty or when the bar is too narrow, but still its accessible name */
   jumpLabel = input<string, StringInput>('', { transform: stringInput(C, 'jumpLabel', '') });
   jumpPlaceholder = input<string, StringInput>('#', {
     transform: stringInput(C, 'jumpPlaceholder', '#'),
@@ -93,7 +122,7 @@ export class L8cNavigationBarComponent {
   itemAriaLabel = input<string, StringInput>('Item', {
     transform: stringInput(C, 'itemAriaLabel', 'Item'),
   });
-  /** Accessible name of an info button, followed by its number */
+  /** Accessible name of an info button, followed by its number among the info positions */
   infoItemAriaLabel = input<string, StringInput>('Info', {
     transform: stringInput(C, 'infoItemAriaLabel', 'Info'),
   });
@@ -107,6 +136,41 @@ export class L8cNavigationBarComponent {
 
   jumpToValue = signal<string>('');
 
+  private itemRow = viewChild<ElementRef<HTMLElement>>('itemRow');
+
+  private knownPartWidths: NavigationBarPartWidths = { ...ASSUMED_PART_WIDTHS };
+
+  private rowMetrics = signal<NavigationBarMetrics>({
+    ...ASSUMED_PART_WIDTHS,
+    rowWidth: ASSUMED_ROW_WIDTH,
+  });
+
+  protected fit = computed(() => fitNavigationBar(this.rowMetrics(), this.maxVisibleItems()));
+
+  constructor() {
+    effect((onCleanup) => {
+      const row = this.itemRow()?.nativeElement;
+      // jsdom has no ResizeObserver; the row then keeps the fit of the assumed width
+      if (!row || typeof ResizeObserver === 'undefined') {
+        return;
+      }
+      const observer = new ResizeObserver(() => this.measureRow(row));
+      observer.observe(row);
+      onCleanup(() => observer.disconnect());
+    });
+  }
+
+  private measureRow(row: HTMLElement): void {
+    const measured = measureNavigationRow(row, this.knownPartWidths);
+    if (measured.rowWidth <= 0) {
+      return;
+    }
+    this.knownPartWidths = measured;
+    if (acceptsMeasurement(this.fit(), measured, this.maxVisibleItems())) {
+      this.rowMetrics.set(measured);
+    }
+  }
+
   itemNumbers = computed<number[]>(() =>
     Array.from({ length: this.totalItems() }, (_, i) => i + 1),
   );
@@ -118,6 +182,33 @@ export class L8cNavigationBarComponent {
   isInfo(itemNumber: number): boolean {
     return this.infoPositionSet().has(itemNumber);
   }
+
+  private shownNumbers = computed<number[]>(() => {
+    let numbered = 0;
+    let info = 0;
+    return this.itemNumbers().map((position) => (this.isInfo(position) ? ++info : ++numbered));
+  });
+
+  shownNumber(position: number): number {
+    return this.shownNumbers()[position - 1] ?? position;
+  }
+
+  itemLabel(position: number): string {
+    const name = this.isInfo(position) ? this.infoItemAriaLabel() : this.itemAriaLabel();
+    return `${name} ${this.shownNumber(position)}`;
+  }
+
+  private numberedPositions = computed<number[]>(() =>
+    this.itemNumbers().filter((position) => !this.isInfo(position)),
+  );
+
+  numberedCount = computed<number>(() => this.numberedPositions().length);
+
+  activeCount = computed<number>(() => {
+    const active = this.activeItem();
+    const before = this.numberedPositions().filter((position) => position < active).length;
+    return this.isInfo(active) ? Math.min(before + 1, this.numberedCount()) : before + 1;
+  });
 
   private completedPositionSet = computed<Set<number>>(
     () => new Set(integerPositions('completedPositions', this.completedPositions())),
@@ -141,7 +232,7 @@ export class L8cNavigationBarComponent {
 
   visibleNumbers = computed<number[]>(() => {
     const numbers = this.selectableNumbers();
-    const max = Math.max(1, this.maxVisibleItems());
+    const max = this.fit().maxVisibleItems;
     if (numbers.length <= max) {
       return numbers;
     }
@@ -167,7 +258,7 @@ export class L8cNavigationBarComponent {
   onPageBefore(): void {
     const all = this.selectableNumbers();
     const firstVisibleIndex = all.indexOf(this.visibleNumbers()[0]);
-    const target = all[Math.max(0, firstVisibleIndex - this.maxVisibleItems())];
+    const target = all[Math.max(0, firstVisibleIndex - this.fit().maxVisibleItems)];
     this.itemSelected.emit(target);
   }
 
@@ -175,7 +266,7 @@ export class L8cNavigationBarComponent {
     const all = this.selectableNumbers();
     const visible = this.visibleNumbers();
     const lastVisibleIndex = all.indexOf(visible[visible.length - 1]);
-    const target = all[Math.min(all.length - 1, lastVisibleIndex + this.maxVisibleItems())];
+    const target = all[Math.min(all.length - 1, lastVisibleIndex + this.fit().maxVisibleItems)];
     this.itemSelected.emit(target);
   }
 
@@ -198,9 +289,9 @@ export class L8cNavigationBarComponent {
   }
 
   onJumpTo(): void {
-    const value = parseInt(this.jumpToValue(), 10);
-    if (!isNaN(value) && value >= 1 && value <= this.totalItems()) {
-      this.itemSelected.emit(value);
+    const position = this.numberedPositions()[parseInt(this.jumpToValue(), 10) - 1];
+    if (position !== undefined) {
+      this.itemSelected.emit(position);
       this.jumpToValue.set('');
     }
   }

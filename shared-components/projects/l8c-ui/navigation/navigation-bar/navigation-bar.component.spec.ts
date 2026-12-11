@@ -1,4 +1,6 @@
 ﻿import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { L8cButtonComponent } from '@l8c/ui/actions/button';
 import { L8cNavigationBarComponent } from './navigation-bar.component';
 import { spyOnConsoleWarn } from '../../testing/console-warn';
 
@@ -113,20 +115,80 @@ describe('L8cNavigationBarComponent', () => {
   });
 
   it('should not render the visibility toggle by default', () => {
-    const buttons = fixture.nativeElement.querySelectorAll('.jump-to l8c-button');
+    const buttons = fixture.nativeElement.querySelectorAll('.jump-to .step-button');
     expect(buttons.length).toBe(0);
   });
 
-  it('should render info positions with an icon and the info aria label', () => {
-    fixture.componentRef.setInput('infoPositions', [2]);
-    fixture.componentRef.setInput('infoItemAriaLabel', 'Info');
-    fixture.componentRef.setInput('itemAriaLabel', 'Question');
-    fixture.detectChanges();
+  it('should step to the previous and next item via the arrow buttons', () => {
+    setActive(3);
 
-    const items = navItems();
-    expect(items[1].querySelector('l8c-icon')).toBeTruthy();
-    expect(items[1].getAttribute('aria-label')).toBe('Info 2');
-    expect(items[0].getAttribute('aria-label')).toBe('Question 1');
+    const [previous, next] = fixture.nativeElement.querySelectorAll('.step-button');
+    previous.click();
+    next.click();
+
+    expect(selected).toEqual([2, 4]);
+  });
+
+  describe('info positions', () => {
+    const count = (): string =>
+      fixture.nativeElement.querySelector('.navigation-count').textContent.trim();
+
+    beforeEach(() => {
+      fixture.componentRef.setInput('infoPositions', [1, 3]);
+      fixture.componentRef.setInput('infoItemAriaLabel', 'Info');
+      fixture.componentRef.setInput('itemAriaLabel', 'Question');
+      fixture.detectChanges();
+    });
+
+    it('should render info positions with an icon and number only the other positions', () => {
+      expect(navItems().map((item) => item.querySelector('l8c-icon') !== null)).toEqual([
+        true,
+        false,
+        true,
+        false,
+        false,
+      ]);
+      expect(texts()).toEqual(['', '1', '', '2', '3']);
+    });
+
+    it('should number info and other positions separately in their aria labels', () => {
+      expect(navItems().map((item) => item.getAttribute('aria-label'))).toEqual([
+        'Info 1',
+        'Question 1',
+        'Info 2',
+        'Question 2',
+        'Question 3',
+      ]);
+    });
+
+    it.each([
+      { active: 4, expected: '2 / 3' },
+      { active: 1, expected: '1 / 3' },
+      { active: 3, expected: '2 / 3' },
+    ])(
+      'should count only numbered positions with position $active active',
+      ({ active, expected }) => {
+        setActive(active);
+
+        expect(count()).toBe(expected);
+      },
+    );
+
+    it('should count a last info position as the last number', () => {
+      fixture.componentRef.setInput('infoPositions', [5]);
+      setActive(5);
+
+      expect(count()).toBe('4 / 4');
+    });
+
+    it('should jump to the position of the entered number', () => {
+      component.jumpToValue.set('2');
+      component.onJumpTo();
+      component.jumpToValue.set('4');
+      component.onJumpTo();
+
+      expect(selected).toEqual([4]);
+    });
   });
 
   describe('windowing', () => {
@@ -192,8 +254,27 @@ describe('L8cNavigationBarComponent', () => {
     });
   });
 
+  it('should render the item navigator by default', () => {
+    expect(component.navigationBarType()).toBe('item');
+    expect(fixture.nativeElement.querySelector('.item-navigator')).toBeTruthy();
+  });
+
+  it.each([
+    { type: 'item', shown: '.item-navigator', hidden: '.action-navigator' },
+    { type: 'action', shown: '.action-navigator', hidden: '.item-navigator' },
+  ])('should render only the $type navigator for the $type type', ({ type, shown, hidden }) => {
+    fixture.componentRef.setInput('navigationBarType', type);
+    fixture.componentRef.setInput('backLabel', 'Back');
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector(shown)).toBeTruthy();
+    expect(fixture.nativeElement.querySelector(hidden)).toBeFalsy();
+  });
+
   it('should render back link and done button only when labels are set', () => {
-    expect(fixture.nativeElement.querySelector('.navigation-topbar')).toBeFalsy();
+    fixture.componentRef.setInput('navigationBarType', 'action');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.action-navigator')).toBeFalsy();
 
     fixture.componentRef.setInput('backLabel', 'Back');
     fixture.componentRef.setInput('doneLabel', 'Done');
@@ -204,15 +285,101 @@ describe('L8cNavigationBarComponent', () => {
     component.backClicked.subscribe(() => (backEmitted = true));
     component.doneClicked.subscribe(() => (doneEmitted = true));
 
-    fixture.nativeElement.querySelector('.back-link').click();
+    fixture.nativeElement.querySelector('.back-link button').click();
     expect(backEmitted).toBe(true);
 
-    fixture.nativeElement.querySelector('.navigation-topbar l8c-button button').click();
+    fixture.nativeElement.querySelector('.topbar-actions l8c-button button').click();
     expect(doneEmitted).toBe(true);
+  });
+
+  it('should render back link and done button as mini buttons', () => {
+    fixture.componentRef.setInput('navigationBarType', 'action');
+    fixture.componentRef.setInput('backLabel', 'Back');
+    fixture.componentRef.setInput('doneLabel', 'Done');
+    fixture.detectChanges();
+
+    const buttons = fixture.debugElement
+      .queryAll(By.directive(L8cButtonComponent))
+      .map((button) => button.componentInstance as L8cButtonComponent);
+
+    expect(buttons.map((button) => [button.action(), button.size()])).toEqual([
+      ['ghost', 'mini'],
+      ['primary', 'mini'],
+    ]);
+  });
+
+  describe('fitting to its width', () => {
+    let resize: (width: number) => void;
+    const shown = (selector: string): boolean =>
+      fixture.nativeElement.querySelector(selector) !== null;
+
+    beforeEach(() => {
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          constructor(private readonly callback: () => void) {}
+          observe(row: HTMLElement): void {
+            resize = (width) => {
+              Object.defineProperty(row, 'clientWidth', { configurable: true, value: width });
+              this.callback();
+              fixture.detectChanges();
+            };
+          }
+          disconnect(): void {}
+        },
+      );
+      fixture = TestBed.createComponent(L8cNavigationBarComponent);
+      component = fixture.componentInstance;
+      fixture.componentRef.setInput('totalItems', 42);
+      fixture.componentRef.setInput('label', 'Questions');
+      fixture.componentRef.setInput('jumpLabel', 'Go to');
+      fixture.detectChanges();
+    });
+
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('should show everything up to maxVisibleItems on a wide bar', () => {
+      resize(1600);
+
+      expect(navItems().length).toBe(10);
+      expect([
+        shown('.navigation-label'),
+        shown('.navigation-count'),
+        shown('.jump-label'),
+      ]).toEqual([true, true, true]);
+    });
+
+    it('should drop the jump label, the count and the label on a narrow bar but keep three numbers', () => {
+      resize(360);
+
+      expect(navItems().length).toBe(3);
+      expect([
+        shown('.navigation-label'),
+        shown('.navigation-count'),
+        shown('.jump-label'),
+      ]).toEqual([false, false, false]);
+    });
+
+    it('should keep the jump label as the accessible name of the jump field', () => {
+      resize(360);
+
+      expect(fixture.nativeElement.querySelector('.jump-input').getAttribute('aria-label')).toBe(
+        'Go to',
+      );
+    });
   });
 
   describe('input validation', () => {
     const warn = spyOnConsoleWarn();
+
+    it('falls back to the item type for an unknown navigationBarType and warns', () => {
+      fixture.componentRef.setInput('navigationBarType', 'actoin');
+      fixture.detectChanges();
+
+      expect(component.navigationBarType()).toBe('item');
+      expect(navItems().length).toBe(5);
+      expect(warn).toHaveBeenCalledTimes(1);
+    });
 
     it('falls back to 0 items for a non-numeric totalItems and warns', () => {
       fixture.componentRef.setInput('totalItems', 'lots' as unknown as number);

@@ -1,46 +1,54 @@
 <div class="navigation-bar">
-  @if (backLabel() || doneLabel()) {
-    <div class="navigation-topbar">
-      @if (backLabel()) {
-        <button type="button" class="back-link" (click)="backClicked.emit()">
-          <l8c-icon [name]="'chevron-left'" [size]="16" />
-          {{ backLabel() }}
-        </button>
-      }
-      <div class="topbar-actions">
-        <ng-content select="[navActions]"></ng-content>
-        @if (doneLabel()) {
-          <l8c-button [action]="'primary'" [icon]="'check'" (clicked)="doneClicked.emit()">
-            {{ doneLabel() }}
+  @if (navigationBarType() === 'action') {
+    @if (backLabel() || doneLabel()) {
+      <div class="action-navigator">
+        @if (backLabel()) {
+          <l8c-button
+            class="back-link"
+            [action]="'ghost'"
+            [size]="'mini'"
+            [icon]="'chevron-left'"
+            (clicked)="backClicked.emit()"
+          >
+            {{ backLabel() }}
           </l8c-button>
         }
-      </div>
-    </div>
-  }
-
-  <div class="navigation-row">
-    <l8c-button
-      [action]="'secondary'"
-      [size]="'default'"
-      [disabled]="!canGoPrevious()"
-      (clicked)="onPrevious()"
-    >
-      <l8c-icon [name]="'chevron-left'"></l8c-icon>
-    </l8c-button>
-
-    <div class="navigation-content">
-      @if (label()) {
-        <div class="navigation-label">
-          <span>{{ label() }}</span>
+        <div class="topbar-actions">
+          <ng-content select="[navActions]"></ng-content>
+          @if (doneLabel()) {
+            <l8c-button
+              [action]="'primary'"
+              [size]="'mini'"
+              [icon]="'check'"
+              (clicked)="doneClicked.emit()"
+            >
+              {{ doneLabel() }}
+            </l8c-button>
+          }
         </div>
+      </div>
+    }
+  } @else {
+    <div #itemRow class="item-navigator">
+      @if (label() && fit().showLabel) {
+        <span class="navigation-label">{{ label() }}</span>
       }
+      <button
+        type="button"
+        class="step-button"
+        [disabled]="!canGoPrevious()"
+        (click)="onPrevious()"
+      >
+        <l8c-icon [name]="'chevron-left'" [size]="16" />
+      </button>
+
       <div class="navigation-items">
         @if (hasHiddenBefore()) {
           <button
             type="button"
             class="nav-ellipsis"
             (click)="onPageBefore()"
-            [attr.aria-label]="itemAriaLabel() + ' ' + (visibleNumbers()[0] - 1)"
+            [attr.aria-label]="itemLabel(visibleNumbers()[0] - 1)"
           >
             …
           </button>
@@ -52,12 +60,12 @@
             [class.completed]="isCompleted(num)"
             (click)="onItemClick(num)"
             type="button"
-            [attr.aria-label]="(isInfo(num) ? infoItemAriaLabel() : itemAriaLabel()) + ' ' + num"
+            [attr.aria-label]="itemLabel(num)"
           >
             @if (isInfo(num)) {
-              <l8c-icon [name]="'info'" [size]="16" />
+              <l8c-icon [name]="'info'" [size]="14" />
             } @else {
-              {{ num }}
+              {{ shownNumber(num) }}
             }
           </button>
         }
@@ -66,53 +74,46 @@
             type="button"
             class="nav-ellipsis"
             (click)="onPageAfter()"
-            [attr.aria-label]="
-              itemAriaLabel() + ' ' + (visibleNumbers()[visibleNumbers().length - 1] + 1)
-            "
+            [attr.aria-label]="itemLabel(visibleNumbers()[visibleNumbers().length - 1] + 1)"
           >
             …
           </button>
         }
       </div>
-      @if (showCount() && totalItems() > 0) {
-        <span class="navigation-count">{{ activeItem() }} / {{ totalItems() }}</span>
-      }
-    </div>
 
-    <div class="jump-to">
-      @if (jumpLabel()) {
-        <span class="jump-label">{{ jumpLabel() }}</span>
-      }
-      <input
-        type="number"
-        class="jump-input"
-        [min]="1"
-        [max]="totalItems()"
-        [(ngModel)]="jumpToValue"
-        (keyup.enter)="onJumpTo()"
-        [placeholder]="jumpPlaceholder()"
-        [attr.aria-label]="jumpLabel() || null"
-      />
-      @if (showVisibilityToggle()) {
-        <l8c-button
-          [action]="'secondary'"
-          [size]="'default'"
-          (clicked)="onToggleCompleted()"
-          [title]="hideCompleted() ? showCompletedLabel() : hideCompletedLabel()"
-          [ariaLabel]="hideCompleted() ? showCompletedLabel() : hideCompletedLabel()"
-        >
-          <l8c-icon [name]="hideCompleted() ? 'eye' : 'eye-off'"></l8c-icon>
-        </l8c-button>
-      }
-    </div>
+      <button type="button" class="step-button" [disabled]="!canGoNext()" (click)="onNext()">
+        <l8c-icon [name]="'chevron-right'" [size]="16" />
+      </button>
 
-    <l8c-button
-      [action]="'secondary'"
-      [size]="'default'"
-      [disabled]="!canGoNext()"
-      (clicked)="onNext()"
-    >
-      <l8c-icon [name]="'chevron-right'"></l8c-icon>
-    </l8c-button>
-  </div>
+      <div class="jump-to">
+        @if (showCount() && fit().showCount && numberedCount() > 0) {
+          <span class="navigation-count">{{ activeCount() }} / {{ numberedCount() }}</span>
+        }
+        @if (jumpLabel() && fit().showJumpLabel) {
+          <span class="jump-label">{{ jumpLabel() }}</span>
+        }
+        <input
+          type="number"
+          class="jump-input"
+          [min]="1"
+          [max]="numberedCount()"
+          [(ngModel)]="jumpToValue"
+          (keyup.enter)="onJumpTo()"
+          [placeholder]="jumpPlaceholder()"
+          [attr.aria-label]="jumpLabel() || null"
+        />
+        @if (showVisibilityToggle()) {
+          <button
+            type="button"
+            class="step-button"
+            (click)="onToggleCompleted()"
+            [title]="hideCompleted() ? showCompletedLabel() : hideCompletedLabel()"
+            [attr.aria-label]="hideCompleted() ? showCompletedLabel() : hideCompletedLabel()"
+          >
+            <l8c-icon [name]="hideCompleted() ? 'eye' : 'eye-off'" [size]="16" />
+          </button>
+        }
+      </div>
+    </div>
+  }
 </div>

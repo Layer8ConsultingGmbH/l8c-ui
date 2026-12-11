@@ -6,6 +6,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- `l8c-navigation-bar`: new `navigationBarType` input (`item`, `action`; default `item`). `item` renders the numbered navigation, `action` the back link, the done button and the projected `[navActions]` content. Exports `NavigationBarType`.
+
+### Changed
+
+- **Breaking:** `l8c-navigation-bar` renders one row, picked by `navigationBarType`; the back link and done button no longer show above the numbers. A page that shows both uses two bars and sets `navigationBarType="action"` on the one with `backLabel`, `doneLabel` and the `[navActions]` content. The rows are named `.action-navigator` and `.item-navigator` instead of `.navigation-topbar` and `.navigation-row`.
+- `l8c-navigation-bar`: `totalItems` is optional (default `0`), so a bar of type `action` needs none.
+- `l8c-navigation-bar` takes the small look of the Design System NavigationBar (v0.5.29, `size="small"`) and drops the old one: padding 6px 10px, no shadow, 28px items on `--surface` with a 1px border, `--radius-sm` and `--font-size-sm`. The item row is centered: label, previous, numbers, next, then behind a divider "active / total", the jump label, a 52px jump field and the visibility toggle. Previous, next and the toggle are frameless icon buttons, the label, count and jump label are `--font-size-xs`. The back link is a ghost `mini` button, the done button a primary `mini` button; pass `mini` buttons as `[navActions]` too.
+- `l8c-navigation-bar`: the projected `[navActions]` content and the done button wrap onto a second line, right-aligned, when the row is too narrow; before, they ran out of the bar.
+- `l8c-navigation-bar` of type `item` fits itself to its width: it first shows fewer numbers (down to three), then hides the jump label, then the count, then the label. `maxVisibleItems` is now the upper limit for a wide bar; the jump label stays the accessible name of the jump field when it is hidden. An app no longer needs to measure the bar and feed it `maxVisibleItems`, `showCount`, `label` and `jumpLabel`.
+- `l8c-navigation-bar`: info positions take no number. With info at positions 1 and 3 the buttons read info, 1, info, 2, 3 instead of info, 2, info, 4, 5; the info buttons are named "Info 1", "Info 2". The count reads "active / total" of the numbered positions, an active info position shows the number after it, and the jump field takes that number. `activeItem`, `completedPositions` and `itemSelected` still use positions.
+
+### Fixed
+
+- `l8c-navigation-bar`: when the window of numbers shifts, the highlight moves at once. Before, every number button faded all its colors over 0.2s, so the button that handed the highlight over briefly looked like the active one. Only hovering fades in now.
+
 ## [2.0.0] - 2026-12-10
 
 ### Upgrading from 1.5.0

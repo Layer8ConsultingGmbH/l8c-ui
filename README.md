@@ -66,7 +66,7 @@ The groups are folders, not entry points: there is no `@l8c/ui/forms`.
 | `forms` | `@l8c/ui/forms/input`, `number-input`, `select` (`SelectOption`), `checkbox`, `radio`, `radio-group` (`RadioGroupOption`, `RadioGroupLayout`), `switch` (`SwitchLabelPosition`), `search-field`, `file-input` (`FileInputItem`), `color-input`, `date-picker` (with the `l8cFormatDate` pipe, `formatDate`, `parseIsoDate`, `toIsoDate`), `time-picker`, `year-month-picker` (`YearMonthValue`, `YearMonthPickerKind`), `duration-input` (with `parseDuration`, `formatDuration`, `durationToSegments`, `durationFromSegments`) |
 | `feedback` | `@l8c/ui/feedback/dialog`, `confirm-dialog`, `toast` (`l8c-toast`, `l8c-toast-container`, `L8cToastService`), `tooltip` (`l8cTooltip`), `spinner`, `status` (`StatusTone`, `WorkflowStatus`) |
 | `notifications` | `@l8c/ui/notifications/notification-badge` (`NotificationBadgeTone`), `notification-list` (`NotificationItem`, `NotificationTone`, `NotificationListLang`, `formatNotificationDate`), `notification-settings` (`NotificationSettingsEvent`, `NotificationSettingsChannel`, `NotificationSettingsValue`, `NotificationSettingChange`), `notification-center` |
-| `navigation` | `@l8c/ui/navigation/side-nav` (`SideNavItem`, `SideNavSubItem`), `navigation-bar`, `tabs` (`TabItem`, `TabsSize`), `account-menu` (`AccountMenuOption`, `AccountMenuButton`), `product-switcher` (`PlatformProduct`) |
+| `navigation` | `@l8c/ui/navigation/side-nav` (`SideNavItem`, `SideNavSubItem`), `navigation-bar` (`NavigationBarType`), `tabs` (`TabItem`, `TabsSize`), `account-menu` (`AccountMenuOption`, `AccountMenuButton`), `product-switcher` (`PlatformProduct`) |
 | `data` | `@l8c/ui/data/table` (`TableColumn`, `PageableData`, `CellType`, `ColumnSort`, `CellBadge`), `pagination` (`PageChangeEvent`), `timeline` (`TimelineLevel`, `TimelineState`, `TimelineEntry`, `TimelineRow`, `TimelineClosedDay`), `copy-field` |
 | `display` | `@l8c/ui/display/card`, `carousel` (`l8c-carousel`, `l8c-carousel-slide`), `icon` (`IconName`, `isIconName`) |
 | `brand` | `@l8c/ui/brand/brand-model` (`BrandConfig`, `applyBrand`, `readBrandDefaults`, `mergeBrandConfig`, `compactBrandConfig`, `hexToRgb`, token lists), `@l8c/ui/brand/brand-editor` (`BRAND_EDITOR_LABELS`, `mergeBrandEditorLabels`) |
@@ -96,7 +96,7 @@ import { L8cDatePickerComponent } from '@l8c/ui/forms/date-picker';
 | `l8c-timeline` | Availability of a team over a period, one row per person: present, absent and requested on half days |
 | `l8c-carousel` / `l8c-carousel-slide` | Slide carousel |
 | `l8c-dialog` / `l8c-confirm-dialog` | Modal dialogs; the confirm dialog asks a question (`mode="confirm"`, cancel and confirm) or shows a message with a single close button (`mode="info"`) |
-| `l8c-navigation-bar` / `l8c-side-nav` | App navigation |
+| `l8c-navigation-bar` / `l8c-side-nav` | App navigation; the navigation bar is one slim row that fits its width and steps through numbered items, info items unnumbered (`navigationBarType="item"`), or shows the back link and done button (`"action"`) |
 | `l8c-tabs` | Section tabs on a rail that switch between views of one page |
 | `l8c-account-menu` | User account menu |
 | `l8c-product-switcher` | Switch between platform products |
