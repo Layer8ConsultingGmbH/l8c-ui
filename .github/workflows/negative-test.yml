@@ -1,0 +1,17 @@
+name: Negative Test
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  negative:
+    name: Cases the checks must reject
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
