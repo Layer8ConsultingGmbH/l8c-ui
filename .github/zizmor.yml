@@ -1,0 +1,8 @@
+# Configuration for zizmor, see .github/workflows/ci-lint-workflows.yml
+
+rules:
+  unpinned-uses:
+    config:
+      policies:
+        # Every action must be pinned to a full commit SHA, including actions/*
+        "*": hash-pin

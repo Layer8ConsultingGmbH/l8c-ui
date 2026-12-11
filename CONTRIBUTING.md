@@ -31,6 +31,12 @@ Please do **not** report security vulnerabilities in public issues. See [SECURIT
 5. Update `CHANGELOG.md` under **Unreleased** when the change is user-visible.
 6. Open the pull request against `main` and fill in the template.
 
+Besides lint, tests and the dependency scan, three checks guard every pull request, and all three must pass before it can be merged:
+
+- **CI - Lint Workflows** (zizmor) runs when a file under `.github/workflows/` or `.github/zizmor.yml` changes. Pin every action to a full commit SHA and pass values into a `run` block through `env`, never as a `${{ … }}` expression.
+- **CI - Secret Scan** (gitleaks) scans the full git history. Use only invented credentials in tests and examples. A false positive goes into `.gitleaks.toml` with a comment that explains it.
+- **CI - SAST Scan** (semgrep, rule set `p/ci`) analyses the code and the workflows. Fix a finding; suppress it at the line only with a comment that says why it does not apply.
+
 For larger changes or new components, open an issue first so we can agree on the API before you invest time.
 
 ## Coding conventions

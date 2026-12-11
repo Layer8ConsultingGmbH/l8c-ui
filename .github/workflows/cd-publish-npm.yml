@@ -34,6 +34,8 @@ jobs:
     steps:
       - name: Checkout Repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
 
       - name: Set up Node.js
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
@@ -64,13 +66,15 @@ jobs:
     steps:
       - name: Checkout Repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
 
       - name: Set up Node.js
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: "26"
-          cache: npm
-          cache-dependency-path: shared-components/package-lock.json
+          # No dependency cache in the workflow that publishes the package
+          package-manager-cache: false
 
       - name: Install dependencies
         working-directory: shared-components
@@ -104,6 +108,9 @@ jobs:
     steps:
       - name: Checkout Repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          # The job pushes the release tag with these credentials
+          persist-credentials: true
 
       - name: Set up Node.js
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
@@ -159,6 +166,7 @@ jobs:
         env:
           VERSION: ${{ needs.check-version.outputs.version }}
           STAGE_ID: ${{ steps.stage.outputs.stage-id }}
+          REPOSITORY_URL: ${{ github.server_url }}/${{ github.repository }}
         run: |
           {
             echo "## Staged @l8c/ui $VERSION"
@@ -168,7 +176,7 @@ jobs:
             echo "- Review and approve: https://www.npmjs.com/package/@l8c/ui (Staged versions), or"
             echo "  \`npm stage list @l8c/ui\` and \`npm stage approve <stage-id>\` (asks for 2FA)"
             if [ -n "$STAGE_ID" ]; then echo "- Stage id: \`$STAGE_ID\`"; fi
-            echo "- Git tag and release: ${{ github.server_url }}/${{ github.repository }}/releases/tag/v$VERSION"
+            echo "- Git tag and release: $REPOSITORY_URL/releases/tag/v$VERSION"
             echo ""
             echo "Optional integrity check before approving: \`npm stage download <stage-id>\`, build the"
             echo "tagged commit locally with \`npm run publish:local\` and diff the two tarballs."
