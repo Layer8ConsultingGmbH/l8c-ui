@@ -6,9 +6,26 @@
   border-radius: var(--radius-md, 8px);
   margin-bottom: var(--space-md, 1rem);
   position: sticky;
-  top: 0;
+  top: var(--navigation-bar-top, 0);
   // Above the content cards, below the top navigation (z-index 50) and its account menu
   z-index: 10;
+  transition:
+    border-radius var(--transition-fast, 0.15s),
+    border-color var(--transition-fast, 0.15s);
+
+  // Flush under the edge or the bar it is stuck to
+  &.docked {
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+    border-top-color: transparent;
+  }
+
+  // Flush with the bar docked under it, so both read as one block
+  &.has-docked-bar {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    border-bottom-color: transparent;
+  }
 
   .action-navigator {
     display: flex;

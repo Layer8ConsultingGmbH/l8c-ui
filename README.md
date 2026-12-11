@@ -219,6 +219,28 @@ Give a `SideNavItem` or `SideNavSubItem` a `helpLink` (such as the matching user
 </ng-template>
 ```
 
+### Navigation bar
+
+`l8c-navigation-bar` is one slim sticky row. Every bar sets `navigationBarType`: `item` steps through numbered positions, `action` shows `backLabel`, `doneLabel` and content marked `navActions`. Without a valid type the bar shows a red error row instead.
+
+The item bar fits itself to its width: fewer numbers first, then without the jump label, the count and the label. Once not all numbers fit, first and last buttons appear. `infoPositions` show an icon and take no number, `completedPositions` are muted and can be hidden with the visibility toggle, and `problemPositions` show in red.
+
+Two bars can stack as one block, for example the numbers under a bar with the page actions. The bar does not detect when it is stuck; the page does, and sets:
+
+- `--navigation-bar-top` on a bar: its sticky offset, for example the height of the bar above (default `0`)
+- `docked` on the lower bar: square top corners and no top border
+- `hasDockedBar` on the upper bar: square bottom corners and no bottom border
+
+```html
+<l8c-navigation-bar navigationBarType="action" [hasDockedBar]="numbersStuck()" />
+<l8c-navigation-bar
+  navigationBarType="item"
+  style="--navigation-bar-top: 48px"
+  [docked]="numbersStuck()"
+  [totalItems]="questions.length"
+/>
+```
+
 ### Dialog width and layout
 
 `l8c-dialog` takes its width from the `width` input (px number or CSS length) or from `--dialog-width` on any ancestor, default 520px, never wider than the viewport. Set the property in the app instead of overriding the component's styles:

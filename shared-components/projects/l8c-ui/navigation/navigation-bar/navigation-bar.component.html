@@ -1,4 +1,9 @@
-<div class="navigation-bar" [class.invalid]="!navigationBarType()">
+<div
+  class="navigation-bar"
+  [class.invalid]="!navigationBarType()"
+  [class.docked]="docked()"
+  [class.has-docked-bar]="hasDockedBar()"
+>
   @if (navigationBarType() === 'action') {
     @if (backLabel() || doneLabel()) {
       <div class="action-navigator">

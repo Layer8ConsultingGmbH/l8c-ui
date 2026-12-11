@@ -354,6 +354,22 @@ describe('L8cNavigationBarComponent', () => {
     expect(fixture.nativeElement.querySelector('.first-item, .last-item')).toBeNull();
   });
 
+  it.each([
+    { input: 'docked', className: 'docked' },
+    { input: 'hasDockedBar', className: 'has-docked-bar' },
+  ])('should take the $className look only while $input is set', ({ input, className }) => {
+    const bar = (): HTMLElement => fixture.nativeElement.querySelector('.navigation-bar');
+    expect(bar().classList).not.toContain(className);
+
+    fixture.componentRef.setInput(input, true);
+    fixture.detectChanges();
+    expect(bar().classList).toContain(className);
+
+    fixture.componentRef.setInput(input, false);
+    fixture.detectChanges();
+    expect(bar().classList).not.toContain(className);
+  });
+
   it('should show a red error row instead of a navigation without a type', () => {
     fixture.componentRef.setInput('navigationBarType', undefined);
     fixture.detectChanges();
@@ -545,6 +561,17 @@ describe('L8cNavigationBarComponent', () => {
         fixture.detectChanges();
 
         expect(component[input]()).toBe(fallback);
+        expect(warn).toHaveBeenCalledTimes(1);
+      },
+    );
+
+    it.each(['docked', 'hasDockedBar'] as const)(
+      'falls back to false for an invalid %s and warns',
+      (input) => {
+        fixture.componentRef.setInput(input, 'yes');
+        fixture.detectChanges();
+
+        expect(component[input]()).toBe(false);
         expect(warn).toHaveBeenCalledTimes(1);
       },
     );
