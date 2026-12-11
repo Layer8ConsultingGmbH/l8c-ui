@@ -1,4 +1,3 @@
-/** What the item row shows for the width it has */
 export interface NavigationBarFit {
   maxVisibleItems: number;
   showLabel: boolean;
@@ -6,11 +5,7 @@ export interface NavigationBarFit {
   showJumpLabel: boolean;
 }
 
-/**
- * Widths of the parts of the item row in px, each with its margins and the gap
- * to its neighbour. Measured from the rendered row: a number button grows with
- * the digit count, and the labels differ per language.
- */
+/** Widths in px, each with its margins and the gap to its neighbour */
 export interface NavigationBarMetrics {
   rowWidth: number;
   /** Previous, next, first and last together */
@@ -20,15 +15,12 @@ export interface NavigationBarMetrics {
   jumpLabel: number;
   label: number;
   count: number;
-  /** One number button */
   item: number;
-  /** One "…" button */
   ellipsis: number;
 }
 
 export type NavigationBarPartWidths = Omit<NavigationBarMetrics, 'rowWidth'>;
 
-/** Widths used until the row has been rendered and measured */
 export const ASSUMED_PART_WIDTHS: NavigationBarPartWidths = {
   arrows: 136,
   jump: 90,
@@ -50,10 +42,8 @@ const MIN_ITEMS = 3;
 const GROW_MARGIN = 40;
 
 /**
- * As long as three numbers fit next to everything else, only the number count
- * shrinks. Below that the jump label, then the count, then the label drop, and
- * the room they free buys back the three numbers, never more: otherwise a
- * narrower row could show more numbers than a wider one.
+ * The room freed by dropping labels buys back at most MIN_ITEMS numbers:
+ * otherwise a narrower row could show more numbers than a wider one.
  */
 export function fitNavigationBar(
   metrics: NavigationBarMetrics,
@@ -62,8 +52,7 @@ export function fitNavigationBar(
   const max = Math.max(1, maxItems);
   const min = Math.min(MIN_ITEMS, max);
   const itemsFor = (fit: NavigationBarFit): number => {
-    // Room for both "…" buttons, first and last: they come and go with the active item and the
-    // number of items, which does not resize the row
+    // Always room for both "…" buttons, first and last: they come and go without resizing the row
     const room =
       metrics.rowWidth -
       SLACK -
@@ -140,7 +129,7 @@ function gapOf(element: Element | null): number {
   return isNaN(gap) ? 0 : gap;
 }
 
-/** Reads the part widths out of the rendered item row; a part that is hidden keeps its last known width */
+/** A part that is not rendered keeps its last known width */
 export function measureNavigationRow(
   row: HTMLElement,
   known: NavigationBarPartWidths,

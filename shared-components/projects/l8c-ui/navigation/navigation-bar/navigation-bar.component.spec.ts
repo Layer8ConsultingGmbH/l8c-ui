@@ -31,6 +31,7 @@ describe('L8cNavigationBarComponent', () => {
     component = fixture.componentInstance;
     selected = [];
     component.itemSelected.subscribe((num) => selected.push(num));
+    fixture.componentRef.setInput('navigationBarType', 'item');
     fixture.componentRef.setInput('totalItems', 5);
     fixture.detectChanges();
   });
@@ -127,6 +128,41 @@ describe('L8cNavigationBarComponent', () => {
     next.click();
 
     expect(selected).toEqual([2, 4]);
+  });
+
+  describe('problem positions', () => {
+    const marked = (): boolean[] => navItems().map((item) => item.classList.contains('problem'));
+
+    beforeEach(() => {
+      fixture.componentRef.setInput('totalItems', 8);
+      fixture.componentRef.setInput('problemPositions', [3, 7]);
+      fixture.componentRef.setInput('itemAriaLabel', 'Question');
+      fixture.detectChanges();
+    });
+
+    it('should mark only the positions with a problem', () => {
+      expect(marked()).toEqual([false, false, true, false, false, false, true, false]);
+    });
+
+    it.each([
+      { problemLabel: undefined, expected: 'Question 3, Problem' },
+      { problemLabel: 'Error', expected: 'Question 3, Error' },
+    ])('should name a problem position "$expected"', ({ problemLabel, expected }) => {
+      if (problemLabel) {
+        fixture.componentRef.setInput('problemItemAriaLabel', problemLabel);
+        fixture.detectChanges();
+      }
+
+      expect(navItems()[2].getAttribute('aria-label')).toBe(expected);
+      expect(navItems()[1].getAttribute('aria-label')).toBe('Question 2');
+    });
+
+    it('should keep the active look on an active position with a problem', () => {
+      setActive(3);
+
+      expect(navItems()[2].classList).toContain('active');
+      expect(navItems()[2].classList).toContain('problem');
+    });
   });
 
   describe('info positions', () => {
@@ -289,28 +325,45 @@ describe('L8cNavigationBarComponent', () => {
 
         expect(selected).toEqual([4]);
       });
-
-      it('should name the buttons by their labels', () => {
-        fixture.componentRef.setInput('firstItemLabel', 'First question');
-        fixture.componentRef.setInput('lastItemLabel', 'Last question');
-        setActive(20);
-
-        expect([first(), last()].map((button) => button.getAttribute('aria-label'))).toEqual([
-          'First question',
-          'Last question',
-        ]);
-        expect([first().title, last().title]).toEqual(['First question', 'Last question']);
-      });
     });
+
+    it.each([
+      { input: 'firstLabel', selector: '.first-item', fallback: 'First' },
+      { input: 'previousLabel', selector: '.previous-item', fallback: 'Previous' },
+      { input: 'nextLabel', selector: '.next-item', fallback: 'Next' },
+      { input: 'lastLabel', selector: '.last-item', fallback: 'Last' },
+    ])(
+      'should name $selector by $input, "$fallback" by default',
+      ({ input, selector, fallback }) => {
+        const name = (): string[] => {
+          const button: HTMLButtonElement = fixture.nativeElement.querySelector(selector);
+          return [button.getAttribute('aria-label') ?? '', button.title];
+        };
+        setActive(20);
+        expect(name()).toEqual([fallback, fallback]);
+
+        fixture.componentRef.setInput(input, 'Custom');
+        fixture.detectChanges();
+
+        expect(name()).toEqual(['Custom', 'Custom']);
+      },
+    );
   });
 
   it('should not render first and last while all numbers fit', () => {
     expect(fixture.nativeElement.querySelector('.first-item, .last-item')).toBeNull();
   });
 
-  it('should render the item navigator by default', () => {
-    expect(component.navigationBarType()).toBe('item');
-    expect(fixture.nativeElement.querySelector('.item-navigator')).toBeTruthy();
+  it('should show a red error row instead of a navigation without a type', () => {
+    fixture.componentRef.setInput('navigationBarType', undefined);
+    fixture.detectChanges();
+
+    const bar: HTMLElement = fixture.nativeElement.querySelector('.navigation-bar');
+    expect(bar.classList).toContain('invalid');
+    expect(bar.querySelector('.invalid-navigator')?.textContent?.trim()).toBe(
+      'l8c-navigation-bar: set navigationBarType to item or action',
+    );
+    expect(bar.querySelector('.item-navigator, .action-navigator')).toBeNull();
   });
 
   it.each([
@@ -384,6 +437,7 @@ describe('L8cNavigationBarComponent', () => {
       );
       fixture = TestBed.createComponent(L8cNavigationBarComponent);
       component = fixture.componentInstance;
+      fixture.componentRef.setInput('navigationBarType', 'item');
       fixture.componentRef.setInput('totalItems', 42);
       fixture.componentRef.setInput('label', 'Questions');
       fixture.componentRef.setInput('jumpLabel', 'Go to');
@@ -426,12 +480,13 @@ describe('L8cNavigationBarComponent', () => {
   describe('input validation', () => {
     const warn = spyOnConsoleWarn();
 
-    it('falls back to the item type for an unknown navigationBarType and warns', () => {
+    it('shows the error row for an unknown navigationBarType and warns', () => {
       fixture.componentRef.setInput('navigationBarType', 'actoin');
       fixture.detectChanges();
 
-      expect(component.navigationBarType()).toBe('item');
-      expect(navItems().length).toBe(5);
+      expect(component.navigationBarType()).toBeUndefined();
+      expect(fixture.nativeElement.querySelector('.invalid-navigator')).toBeTruthy();
+      expect(navItems()).toEqual([]);
       expect(warn).toHaveBeenCalledTimes(1);
     });
 
@@ -467,6 +522,32 @@ describe('L8cNavigationBarComponent', () => {
       expect(component.isCompleted(Number.NaN)).toBe(false);
       expect(warn).toHaveBeenCalled();
     });
+
+    it('keeps only integers in problemPositions and warns', () => {
+      fixture.componentRef.setInput('problemPositions', [3, 3.5, 'x'] as unknown as number[]);
+      fixture.detectChanges();
+
+      expect(component.hasProblem(3)).toBe(true);
+      expect(navItems().filter((item) => item.classList.contains('problem')).length).toBe(1);
+      expect(warn).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      { input: 'problemItemAriaLabel', fallback: 'Problem' },
+      { input: 'previousLabel', fallback: 'Previous' },
+      { input: 'nextLabel', fallback: 'Next' },
+      { input: 'firstLabel', fallback: 'First' },
+      { input: 'lastLabel', fallback: 'Last' },
+    ] as const)(
+      'falls back to "$fallback" for an invalid $input and warns',
+      ({ input, fallback }) => {
+        fixture.componentRef.setInput(input, {} as unknown as string);
+        fixture.detectChanges();
+
+        expect(component[input]()).toBe(fallback);
+        expect(warn).toHaveBeenCalledTimes(1);
+      },
+    );
 
     it('reads the bare showCount attribute as true', () => {
       fixture.componentRef.setInput('showCount', '');

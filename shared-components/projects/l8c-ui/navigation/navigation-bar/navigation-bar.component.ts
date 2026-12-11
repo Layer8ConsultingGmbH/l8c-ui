@@ -16,7 +16,7 @@ import {
   arrayInput,
   booleanInput,
   numberInput,
-  oneOf,
+  optionalOneOf,
   stringInput,
   warnInvalidInput,
   type BooleanInput,
@@ -45,13 +45,9 @@ function integerPositions(name: string, positions: readonly number[]): number[] 
 }
 
 /**
- * Slim sticky navigation bar of one of two types. `item` steps through a list of
- * items: one button per 1-based position, numbered without the info positions,
- * previous and next, first and last once not all numbers fit, a jump field and
- * an optional toggle that hides completed positions; it fits itself
- * to its width, first with fewer numbers, then without the jump label, the
- * count and the label. `action` shows an optional back link and done button,
- * with content marked `navActions` projected next to the done button.
+ * Slim sticky navigation bar. `item` steps through numbered positions and fits
+ * itself to its width; `action` shows the back link, the done button and content
+ * marked `navActions`. Without a valid type it shows a red error row.
  */
 @Component({
   selector: 'l8c-navigation-bar',
@@ -61,10 +57,11 @@ function integerPositions(name: string, positions: readonly number[]): number[] 
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class L8cNavigationBarComponent {
-  /** `action` renders the back link and done button, `item` the numbered navigation */
-  navigationBarType = input<NavigationBarType, NavigationBarType | null | undefined>('item', {
-    transform: oneOf(C, 'navigationBarType', NAVIGATION_BAR_TYPES, 'item'),
-  });
+  /** `action` renders the back link and done button, `item` the numbered navigation; without either the bar shows an error */
+  navigationBarType = input<NavigationBarType | undefined, NavigationBarType | null | undefined>(
+    undefined,
+    { transform: optionalOneOf(C, 'navigationBarType', NAVIGATION_BAR_TYPES) },
+  );
 
   totalItems = input<number, NumberInput>(0, {
     transform: numberInput(C, 'totalItems', 0, { min: 0, integer: true }),
@@ -81,7 +78,7 @@ export class L8cNavigationBarComponent {
   /** Text of the done button; hidden when empty */
   doneLabel = input<string, StringInput>('', { transform: stringInput(C, 'doneLabel', '') });
 
-  /** 1-based positions shown with an info icon; they take no number, so the numbering, the count and the jump field skip them */
+  /** 1-based positions shown with an info icon; the numbering, the count and the jump field skip them */
   infoPositions = input<number[], readonly number[] | null | undefined>([], {
     transform: arrayInput(C, 'infoPositions'),
   });
@@ -89,6 +86,11 @@ export class L8cNavigationBarComponent {
   /** 1-based positions shown muted; the visibility toggle hides them */
   completedPositions = input<number[], readonly number[] | null | undefined>([], {
     transform: arrayInput(C, 'completedPositions'),
+  });
+
+  /** 1-based positions with a problem, shown in red; the active one keeps its active look */
+  problemPositions = input<number[], readonly number[] | null | undefined>([], {
+    transform: arrayInput(C, 'problemPositions'),
   });
 
   /** Shows the toggle that hides completed positions */
@@ -118,13 +120,21 @@ export class L8cNavigationBarComponent {
     transform: stringInput(C, 'showCompletedLabel', ''),
   });
 
+  /** Accessible name and tooltip of the button to the previous item */
+  previousLabel = input<string, StringInput>('Previous', {
+    transform: stringInput(C, 'previousLabel', 'Previous'),
+  });
+  /** Accessible name and tooltip of the button to the next item */
+  nextLabel = input<string, StringInput>('Next', {
+    transform: stringInput(C, 'nextLabel', 'Next'),
+  });
   /** Accessible name and tooltip of the button to the first item */
-  firstItemLabel = input<string, StringInput>('First item', {
-    transform: stringInput(C, 'firstItemLabel', 'First item'),
+  firstLabel = input<string, StringInput>('First', {
+    transform: stringInput(C, 'firstLabel', 'First'),
   });
   /** Accessible name and tooltip of the button to the last item */
-  lastItemLabel = input<string, StringInput>('Last item', {
-    transform: stringInput(C, 'lastItemLabel', 'Last item'),
+  lastLabel = input<string, StringInput>('Last', {
+    transform: stringInput(C, 'lastLabel', 'Last'),
   });
 
   /** Accessible name of a numbered button, followed by its number */
@@ -134,6 +144,11 @@ export class L8cNavigationBarComponent {
   /** Accessible name of an info button, followed by its number among the info positions */
   infoItemAriaLabel = input<string, StringInput>('Info', {
     transform: stringInput(C, 'infoItemAriaLabel', 'Info'),
+  });
+
+  /** Added to the accessible name of a button whose position has a problem */
+  problemItemAriaLabel = input<string, StringInput>('Problem', {
+    transform: stringInput(C, 'problemItemAriaLabel', 'Problem'),
   });
 
   /** Emits the 1-based position that was picked */
@@ -225,6 +240,19 @@ export class L8cNavigationBarComponent {
 
   isCompleted(itemNumber: number): boolean {
     return this.completedPositionSet().has(itemNumber);
+  }
+
+  private problemPositionSet = computed<Set<number>>(
+    () => new Set(integerPositions('problemPositions', this.problemPositions())),
+  );
+
+  hasProblem(itemNumber: number): boolean {
+    return this.problemPositionSet().has(itemNumber);
+  }
+
+  itemButtonLabel(position: number): string {
+    const label = this.itemLabel(position);
+    return this.hasProblem(position) ? `${label}, ${this.problemItemAriaLabel()}` : label;
   }
 
   hideCompleted = signal<boolean>(false);

@@ -1,4 +1,4 @@
-<div class="navigation-bar">
+<div class="navigation-bar" [class.invalid]="!navigationBarType()">
   @if (navigationBarType() === 'action') {
     @if (backLabel() || doneLabel()) {
       <div class="action-navigator">
@@ -28,7 +28,7 @@
         </div>
       </div>
     }
-  } @else {
+  } @else if (navigationBarType() === 'item') {
     <div #itemRow class="item-navigator">
       @if (label() && fit().showLabel) {
         <span class="navigation-label">{{ label() }}</span>
@@ -38,8 +38,8 @@
           type="button"
           class="step-button first-item"
           [disabled]="!canGoFirst()"
-          [title]="firstItemLabel()"
-          [attr.aria-label]="firstItemLabel()"
+          [title]="firstLabel()"
+          [attr.aria-label]="firstLabel()"
           (click)="onFirst()"
         >
           <l8c-icon [name]="'chevrons-left'" [size]="16" />
@@ -47,8 +47,10 @@
       }
       <button
         type="button"
-        class="step-button"
+        class="step-button previous-item"
         [disabled]="!canGoPrevious()"
+        [title]="previousLabel()"
+        [attr.aria-label]="previousLabel()"
         (click)="onPrevious()"
       >
         <l8c-icon [name]="'chevron-left'" [size]="16" />
@@ -70,9 +72,10 @@
             class="nav-item"
             [class.active]="num === activeItem()"
             [class.completed]="isCompleted(num)"
+            [class.problem]="hasProblem(num)"
             (click)="onItemClick(num)"
             type="button"
-            [attr.aria-label]="itemLabel(num)"
+            [attr.aria-label]="itemButtonLabel(num)"
           >
             @if (isInfo(num)) {
               <l8c-icon [name]="'info'" [size]="14" />
@@ -93,7 +96,14 @@
         }
       </div>
 
-      <button type="button" class="step-button" [disabled]="!canGoNext()" (click)="onNext()">
+      <button
+        type="button"
+        class="step-button next-item"
+        [disabled]="!canGoNext()"
+        [title]="nextLabel()"
+        [attr.aria-label]="nextLabel()"
+        (click)="onNext()"
+      >
         <l8c-icon [name]="'chevron-right'" [size]="16" />
       </button>
       @if (showsFirstLast()) {
@@ -101,8 +111,8 @@
           type="button"
           class="step-button last-item"
           [disabled]="!canGoLast()"
-          [title]="lastItemLabel()"
-          [attr.aria-label]="lastItemLabel()"
+          [title]="lastLabel()"
+          [attr.aria-label]="lastLabel()"
           (click)="onLast()"
         >
           <l8c-icon [name]="'chevrons-right'" [size]="16" />
@@ -138,6 +148,11 @@
           </button>
         }
       </div>
+    </div>
+  } @else {
+    <div class="invalid-navigator">
+      <l8c-icon [name]="'circle-alert'" [size]="16" />
+      l8c-navigation-bar: set navigationBarType to item or action
     </div>
   }
 </div>
