@@ -1,0 +1,47 @@
+name: CD - Verify npm Package
+
+# Compares a version of @l8c/ui on npm with the GitHub release of the same
+# version: the digest on npm equals the checksum in the release, and the
+# provenance names this repository, the publish workflow and the commit of the
+# release tag. A failing run is the notification.
+#
+# The approval on npm happens after the publish run and outside of it, so
+# this check runs on a schedule and by hand. A release that is staged but not
+# approved yet is reported as not published and does not fail.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to verify, for example 2.1.0. Empty: the latest release"
+        required: false
+        type: string
+  schedule:
+    # Daily, 06:30 UTC
+    - cron: "30 6 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Compare npm with the release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "26"
+          package-manager-cache: false
+
+      - name: Verify published version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: bash scripts/verify-published-version.sh "$VERSION"
