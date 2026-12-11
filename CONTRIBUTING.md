@@ -31,6 +31,12 @@ Please do **not** report security vulnerabilities in public issues. See [SECURIT
 5. Update `CHANGELOG.md` under **Unreleased** when the change is user-visible.
 6. Open the pull request against `main` and fill in the template.
 
+Besides lint, tests and the dependency scan, three checks guard every pull request, and all three must pass before it can be merged:
+
+- **CI - Lint Workflows** (zizmor) checks the files under `.github/workflows/`. Pin every action to a full commit SHA and pass values into a `run` block through `env`, never as a `${{ … }}` expression.
+- **CI - Secret Scan** (gitleaks) scans the full git history. Use only invented credentials in tests and examples. A false positive goes into `.gitleaks.toml` with a comment that explains it.
+- **CI - SAST Scan** (semgrep, rule set `p/ci`) analyses the code and the workflows. Fix a finding; suppress it at the line only with a comment that says why it does not apply.
+
 For larger changes or new components, open an issue first so we can agree on the API before you invest time.
 
 ## Coding conventions
@@ -76,9 +82,13 @@ Use short, imperative subjects (`add tone input to button`, `fix table sort on n
 1. Bump `version` in `shared-components/projects/l8c-ui/package.json` following [Semantic Versioning](https://semver.org/).
 2. Move the **Unreleased** entries in `CHANGELOG.md` under the new version and date.
 3. Merge the pull request into `main`.
-4. Approve the staged version on npmjs.com or with `npm stage approve <stage-id>` (2FA required).
+4. Open the summary of the publish run and the staged version on npmjs.com. Compare the SHASUM npm shows for the staged version with the SHASUM in the summary. They must be equal, character for character.
+5. Only then approve the staged version on npmjs.com or with `npm stage approve <stage-id>` (2FA required). If the two values differ, or the publish run failed after staging, reject the staged version and do not approve it.
+6. Start the workflow **CD - Verify npm Package** by hand, or wait for its daily run, and check that it is green.
 
-The publish workflow (`.github/workflows/cd-publish-npm.yml`) detects the new version, builds and tests the library, stages it on npm and creates the `vX.Y.Z` tag and GitHub release automatically. The version only becomes installable after step 4.
+The publish workflow (`.github/workflows/cd-publish-npm.yml`) detects the new version, builds and tests the library, packs the tarball once and records its checksums, stages exactly this file on npm and creates the `vX.Y.Z` tag and the GitHub release with the tarball and its checksum file. It fails without tag and release when the checksums npm prints while staging differ from the recorded ones. The version only becomes installable after step 5.
+
+The release run cannot download the staged package again, so the comparison in step 4 is the check before the approval. After it, the verify workflow (`.github/workflows/cd-verify-npm.yml`) proves that the version on npm is the tarball of the release: same digest, and a provenance attestation that names this repository, the publish workflow and the commit of the tag. A red run means the package on npm is not what the pipeline built; treat it as a security incident. [SECURITY.md](SECURITY.md) has the commands to repeat the check.
 
 ## License
 

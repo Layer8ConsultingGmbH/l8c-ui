@@ -26,6 +26,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - `l8c-navigation-bar`: when the window of numbers shifts, the highlight moves at once. Before, every number button faded all its colors over 0.2s, so the button that handed the highlight over briefly looked like the active one. Only hovering fades in now.
+- Releases can be verified: the GitHub release of a version carries the tarball the publish workflow built and a file with its checksums, and a daily workflow compares the version on npm with them and checks its provenance. `SECURITY.md` has the commands to check an installed version.
 
 ## [2.0.0] - 2026-12-10
 
