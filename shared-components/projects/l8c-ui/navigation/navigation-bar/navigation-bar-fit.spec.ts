@@ -37,13 +37,13 @@ describe('fitNavigationBar', () => {
   });
 
   it('should drop the jump label, then the count, then the label once three numbers no longer fit', () => {
-    expect(forWidth(480)).toMatchObject({ showJumpLabel: false, showCount: true, showLabel: true });
-    expect(forWidth(420)).toMatchObject({
+    expect(forWidth(550)).toMatchObject({ showJumpLabel: false, showCount: true, showLabel: true });
+    expect(forWidth(490)).toMatchObject({
       showJumpLabel: false,
       showCount: false,
       showLabel: true,
     });
-    expect(forWidth(360)).toMatchObject({
+    expect(forWidth(430)).toMatchObject({
       showJumpLabel: false,
       showCount: false,
       showLabel: false,
@@ -51,7 +51,7 @@ describe('fitNavigationBar', () => {
   });
 
   it('should keep the labels while all of fewer than three allowed numbers fit', () => {
-    expect(forWidth(480, 2)).toEqual({
+    expect(forWidth(550, 2)).toEqual({
       maxVisibleItems: 2,
       showLabel: true,
       showCount: true,
@@ -105,10 +105,10 @@ describe('acceptsMeasurement', () => {
   });
 
   it('should show more again only once the row is clearly wider than the threshold', () => {
-    const narrow = forWidth(480);
+    const narrow = forWidth(550);
 
-    expect(acceptsMeasurement(narrow, withWidth(500), 10)).toBe(false);
-    expect(acceptsMeasurement(narrow, withWidth(540), 10)).toBe(true);
+    expect(acceptsMeasurement(narrow, withWidth(570), 10)).toBe(false);
+    expect(acceptsMeasurement(narrow, withWidth(610), 10)).toBe(true);
   });
 
   it('should show more numbers again on a much wider row', () => {
@@ -134,6 +134,18 @@ describe('measureNavigationRow', () => {
     row.remove();
 
     expect(label).toBe(ASSUMED_PART_WIDTHS.label);
+  });
+
+  it('should reserve four step buttons from the one it measures', () => {
+    const row = document.createElement('div');
+    row.innerHTML = '<button class="step-button"></button>';
+    Object.defineProperty(row.firstElementChild, 'offsetWidth', { value: 28 });
+    document.body.appendChild(row);
+
+    const arrows = measureNavigationRow(row, ASSUMED_PART_WIDTHS).arrows;
+    row.remove();
+
+    expect(arrows).toBe(112);
   });
 
   it('should count a rendered part with its margins', () => {

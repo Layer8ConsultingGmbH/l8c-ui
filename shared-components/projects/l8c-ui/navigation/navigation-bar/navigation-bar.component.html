@@ -33,6 +33,18 @@
       @if (label() && fit().showLabel) {
         <span class="navigation-label">{{ label() }}</span>
       }
+      @if (showsFirstLast()) {
+        <button
+          type="button"
+          class="step-button first-item"
+          [disabled]="!canGoFirst()"
+          [title]="firstItemLabel()"
+          [attr.aria-label]="firstItemLabel()"
+          (click)="onFirst()"
+        >
+          <l8c-icon [name]="'chevrons-left'" [size]="16" />
+        </button>
+      }
       <button
         type="button"
         class="step-button"
@@ -84,6 +96,18 @@
       <button type="button" class="step-button" [disabled]="!canGoNext()" (click)="onNext()">
         <l8c-icon [name]="'chevron-right'" [size]="16" />
       </button>
+      @if (showsFirstLast()) {
+        <button
+          type="button"
+          class="step-button last-item"
+          [disabled]="!canGoLast()"
+          [title]="lastItemLabel()"
+          [attr.aria-label]="lastItemLabel()"
+          (click)="onLast()"
+        >
+          <l8c-icon [name]="'chevrons-right'" [size]="16" />
+        </button>
+      }
 
       <div class="jump-to">
         @if (showCount() && fit().showCount && numberedCount() > 0) {

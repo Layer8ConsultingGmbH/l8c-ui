@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - `l8c-navigation-bar`: new `navigationBarType` input (`item`, `action`; default `item`). `item` renders the numbered navigation, `action` the back link, the done button and the projected `[navActions]` content. Exports `NavigationBarType`.
+- `l8c-navigation-bar`: once not all numbers fit, the item row shows a first and a last button (`chevrons-left`, `chevrons-right`) outside previous and next. They go to the first and the last position the row offers, so with completed positions hidden to the first and last open one, and are disabled while that position is active. New inputs `firstItemLabel` and `lastItemLabel` (defaults `First item`, `Last item`) name them and give their tooltip.
 
 ### Changed
 

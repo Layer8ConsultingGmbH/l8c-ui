@@ -252,6 +252,60 @@ describe('L8cNavigationBarComponent', () => {
 
       expect(texts()).toEqual(range(4, 13));
     });
+
+    describe('first and last', () => {
+      const first = (): HTMLButtonElement => fixture.nativeElement.querySelector('.first-item');
+      const last = (): HTMLButtonElement => fixture.nativeElement.querySelector('.last-item');
+
+      it('should go to the first and the last item', () => {
+        setActive(20);
+
+        first().click();
+        last().click();
+
+        expect(selected).toEqual([1, 42]);
+      });
+
+      it.each([
+        { active: 1, disabled: [true, false] },
+        { active: 20, disabled: [false, false] },
+        { active: 42, disabled: [false, true] },
+      ])(
+        'should disable the button whose item is active, with $active active',
+        ({ active, disabled }) => {
+          setActive(active);
+
+          expect([first().disabled, last().disabled]).toEqual(disabled);
+        },
+      );
+
+      it('should go to the first open item when completed ones are hidden', () => {
+        fixture.componentRef.setInput('completedPositions', [1, 2, 3]);
+        setActive(20);
+        component.onToggleCompleted();
+        fixture.detectChanges();
+
+        first().click();
+
+        expect(selected).toEqual([4]);
+      });
+
+      it('should name the buttons by their labels', () => {
+        fixture.componentRef.setInput('firstItemLabel', 'First question');
+        fixture.componentRef.setInput('lastItemLabel', 'Last question');
+        setActive(20);
+
+        expect([first(), last()].map((button) => button.getAttribute('aria-label'))).toEqual([
+          'First question',
+          'Last question',
+        ]);
+        expect([first().title, last().title]).toEqual(['First question', 'Last question']);
+      });
+    });
+  });
+
+  it('should not render first and last while all numbers fit', () => {
+    expect(fixture.nativeElement.querySelector('.first-item, .last-item')).toBeNull();
   });
 
   it('should render the item navigator by default', () => {
@@ -350,7 +404,7 @@ describe('L8cNavigationBarComponent', () => {
     });
 
     it('should drop the jump label, the count and the label on a narrow bar but keep three numbers', () => {
-      resize(360);
+      resize(430);
 
       expect(navItems().length).toBe(3);
       expect([
@@ -361,7 +415,7 @@ describe('L8cNavigationBarComponent', () => {
     });
 
     it('should keep the jump label as the accessible name of the jump field', () => {
-      resize(360);
+      resize(430);
 
       expect(fixture.nativeElement.querySelector('.jump-input').getAttribute('aria-label')).toBe(
         'Go to',

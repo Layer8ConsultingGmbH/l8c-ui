@@ -47,8 +47,8 @@ function integerPositions(name: string, positions: readonly number[]): number[] 
 /**
  * Slim sticky navigation bar of one of two types. `item` steps through a list of
  * items: one button per 1-based position, numbered without the info positions,
- * previous and next, a jump field and an optional toggle that hides completed
- * positions; it fits itself
+ * previous and next, first and last once not all numbers fit, a jump field and
+ * an optional toggle that hides completed positions; it fits itself
  * to its width, first with fewer numbers, then without the jump label, the
  * count and the label. `action` shows an optional back link and done button,
  * with content marked `navActions` projected next to the done button.
@@ -116,6 +116,15 @@ export class L8cNavigationBarComponent {
   });
   showCompletedLabel = input<string, StringInput>('', {
     transform: stringInput(C, 'showCompletedLabel', ''),
+  });
+
+  /** Accessible name and tooltip of the button to the first item */
+  firstItemLabel = input<string, StringInput>('First item', {
+    transform: stringInput(C, 'firstItemLabel', 'First item'),
+  });
+  /** Accessible name and tooltip of the button to the last item */
+  lastItemLabel = input<string, StringInput>('Last item', {
+    transform: stringInput(C, 'lastItemLabel', 'Last item'),
   });
 
   /** Accessible name of a numbered button, followed by its number */
@@ -268,6 +277,32 @@ export class L8cNavigationBarComponent {
     const lastVisibleIndex = all.indexOf(visible[visible.length - 1]);
     const target = all[Math.min(all.length - 1, lastVisibleIndex + this.fit().maxVisibleItems)];
     this.itemSelected.emit(target);
+  }
+
+  showsFirstLast = computed<boolean>(
+    () => this.selectableNumbers().length > this.fit().maxVisibleItems,
+  );
+
+  private firstSelectable = computed<number | undefined>(() => this.selectableNumbers()[0]);
+
+  private lastSelectable = computed<number | undefined>(() => this.selectableNumbers().at(-1));
+
+  canGoFirst = computed<boolean>(() => this.activeItem() !== this.firstSelectable());
+
+  canGoLast = computed<boolean>(() => this.activeItem() !== this.lastSelectable());
+
+  onFirst(): void {
+    const first = this.firstSelectable();
+    if (first !== undefined) {
+      this.itemSelected.emit(first);
+    }
+  }
+
+  onLast(): void {
+    const last = this.lastSelectable();
+    if (last !== undefined) {
+      this.itemSelected.emit(last);
+    }
   }
 
   onItemClick(itemNumber: number): void {

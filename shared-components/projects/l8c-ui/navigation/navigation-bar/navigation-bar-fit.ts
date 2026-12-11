@@ -13,7 +13,7 @@ export interface NavigationBarFit {
  */
 export interface NavigationBarMetrics {
   rowWidth: number;
-  /** Previous and next together */
+  /** Previous, next, first and last together */
   arrows: number;
   /** The jump block without its label and the count */
   jump: number;
@@ -30,7 +30,7 @@ export type NavigationBarPartWidths = Omit<NavigationBarMetrics, 'rowWidth'>;
 
 /** Widths used until the row has been rendered and measured */
 export const ASSUMED_PART_WIDTHS: NavigationBarPartWidths = {
-  arrows: 68,
+  arrows: 136,
   jump: 90,
   jumpLabel: 48,
   label: 70,
@@ -62,7 +62,8 @@ export function fitNavigationBar(
   const max = Math.max(1, maxItems);
   const min = Math.min(MIN_ITEMS, max);
   const itemsFor = (fit: NavigationBarFit): number => {
-    // Room for both "…" buttons: they come and go with the active item, which does not resize the row
+    // Room for both "…" buttons, first and last: they come and go with the active item and the
+    // number of items, which does not resize the row
     const room =
       metrics.rowWidth -
       SLACK -
@@ -149,11 +150,8 @@ export function measureNavigationRow(
   const jumpBlock = row.querySelector('.jump-to');
   const jumpGap = gapOf(jumpBlock);
 
-  const steps = Array.from(row.querySelectorAll(':scope > .step-button')).map(outerWidth);
-  const arrows =
-    steps.length === 2 && steps.every((width) => width > 0)
-      ? steps[0] + steps[1] + 2 * rowGap
-      : known.arrows;
+  const step = outerWidth(row.querySelector(':scope > .step-button'));
+  const arrows = step > 0 ? 4 * (step + rowGap) : known.arrows;
 
   const jumpLabelWidth = outerWidth(row.querySelector('.jump-label'));
   const jumpLabel = jumpLabelWidth > 0 ? jumpLabelWidth + jumpGap : known.jumpLabel;
