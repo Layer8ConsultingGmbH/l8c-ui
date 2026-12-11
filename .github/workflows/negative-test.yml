@@ -15,3 +15,6 @@ jobs:
         uses: actions/checkout@v6
         with:
           persist-credentials: false
+
+      - name: Print pull request title
+        run: echo "${{ github.event.pull_request.title }}"
