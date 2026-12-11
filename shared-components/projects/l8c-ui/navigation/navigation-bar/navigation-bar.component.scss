@@ -1,194 +1,231 @@
 .navigation-bar {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  padding: 1rem;
+  padding: 6px 10px;
   background-color: var(--surface-2);
   // Same border treatment as the content cards
   border: 1px solid var(--border);
   border-radius: var(--radius-md, 8px);
-  margin-bottom: 1.5rem;
+  margin-bottom: var(--space-md, 1rem);
   position: sticky;
-  top: 0;
+  top: var(--navigation-bar-top, 0);
   // Above the content cards, below the top navigation (z-index 50) and its account menu
   z-index: 10;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  transition:
+    border-radius var(--transition-fast, 0.15s),
+    border-color var(--transition-fast, 0.15s);
 
-  .navigation-topbar {
+  // Flush under the edge or the bar it is stuck to
+  &.docked {
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+    border-top-color: transparent;
+  }
+
+  // Flush with the bar docked under it, so both read as one block
+  &.has-docked-bar {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    border-bottom-color: transparent;
+  }
+
+  .action-navigator {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 1rem;
+    gap: 0.5rem;
   }
 
   // Projected `[navActions]` content plus the done button
   .topbar-actions {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 0.75rem;
+    justify-content: flex-end;
+    gap: 0.5rem;
     margin-left: auto;
   }
 
-  .back-link {
+  &.invalid {
+    border-color: var(--error);
+  }
+
+  .invalid-navigator {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 28px;
+    color: var(--error);
+    font-size: var(--font-size-sm, 0.875rem);
+    font-weight: 600;
+  }
+
+  .item-navigator {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .navigation-label {
+    margin-right: 4px;
+    color: var(--text-muted);
+    font-size: var(--font-size-xs, 0.75rem);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .step-button {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    justify-content: center;
     flex-shrink: 0;
-    background: none;
-    border: none;
+    width: 28px;
+    height: 28px;
     padding: 0;
-    cursor: pointer;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm, 4px);
+    background: transparent;
     color: var(--text-muted);
-    font-family: inherit;
-    font-size: var(--font-size-sm, 0.875rem);
-    white-space: nowrap;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      background: var(--text-hover, rgba(255, 255, 255, 0.05));
+      color: var(--text);
+    }
+
+    &:disabled {
+      color: var(--text-faint);
+      opacity: 0.6;
+      cursor: default;
+    }
+  }
+
+  .navigation-items {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .nav-ellipsis {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    min-width: 1.1rem;
+    height: 28px;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--text-muted);
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    cursor: pointer;
 
     &:hover {
       color: var(--text);
     }
   }
 
-  .navigation-row {
-    display: flex;
+  .nav-item {
+    display: inline-flex;
     align-items: center;
-    gap: 1rem;
-  }
+    justify-content: center;
+    flex-shrink: 0;
+    min-width: 28px;
+    height: 28px;
+    padding: 0 6px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm, 4px);
+    background-color: var(--surface);
+    color: var(--text);
+    font-size: var(--font-size-sm, 0.875rem);
+    font-weight: 500;
+    cursor: pointer;
 
-  .navigation-content {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-    flex: 1;
-    min-width: 0;
+    // Muted so open items stand out
+    &.completed {
+      color: var(--text-faint);
+    }
 
-    .navigation-label {
+    // Wins over the completed look; hover and the active look still win
+    &.problem {
+      border-color: var(--error);
+      color: var(--error);
+    }
+
+    // Only hovering fades in, so the highlight never lingers on a neighbour while the numbers shift
+    &:hover {
+      background-color: var(--text-hover, rgba(255, 255, 255, 0.05));
+      border-color: var(--primary);
+      transition:
+        background-color 0.2s ease,
+        border-color 0.2s ease;
+    }
+
+    &.active {
+      background-color: var(--primary);
+      border-color: var(--primary);
+      color: var(--on-primary, #ffffff);
       font-weight: 600;
-      color: var(--text);
-      white-space: nowrap;
-    }
-
-    // Never scrolls: at most maxVisibleItems numbers are rendered
-    .navigation-items {
-      display: flex;
-      flex-wrap: nowrap;
-      align-items: center;
-      gap: 0.5rem;
-      padding: 0.25rem 0;
-      min-width: 0;
-    }
-
-    // Three dots at the window edges that page the window on click
-    .nav-ellipsis {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-width: 1.5rem;
-      height: 2.5rem;
-      padding: 0;
-      border: none;
-      background: none;
-      color: var(--text-muted);
-      font-weight: 600;
-      letter-spacing: 0.1em;
-      cursor: pointer;
-      flex-shrink: 0;
-
-      &:hover {
-        color: var(--text);
-      }
-    }
-
-    // "active / total": the overall length stays visible despite the window
-    .navigation-count {
-      color: var(--text-muted);
-      font-size: var(--font-size-sm, 0.875rem);
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-
-    .nav-item {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-width: 2.5rem;
-      height: 2.5rem;
-      padding: 0.5rem;
-      border: 2px solid var(--border);
-      border-radius: 6px;
-      background-color: var(--bg);
-      color: var(--text);
-      font-weight: 500;
-      cursor: pointer;
-      transition: all 0.2s ease;
-      flex-shrink: 0;
-
-      &:hover {
-        background-color: var(--primary-hover);
-        border-color: var(--primary);
-      }
-
-      // Already completed: muted so open items stand out
-      &.completed {
-        color: var(--text-faint);
-        border-color: var(--border);
-        background-color: var(--surface);
-
-        &:hover {
-          border-color: var(--primary);
-        }
-      }
-
-      &.active {
-        background-color: var(--primary);
-        border-color: var(--primary);
-        color: var(--on-primary, #ffffff);
-        font-weight: 600;
-      }
     }
   }
 
   .jump-to {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    padding-left: 1rem;
-    border-left: 2px solid var(--border);
+    gap: 6px;
+    margin-left: 6px;
+    padding-left: 12px;
+    border-left: 1px solid var(--border);
+  }
 
-    .jump-label {
-      font-weight: 500;
-      color: var(--text-muted);
-      white-space: nowrap;
+  .navigation-count {
+    flex-shrink: 0;
+    color: var(--text-muted);
+    font-size: var(--font-size-xs, 0.75rem);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .jump-label {
+    margin-left: 6px;
+    color: var(--text-muted);
+    font-size: var(--font-size-xs, 0.75rem);
+    white-space: nowrap;
+  }
+
+  .jump-input {
+    width: 52px;
+    height: 28px;
+    padding: 0 6px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm, 4px);
+    background-color: var(--surface);
+    color: var(--text);
+    font-size: var(--font-size-sm, 0.875rem);
+    font-weight: 500;
+    text-align: center;
+
+    &:focus {
+      outline: none;
+      border-color: var(--primary);
     }
 
-    .jump-input {
-      width: 60px;
-      height: 2.5rem;
-      padding: 0.5rem;
-      border: 2px solid var(--border);
-      border-radius: 6px;
-      background-color: var(--bg);
-      color: var(--text);
-      font-weight: 500;
-      text-align: center;
+    &::placeholder {
+      color: var(--text-muted);
+    }
 
-      &:focus {
-        outline: none;
-        border-color: var(--primary);
-      }
+    // Hides the spinner: the property covers Firefox, the pseudo-elements Chromium and WebKit
+    appearance: textfield;
 
-      &::placeholder {
-        color: var(--text-muted);
-      }
-
-      // Hides the native spinner: the property covers Firefox, the pseudo-elements Chromium and WebKit
-      appearance: textfield;
-
-      &::-webkit-inner-spin-button,
-      &::-webkit-outer-spin-button {
-        appearance: none;
-        margin: 0;
-      }
+    &::-webkit-inner-spin-button,
+    &::-webkit-outer-spin-button {
+      appearance: none;
+      margin: 0;
     }
   }
 }
