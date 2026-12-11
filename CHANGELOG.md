@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Releases can be verified: the GitHub release of a version carries the tarball the publish workflow built and a file with its checksums, and a daily workflow compares the version on npm with them and checks its provenance. `SECURITY.md` has the commands to check an installed version.
+
 ## [2.0.0] - 2026-12-10
 
 ### Upgrading from 1.5.0
