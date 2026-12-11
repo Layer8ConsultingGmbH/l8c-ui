@@ -8,10 +8,8 @@ export interface NavigationBarFit {
 /** Widths in px, each with its margins and the gap to its neighbour */
 export interface NavigationBarMetrics {
   rowWidth: number;
-  /** Previous, next, first and last together */
-  arrows: number;
-  /** The jump block without its label and the count */
-  jump: number;
+  stepButtons: number;
+  jumpControls: number;
   jumpLabel: number;
   label: number;
   count: number;
@@ -22,8 +20,8 @@ export interface NavigationBarMetrics {
 export type NavigationBarPartWidths = Omit<NavigationBarMetrics, 'rowWidth'>;
 
 export const ASSUMED_PART_WIDTHS: NavigationBarPartWidths = {
-  arrows: 136,
-  jump: 90,
+  stepButtons: 136,
+  jumpControls: 90,
   jumpLabel: 48,
   label: 70,
   count: 46,
@@ -33,18 +31,13 @@ export const ASSUMED_PART_WIDTHS: NavigationBarPartWidths = {
 
 export const ASSUMED_ROW_WIDTH = 1200;
 
-/** Kept free so the row does not sit on the wrap threshold, where one pixel of resizing tips it over */
-const SLACK = 24;
+const RESERVE_BEFORE_WRAP = 24;
 
 const MIN_ITEMS = 3;
 
-/** Extra room a row needs before it shows more again, so slow resizing does not flip it back and forth */
-const GROW_MARGIN = 40;
+const EXTRA_ROOM_TO_GROW = 40;
 
-/**
- * The room freed by dropping labels buys back at most MIN_ITEMS numbers:
- * otherwise a narrower row could show more numbers than a wider one.
- */
+/** Dropping labels buys back at most MIN_ITEMS numbers, so a narrower row never shows more */
 export function fitNavigationBar(
   metrics: NavigationBarMetrics,
   maxItems: number,
@@ -52,12 +45,11 @@ export function fitNavigationBar(
   const max = Math.max(1, maxItems);
   const min = Math.min(MIN_ITEMS, max);
   const itemsFor = (fit: NavigationBarFit): number => {
-    // Always room for both "…" buttons, first and last: they come and go without resizing the row
     const room =
       metrics.rowWidth -
-      SLACK -
-      metrics.arrows -
-      metrics.jump -
+      RESERVE_BEFORE_WRAP -
+      metrics.stepButtons -
+      metrics.jumpControls -
       2 * metrics.ellipsis -
       (fit.showJumpLabel ? metrics.jumpLabel : 0) -
       (fit.showLabel ? metrics.label : 0) -
@@ -98,7 +90,7 @@ function showsMore(candidate: NavigationBarFit, reference: NavigationBarFit): bo
   );
 }
 
-/** Shrinking is taken at once; growing back only once the row would show more even with GROW_MARGIN less */
+/** Shrinks at once, grows only when the row shows more even with EXTRA_ROOM_TO_GROW less */
 export function acceptsMeasurement(
   current: NavigationBarFit,
   measured: NavigationBarMetrics,
@@ -108,7 +100,7 @@ export function acceptsMeasurement(
     return true;
   }
   const stricter = fitNavigationBar(
-    { ...measured, rowWidth: measured.rowWidth - GROW_MARGIN },
+    { ...measured, rowWidth: measured.rowWidth - EXTRA_ROOM_TO_GROW },
     maxItems,
   );
   return showsMore(stricter, current);
@@ -139,27 +131,35 @@ export function measureNavigationRow(
   const jumpBlock = row.querySelector('.jump-to');
   const jumpGap = gapOf(jumpBlock);
 
-  const step = outerWidth(row.querySelector(':scope > .step-button'));
-  const arrows = step > 0 ? 4 * (step + rowGap) : known.arrows;
+  const stepButtonWidth = outerWidth(row.querySelector(':scope > .step-button'));
+  const stepButtons = stepButtonWidth > 0 ? 4 * (stepButtonWidth + rowGap) : known.stepButtons;
 
   const jumpLabelWidth = outerWidth(row.querySelector('.jump-label'));
   const jumpLabel = jumpLabelWidth > 0 ? jumpLabelWidth + jumpGap : known.jumpLabel;
   const countWidth = outerWidth(row.querySelector('.navigation-count'));
   const count = countWidth > 0 ? countWidth + jumpGap : known.count;
-  const jumpWidth = outerWidth(jumpBlock);
-  const jump =
-    jumpWidth > 0
-      ? jumpWidth + rowGap - (jumpLabelWidth > 0 ? jumpLabel : 0) - (countWidth > 0 ? count : 0)
-      : known.jump;
+  const jumpTextWidth = (jumpLabelWidth > 0 ? jumpLabel : 0) + (countWidth > 0 ? count : 0);
+  const jumpBlockWidth = outerWidth(jumpBlock);
+  const jumpControls =
+    jumpBlockWidth > 0 ? jumpBlockWidth + rowGap - jumpTextWidth : known.jumpControls;
 
   const labelWidth = outerWidth(row.querySelector('.navigation-label'));
   const label = labelWidth > 0 ? labelWidth + rowGap : known.label;
 
-  // The widest, not the first: a button grows past its min-width with three digits
-  const itemWidth = Math.max(0, ...Array.from(row.querySelectorAll('.nav-item')).map(outerWidth));
-  const item = itemWidth > 0 ? itemWidth + itemsGap : known.item;
+  const itemWidths = Array.from(row.querySelectorAll('.nav-item')).map(outerWidth);
+  const widestItemWidth = Math.max(0, ...itemWidths);
+  const item = widestItemWidth > 0 ? widestItemWidth + itemsGap : known.item;
   const ellipsisWidth = outerWidth(row.querySelector('.nav-ellipsis'));
   const ellipsis = ellipsisWidth > 0 ? ellipsisWidth + itemsGap : known.ellipsis;
 
-  return { rowWidth: row.clientWidth, arrows, jump, jumpLabel, label, count, item, ellipsis };
+  return {
+    rowWidth: row.clientWidth,
+    stepButtons,
+    jumpControls,
+    jumpLabel,
+    label,
+    count,
+    item,
+    ellipsis,
+  };
 }

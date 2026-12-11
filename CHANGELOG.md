@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-11
+
 ### Added
 
 - `l8c-navigation-bar`: new `navigationBarType` input (`item`, `action`; no default). `item` renders the numbered navigation, `action` the back link, the done button and the projected `[navActions]` content. Without it, or with another value, the bar shows a red error row "l8c-navigation-bar: set navigationBarType to item or action" instead of a navigation, so a missing type is seen at once; another value also warns in the console. Exports `NavigationBarType`.
@@ -212,7 +214,8 @@ Deprecated on npm in favour of 1.0.1 because of incorrect peer dependency ranges
 
 - Initial public release with standalone components: button, card, input, number-input, checkbox, radio, select, dropdown, search-field, table, pagination, carousel, dialog, confirm-dialog, navigation-bar, side-nav, account-menu, product-switcher, icon and spinner.
 
-[Unreleased]: https://github.com/Layer8ConsultingGmbH/l8c-ui/compare/v2.0.0...HEAD
+[Unreleased]: https://github.com/Layer8ConsultingGmbH/l8c-ui/compare/v2.1.0...HEAD
+[2.1.0]: https://github.com/Layer8ConsultingGmbH/l8c-ui/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/Layer8ConsultingGmbH/l8c-ui/compare/v1.5.0...v2.0.0
 [1.5.0]: https://github.com/Layer8ConsultingGmbH/l8c-ui/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/Layer8ConsultingGmbH/l8c-ui/compare/v1.3.0...v1.4.0

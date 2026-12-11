@@ -58,7 +58,7 @@ function integerPositions(name: string, positions: readonly number[]): number[] 
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class L8cNavigationBarComponent {
-  /** `action` renders the back link and done button, `item` the numbered navigation; without either the bar shows an error */
+  /** `item` shows the numbers, `action` the back link and done button; otherwise an error row */
   navigationBarType = input<NavigationBarType | undefined, NavigationBarType | null | undefined>(
     undefined,
     { transform: optionalOneOf(C, 'navigationBarType', NAVIGATION_BAR_TYPES) },
@@ -79,15 +79,15 @@ export class L8cNavigationBarComponent {
   /** Text of the done button; hidden when empty */
   doneLabel = input<string, StringInput>('', { transform: stringInput(C, 'doneLabel', '') });
 
-  /** Square top corners and no top border, while the bar is stuck to the edge or to a bar above it; the page sets it */
+  /** Square top corners and no top border while stuck to the edge or a bar; the page sets it */
   docked = input<boolean, BooleanInput>(false, { transform: booleanInput(C, 'docked') });
 
-  /** Square bottom corners and no bottom border, while another bar is docked under this one; the page sets it */
+  /** Square bottom corners and no bottom border while a bar is docked under it; the page sets it */
   hasDockedBar = input<boolean, BooleanInput>(false, {
     transform: booleanInput(C, 'hasDockedBar'),
   });
 
-  /** 1-based positions shown with an info icon; the numbering, the count and the jump field skip them */
+  /** 1-based positions with an info icon; the numbering, the count and the jump field skip them */
   infoPositions = input<number[], readonly number[] | null | undefined>([], {
     transform: arrayInput(C, 'infoPositions'),
   });
@@ -107,17 +107,17 @@ export class L8cNavigationBarComponent {
     transform: booleanInput(C, 'showVisibilityToggle'),
   });
 
-  /** Most numbered buttons shown at once, as a window that follows the active item; a narrow bar shows fewer */
+  /** Most numbers shown at once, in a window that follows the active item; fewer on a narrow bar */
   maxVisibleItems = input<number, NumberInput>(10, {
     transform: numberInput(C, 'maxVisibleItems', 10, { min: 1, integer: true }),
   });
 
-  /** Shows "active / total" of the numbered positions, unless the bar is too narrow; an active info position shows the number after it */
+  /** Shows "active / total" of the numbered positions, unless the bar is too narrow */
   showCount = input<boolean, BooleanInput>(true, { transform: booleanInput(C, 'showCount', true) });
 
   /** Text before the numbers; hidden when empty or when the bar is too narrow */
   label = input<string, StringInput>('', { transform: stringInput(C, 'label', '') });
-  /** Text before the jump field; hidden when empty or when the bar is too narrow, but still its accessible name */
+  /** Text before the jump field and its accessible name; hidden when empty or on a narrow bar */
   jumpLabel = input<string, StringInput>('', { transform: stringInput(C, 'jumpLabel', '') });
   jumpPlaceholder = input<string, StringInput>('#', {
     transform: stringInput(C, 'jumpPlaceholder', '#'),

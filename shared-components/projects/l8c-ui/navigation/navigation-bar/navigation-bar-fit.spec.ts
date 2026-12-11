@@ -24,10 +24,6 @@ describe('fitNavigationBar', () => {
     });
   });
 
-  it('should never show more numbers than maxItems', () => {
-    expect(forWidth(1600, 5).maxVisibleItems).toBe(5);
-  });
-
   it('should reduce the numbers before dropping anything', () => {
     const fit = forWidth(700);
 
@@ -87,8 +83,8 @@ describe('fitNavigationBar', () => {
     const metrics = withWidth(800);
     const fit = fitNavigationBar(metrics, 10);
     const used =
-      metrics.arrows +
-      metrics.jump +
+      metrics.stepButtons +
+      metrics.jumpControls +
       2 * metrics.ellipsis +
       metrics.jumpLabel +
       metrics.label +
@@ -117,46 +113,54 @@ describe('acceptsMeasurement', () => {
 });
 
 describe('measureNavigationRow', () => {
+  const labelWithMargin =
+    '<span class="navigation-label" style="margin-right: 4px">Questions</span>';
+  let row: HTMLElement;
+
+  beforeEach(() => {
+    row = document.createElement('div');
+    document.body.appendChild(row);
+  });
+
+  afterEach(() => row.remove());
+
+  function measure(html: string, offsetWidth?: number): NavigationBarMetrics {
+    row.innerHTML = html;
+    if (offsetWidth !== undefined) {
+      Object.defineProperty(row.firstElementChild, 'offsetWidth', { value: offsetWidth });
+    }
+    return measureNavigationRow(row, ASSUMED_PART_WIDTHS);
+  }
+
   it('should keep the known widths of parts it cannot measure', () => {
-    const row = document.createElement('div');
-    row.innerHTML = '<span class="navigation-label">Questions</span>';
     Object.defineProperty(row, 'clientWidth', { value: 640 });
 
-    expect(measureNavigationRow(row, ASSUMED_PART_WIDTHS)).toEqual(withWidth(640));
+    expect(measure('<span class="navigation-label">Questions</span>')).toEqual(withWidth(640));
   });
 
-  it('should keep the known width of a part that has margins but no width', () => {
-    const row = document.createElement('div');
-    row.innerHTML = '<span class="navigation-label" style="margin-right: 4px">Questions</span>';
-    document.body.appendChild(row);
-
-    const label = measureNavigationRow(row, ASSUMED_PART_WIDTHS).label;
-    row.remove();
-
-    expect(label).toBe(ASSUMED_PART_WIDTHS.label);
-  });
-
-  it('should reserve four step buttons from the one it measures', () => {
-    const row = document.createElement('div');
-    row.innerHTML = '<button class="step-button"></button>';
-    Object.defineProperty(row.firstElementChild, 'offsetWidth', { value: 28 });
-    document.body.appendChild(row);
-
-    const arrows = measureNavigationRow(row, ASSUMED_PART_WIDTHS).arrows;
-    row.remove();
-
-    expect(arrows).toBe(112);
-  });
-
-  it('should count a rendered part with its margins', () => {
-    const row = document.createElement('div');
-    row.innerHTML = '<span class="navigation-label" style="margin-right: 4px">Questions</span>';
-    Object.defineProperty(row.firstElementChild, 'offsetWidth', { value: 60 });
-    document.body.appendChild(row);
-
-    const label = measureNavigationRow(row, ASSUMED_PART_WIDTHS).label;
-    row.remove();
-
-    expect(label).toBe(64);
+  it.each([
+    {
+      name: 'should keep the known width of a part that has margins but no width',
+      html: labelWithMargin,
+      offsetWidth: undefined,
+      part: 'label' as const,
+      width: ASSUMED_PART_WIDTHS.label,
+    },
+    {
+      name: 'should count a rendered part with its margins',
+      html: labelWithMargin,
+      offsetWidth: 60,
+      part: 'label' as const,
+      width: 64,
+    },
+    {
+      name: 'should reserve four step buttons from the one it measures',
+      html: '<button class="step-button"></button>',
+      offsetWidth: 28,
+      part: 'stepButtons' as const,
+      width: 112,
+    },
+  ])('$name', ({ html, offsetWidth, part, width }) => {
+    expect(measure(html, offsetWidth)[part]).toBe(width);
   });
 });

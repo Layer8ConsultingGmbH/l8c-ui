@@ -462,26 +462,28 @@ describe('L8cNavigationBarComponent', () => {
 
     afterEach(() => vi.unstubAllGlobals());
 
-    it('should show everything up to maxVisibleItems on a wide bar', () => {
-      resize(1600);
+    it.each([
+      {
+        name: 'should show everything up to maxVisibleItems on a wide bar',
+        width: 1600,
+        items: 10,
+        labels: true,
+      },
+      {
+        name: 'should drop the jump label, the count and the label on a narrow bar but keep three numbers',
+        width: 430,
+        items: 3,
+        labels: false,
+      },
+    ])('$name', ({ width, items, labels }) => {
+      resize(width);
 
-      expect(navItems().length).toBe(10);
+      expect(navItems().length).toBe(items);
       expect([
         shown('.navigation-label'),
         shown('.navigation-count'),
         shown('.jump-label'),
-      ]).toEqual([true, true, true]);
-    });
-
-    it('should drop the jump label, the count and the label on a narrow bar but keep three numbers', () => {
-      resize(430);
-
-      expect(navItems().length).toBe(3);
-      expect([
-        shown('.navigation-label'),
-        shown('.navigation-count'),
-        shown('.jump-label'),
-      ]).toEqual([false, false, false]);
+      ]).toEqual([labels, labels, labels]);
     });
 
     it('should keep the jump label as the accessible name of the jump field', () => {

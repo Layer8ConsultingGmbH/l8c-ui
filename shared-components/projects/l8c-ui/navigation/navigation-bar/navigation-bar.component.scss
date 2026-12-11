@@ -102,7 +102,6 @@
     }
   }
 
-  // Never scrolls: at most maxVisibleItems numbers are rendered
   .navigation-items {
     display: flex;
     flex-wrap: nowrap;
@@ -111,7 +110,6 @@
     min-width: 0;
   }
 
-  // Three dots at the window edges that page the window on click
   .nav-ellipsis {
     display: inline-flex;
     align-items: center;
@@ -148,19 +146,18 @@
     font-weight: 500;
     cursor: pointer;
 
-    // Already completed: muted so open items stand out
+    // Muted so open items stand out
     &.completed {
       color: var(--text-faint);
     }
 
-    // A problem shows in red, also on a completed item; hover and the active look still win
+    // Wins over the completed look; hover and the active look still win
     &.problem {
       border-color: var(--error);
       color: var(--error);
     }
 
-    // Only hovering fades in. When the window shifts, `.active` moves to another button while the
-    // buttons slide one slot; a fading highlight would briefly mark the neighbour as active.
+    // Only hovering fades in, so the highlight never lingers on a neighbour while the numbers shift
     &:hover {
       background-color: var(--text-hover, rgba(255, 255, 255, 0.05));
       border-color: var(--primary);
@@ -186,7 +183,6 @@
     border-left: 1px solid var(--border);
   }
 
-  // "active / total": the overall length stays visible despite the window
   .navigation-count {
     flex-shrink: 0;
     color: var(--text-muted);
@@ -223,7 +219,7 @@
       color: var(--text-muted);
     }
 
-    // Hides the native spinner: the property covers Firefox, the pseudo-elements Chromium and WebKit
+    // Hides the spinner: the property covers Firefox, the pseudo-elements Chromium and WebKit
     appearance: textfield;
 
     &::-webkit-inner-spin-button,
