@@ -11,17 +11,23 @@
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { L8cIconComponent } from '@l8c/ui/display/icon';
 import {
+  BooleanInput,
+  booleanInput,
   NumberInput,
   numberInput,
   optionalNumberInput,
   optionalStringInput,
   StringInput,
+  stringInput,
 } from '@l8c/ui/internal';
 
+let nextId = 0;
+
 /**
- * Number field with a custom stepper, optional suffix and hint line. It only
- * takes digits, one leading minus (when `min` allows a negative value) and,
- * with `decimals` above 0, one decimal separator (`.` or `,`).
+ * Number field with a custom stepper, optional label, suffix and hint line; with
+ * `allowEmpty` it can stay empty. It only takes digits, one leading minus (when
+ * `min` allows a negative value) and, with `decimals` above 0, one decimal
+ * separator (`.` or `,`).
  */
 @Component({
   selector: 'l8c-number-input',
@@ -38,7 +44,11 @@ import {
   ],
 })
 export class L8cNumberInputComponent implements ControlValueAccessor {
-  /** Increment applied by the stepper arrows; 0 reads as 1 */
+  /** Text above the field; it also names the field for screen readers */
+  label = input<string | undefined, StringInput>(undefined, {
+    transform: optionalStringInput('l8c-number-input', 'label'),
+  });
+  /** Increment applied by the stepper arrows and the arrow keys; 0 reads as 1 */
   step = input<number, NumberInput>(1, {
     transform: numberInput('l8c-number-input', 'step', 1, { min: 0 }),
   });
@@ -46,6 +56,7 @@ export class L8cNumberInputComponent implements ControlValueAccessor {
   decimals = input<number, NumberInput>(0, {
     transform: numberInput('l8c-number-input', 'decimals', 0, { min: 0, max: 20, integer: true }),
   });
+  /** Lower bound; the stepper starts an empty field from here, without it from 0 */
   min = input<number | undefined, NumberInput>(undefined, {
     transform: optionalNumberInput('l8c-number-input', 'min'),
   });
@@ -59,6 +70,14 @@ export class L8cNumberInputComponent implements ControlValueAccessor {
   hint = input<string | undefined, StringInput>(undefined, {
     transform: optionalStringInput('l8c-number-input', 'hint'),
   });
+  /** The field may stay empty: a form value `null` shows `placeholder`, clearing it gives `null` */
+  allowEmpty = input<boolean, BooleanInput>(false, {
+    transform: booleanInput('l8c-number-input', 'allowEmpty'),
+  });
+  /** Text in the empty field, drawn like the placeholder of `l8c-input` */
+  placeholder = input<string, StringInput>('', {
+    transform: stringInput('l8c-number-input', 'placeholder', ''),
+  });
   ariaLabel = input<string | undefined, StringInput>(undefined, {
     transform: optionalStringInput('l8c-number-input', 'ariaLabel'),
   });
@@ -71,24 +90,34 @@ export class L8cNumberInputComponent implements ControlValueAccessor {
   disabled = model<boolean>(false);
   valueChange = output<number>();
 
-  value = signal<number>(0);
+  /** The current number; `null` only while an `allowEmpty` field is empty */
+  value = signal<number | null>(0);
   isFocused = signal<boolean>(false);
   private editingText = signal<string | null>(null);
+  protected readonly id = `l8c-number-input-${nextId++}`;
 
   displayValue = computed(() => {
     const editing = this.editingText();
-    return editing !== null ? editing : this.value().toFixed(this.decimals());
+    if (editing !== null) {
+      return editing;
+    }
+    const value = this.value();
+    return value === null ? '' : value.toFixed(this.decimals());
   });
 
-  private onChange: (value: number) => void = () => {};
+  private onChange: (value: number | null) => void = () => {};
   private onTouched: () => void = () => {};
 
-  writeValue(value: number | null): void {
+  writeValue(value: number | null | undefined): void {
     this.editingText.set(null);
-    this.value.set(typeof value === 'number' && !isNaN(value) ? value : 0);
+    if (typeof value === 'number' && !isNaN(value)) {
+      this.value.set(value);
+    } else {
+      this.value.set(this.allowEmpty() ? null : 0);
+    }
   }
 
-  registerOnChange(fn: (value: number) => void): void {
+  registerOnChange(fn: (value: number | null) => void): void {
     this.onChange = fn;
   }
 
@@ -146,13 +175,11 @@ export class L8cNumberInputComponent implements ControlValueAccessor {
   }
 
   increment(): void {
-    this.editingText.set(null);
-    this.commit(this.value() + this.effectiveStep());
+    this.stepBy(this.effectiveStep());
   }
 
   decrement(): void {
-    this.editingText.set(null);
-    this.commit(this.value() - this.effectiveStep());
+    this.stepBy(-this.effectiveStep());
   }
 
   onFocus(): void {
@@ -165,10 +192,20 @@ export class L8cNumberInputComponent implements ControlValueAccessor {
     this.onTouched();
   }
 
+  private stepBy(delta: number): void {
+    this.editingText.set(null);
+    this.commit((this.value() ?? this.min() ?? 0) + delta);
+  }
+
   private applyText(text: string): void {
     this.editingText.set(text);
     const num = parseFloat(text.replace(',', '.'));
-    this.commit(isNaN(num) ? 0 : num);
+    if (isNaN(num) && this.allowEmpty()) {
+      this.value.set(null);
+      this.onChange(null);
+    } else {
+      this.commit(isNaN(num) ? 0 : num);
+    }
   }
 
   private replaceSelection(field: HTMLInputElement, insert: string): string {

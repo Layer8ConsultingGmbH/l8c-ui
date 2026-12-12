@@ -231,6 +231,24 @@ The open dialog is a flex column capped at 90vh: the header keeps its height, on
 
 Closing: Escape always closes the dialog, and with dialogs on top of each other only the top one. A click on the backdrop closes it only with `closeOnBackdrop` (default off); the press has to start and end on the backdrop, so selecting text inside and releasing outside keeps it open, and so does a click on the padding of the dialog. `closed` reports either way. `l8c-confirm-dialog` takes `closeOnBackdrop` too and treats such a click like Escape: `cancelled` in confirm mode, `closed` in info mode.
 
+### Number input
+
+`l8c-number-input` is a number field with a chevron stepper, 36px high like the date and time pickers. `label` stands above the field like the label of `l8c-input` and names the field for screen readers (`ariaLabel` names a field without a visible label); `suffix` stands beside the field (`%`), `hint` below it. The field takes only digits, one leading minus when `min` allows a negative value and, with `decimals` above 0, one decimal separator (`.` or `,`). The value is kept within `min` and `max`; the arrows and ArrowUp/ArrowDown step by `step`. Works with `(valueChange)` and as a form control.
+
+With `allowEmpty` the field can stay empty, so "nothing entered" and `0` look different. A form value `null` shows no number but `placeholder` (drawn like the placeholder of `l8c-input`), and the field has no `aria-valuenow`. Clearing the field sets the form value to `null`; `valueChange` is not emitted then and keeps its type `number`, so read an empty field through the form. The stepper and the arrow keys start an empty field from `min`, or from 0 without `min`, and keep the result within `min` and `max`: with `min="0"` and `step="5"`, up gives 5 and down 0. Without `allowEmpty` a form value `null` shows 0 and clearing the field gives 0, as before.
+
+```html
+<l8c-number-input
+  label="Break"
+  allowEmpty
+  placeholder="No break"
+  min="0"
+  step="5"
+  suffix="min"
+  [formControl]="breakMinutes"
+/>
+```
+
 ### Select placeholder
 
 `l8c-select` keeps the chosen value; the `placeholder` is an empty first option that shows only while nothing is chosen. For an "Add …" picker that should return to its placeholder after each pick, set `resetAfterSelect`: `(valueChange)` and the form get the chosen value, then the form gets `""` again. Without a `placeholder` there is nothing to return to and `resetAfterSelect` has no effect.
