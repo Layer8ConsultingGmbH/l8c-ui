@@ -220,6 +220,9 @@ describe('L8cNumberInputComponent', () => {
 
     component.writeValue(null);
     expect(component.value()).toBe(0);
+    fixture.detectChanges();
+    expect(field().value).toBe('0');
+    expect(field().getAttribute('aria-valuenow')).toBe('0');
   });
 
   it('should disable the field and the arrows via setDisabledState', () => {
@@ -251,14 +254,6 @@ describe('L8cNumberInputComponent', () => {
     );
   });
 
-  it('shows 0 for a form value null without allowEmpty', () => {
-    component.writeValue(null);
-    fixture.detectChanges();
-
-    expect(field().value).toBe('0');
-    expect(field().getAttribute('aria-valuenow')).toBe('0');
-  });
-
   it('is 36px high with the value 12px from the left edge', () => {
     const box = fixture.nativeElement.querySelector('.number-input');
 
@@ -266,6 +261,34 @@ describe('L8cNumberInputComponent', () => {
     expect(getComputedStyle(box).boxSizing).toBe('border-box');
     expect(getComputedStyle(field()).paddingTop).toBe('0px');
     expect(getComputedStyle(field()).paddingLeft).toBe('12px');
+  });
+
+  it.each([
+    {
+      name: 'keeps surface-2 without allowEmpty',
+      allowEmpty: false,
+      disabled: false,
+      fill: 'var(--surface-2)',
+    },
+    {
+      name: 'has the fill of l8c-input with allowEmpty',
+      allowEmpty: true,
+      disabled: false,
+      fill: 'var(--surface)',
+    },
+    {
+      name: 'has the disabled fill of l8c-input with allowEmpty when disabled',
+      allowEmpty: true,
+      disabled: true,
+      fill: 'var(--surface-2)',
+    },
+  ])('$name', ({ allowEmpty, disabled, fill }) => {
+    fixture.componentRef.setInput('allowEmpty', allowEmpty);
+    component.setDisabledState(disabled);
+    fixture.detectChanges();
+
+    const box = fixture.nativeElement.querySelector('.number-input');
+    expect(getComputedStyle(box).backgroundColor).toBe(fill);
   });
 
   describe('label', () => {

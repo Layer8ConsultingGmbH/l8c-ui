@@ -3,7 +3,12 @@
     <label class="number-label" [for]="id">{{ label() }}</label>
   }
   <div class="number-input-row">
-    <div class="number-input" [class.disabled]="disabled()" [class.focused]="isFocused()">
+    <div
+      class="number-input"
+      [class.allow-empty]="allowEmpty()"
+      [class.disabled]="disabled()"
+      [class.focused]="isFocused()"
+    >
       <input
         type="text"
         class="number-field"
