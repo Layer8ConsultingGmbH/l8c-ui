@@ -270,6 +270,8 @@ const SPAN_COLUMN: TableColumn = { key: 'span', label: 'Span', cellType: 'action
 
 const NOTE_TEMPLATE_COLUMN: TableColumn = { key: 'note', label: 'Note', cellType: 'action' };
 
+const UNTITLED_ACTION_COLUMN: TableColumn = { key: 'more', label: '', cellType: 'action' };
+
 @Component({
   imports: [
     FormsModule,
@@ -2535,6 +2537,24 @@ describe('L8cTableComponent row editing', () => {
 
     expect(editing('td.row-actions-cell').dataset['cellType']).toBe('action');
     expect(editing('td.row-actions-cell').textContent!.trim()).toBe('');
+    expect(confirmButton().closest('td')!.nextElementSibling).toBe(editing('td.row-actions-cell'));
+  });
+
+  it('should show the cell template of an action column without a title before the last column, and leave it empty in the row in editing', async () => {
+    await update(() =>
+      app.columns.set([
+        ...WEEK_COLUMNS.slice(0, 2),
+        UNTITLED_ACTION_COLUMN,
+        ...WEEK_COLUMNS.slice(2),
+      ]),
+    );
+    await click(editButton(1));
+    const untitledCell = (row: string): HTMLElement => query(`${row} > td:nth-of-type(2)`);
+
+    expect(untitledCell('tr.editing').dataset['cellType']).toBe('action');
+    expect(untitledCell('tr.editing').textContent!.trim()).toBe('');
+    expect(untitledCell('tr[data-index="1"]').textContent!.trim()).toBe('Delete 2');
+    expect(editButton(2).closest('td')!.classList).toContain('row-actions-cell');
     expect(confirmButton().closest('td')!.nextElementSibling).toBe(editing('td.row-actions-cell'));
   });
 
