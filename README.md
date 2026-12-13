@@ -91,7 +91,7 @@ import { L8cDatePickerComponent } from '@l8c/ui/forms/date-picker';
 | `l8c-radio-group` | A required choice between a few options as one form field: label, radios, hint or error |
 | `l8c-select` / `l8c-dropdown` | Option pickers |
 | `l8c-search-field` | Search input |
-| `l8c-table` | Data table with sorting and pageable data; rows can share a group cell and a group action |
+| `l8c-table` | Data table with sorting and pageable data; rows can share a group cell and a group action, column lines on request |
 | `l8c-pagination` | Pagination controls |
 | `l8c-timeline` | Availability of a team over a period, one row per person: present, absent and requested on half days |
 | `l8c-carousel` / `l8c-carousel-slide` | Slide carousel |
@@ -350,8 +350,17 @@ Notifications inside an app use three components; the app owns the data and the 
 
 **Group action** (a template `#groupActions` with the rows of the group and their `value`): one cell per group at the end of the row. It spans the rows of the group, and its content stands in the middle (*Book* for a day). When the last column is an action column (`cellType: 'action'`), the two stand as one block on the right: one header cell spans both, and no line separates them; otherwise the group action has an empty header cell of its own. With the groups dissolved, the group action stays once per group, in the first row of the group that the table shows. `groupActionsWidth` (px number or CSS length) gives its column a fixed width; without it the column is as narrow as its content. Row actions line up in every row when the action column has a `width`: a row without actions leaves the space empty.
 
+**Column lines** (`columnLines`): a 1px line in `--border-grid` between all columns, in the header and in the rows, also next to a merged group cell; none between the row actions and the group action. A table with column lines draws all its lines as single 1px lines in `--border-grid`, the lines between the rows, the line below the header and the outer border too. Without the option the cell borders stay as they are.
+
 ```html
-<l8c-table [columns]="columns" [data]="bookings" groupBy="day" [groupActionsWidth]="96" compact>
+<l8c-table
+  [columns]="columns"
+  [data]="bookings"
+  groupBy="day"
+  [groupActionsWidth]="96"
+  columnLines
+  compact
+>
   <ng-template #cellTemplate let-row="row">…</ng-template>
   <ng-template #groupActions let-rows let-value="value">
     @if (bookable(value)) {

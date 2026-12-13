@@ -113,6 +113,8 @@ export class L8cTableComponent<T = any> {
   groupActionsWidth = input<number | string | undefined, CssLengthInput>(undefined, {
     transform: cssLengthInput(C, 'groupActionsWidth', undefined),
   });
+  /** A line in `--border-grid` between all columns, in the header and the rows */
+  columnLines = input<boolean, BooleanInput>(false, { transform: booleanInput(C, 'columnLines') });
 
   rowClicked = output<T>();
   pageChanged = output<PageChangeEvent>();
@@ -152,7 +154,7 @@ export class L8cTableComponent<T = any> {
     );
   });
 
-  protected readonly gridLines = computed(() => !!this.groupBy());
+  protected readonly gridLines = computed(() => !!this.groupBy() || this.columnLines());
 
   protected readonly hasGroupActions = computed(
     () => !!this.groupBy() && !!this.groupActionsTemplate(),

@@ -1,4 +1,9 @@
-<div class="l8c-table" [class.grouped]="!!groupBy()" [class.grid-lines]="gridLines()">
+<div
+  class="l8c-table"
+  [class.grouped]="!!groupBy()"
+  [class.grid-lines]="gridLines()"
+  [class.column-lines]="columnLines()"
+>
   <div class="table-container">
     <table
       [class.striped]="striped()"
@@ -16,10 +21,11 @@
       }
       <thead>
         <tr class="heading-row">
-          @for (column of columns(); track column.key; let last = $last) {
+          @for (column of columns(); track column.key; let first = $first; let last = $last) {
             <th
               [style.width]="column.width"
               [attr.colspan]="last && groupActionsJoinRowActions() ? 2 : null"
+              [class.column-line]="columnLines() && !first"
               [class.align-left]="column.align === 'left'"
               [class.align-center]="column.align === 'center'"
               [class.align-right]="column.align === 'right'"
@@ -90,7 +96,7 @@
             </th>
           }
           @if (hasGroupActions() && !groupActionsJoinRowActions()) {
-            <td class="heading-cell group-actions-heading"></td>
+            <td class="heading-cell group-actions-heading" [class.column-line]="columnLines()"></td>
           }
         </tr>
       </thead>
@@ -152,6 +158,7 @@
             [class.align-center]="column.align === 'center'"
             [class.align-right]="column.align === 'right'"
             [class.group-edge]="first"
+            [class.column-line]="columnLines() && !first"
             [attr.data-cell-type]="getCellType(column)"
             class="body-cell spans-group"
           >
@@ -164,6 +171,7 @@
           [class.align-center]="column.align === 'center'"
           [class.align-right]="column.align === 'right'"
           [class.group-edge]="group && first"
+          [class.column-line]="columnLines() && !first"
           [class.joins-group-actions]="last && groupActionsJoinRowActions()"
           [attr.data-cell-type]="getCellType(column)"
           class="body-cell"
@@ -176,6 +184,7 @@
       <td
         [attr.rowspan]="group.rows.length > 1 ? group.rows.length : null"
         [class.joins-row-actions]="groupActionsJoinRowActions()"
+        [class.column-line]="columnLines() && !groupActionsJoinRowActions()"
         class="body-cell group-actions-cell spans-group"
         (click)="$event.stopPropagation()"
       >

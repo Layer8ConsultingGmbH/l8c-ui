@@ -36,6 +36,7 @@ const BOOKING_COLUMNS: TableColumn[] = [
       groupBy="day"
       [groupValue]="groupValue()"
       [groupActionsWidth]="groupActionsWidth()"
+      [columnLines]="columnLines()"
       (sortChanged)="sort($event)"
       (filterChanged)="filter($event)"
       (rowClicked)="clicked.push($event)"
@@ -51,6 +52,7 @@ class GroupedTableHostComponent {
   readonly data = signal(BOOKINGS);
   readonly groupValue = signal<((row: Booking) => unknown) | undefined>(undefined);
   readonly groupActionsWidth = signal<number | undefined>(96);
+  readonly columnLines = signal(false);
   readonly clicked: Booking[] = [];
 
   sort({ column, direction }: { column: string; direction: ColumnSort }): void {
@@ -188,7 +190,7 @@ describe('L8cTableComponent', () => {
     expect(cell.querySelector('l8c-button')).toBeTruthy();
   });
 
-  it('should leave the table as before without groupBy', () => {
+  it('should leave the table as before without groupBy and columnLines', () => {
     render({ columns: BOOKING_COLUMNS, data: BOOKINGS });
     const root: HTMLElement = fixture.nativeElement.querySelector('.l8c-table');
 
@@ -196,6 +198,21 @@ describe('L8cTableComponent', () => {
     expect(fixture.nativeElement.querySelectorAll('tbody').length).toBe(1);
     expect(fixture.nativeElement.querySelectorAll('tbody th, colgroup').length).toBe(0);
     expect(fixture.nativeElement.querySelectorAll('thead tr > *').length).toBe(4);
+    expect(fixture.nativeElement.querySelectorAll('.column-line').length).toBe(0);
+  });
+
+  it('should mark every column but the first for a line on its left with columnLines', () => {
+    render({ columns: BOOKING_COLUMNS, data: BOOKINGS, columnLines: true });
+    const root: HTMLElement = fixture.nativeElement.querySelector('.l8c-table');
+    const lined = (selector: string): boolean[] =>
+      Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll(selector)).map((cell) =>
+        cell.classList.contains('column-line'),
+      );
+
+    expect(root.classList).toContain('column-lines');
+    expect(root.classList).toContain('grid-lines');
+    expect(lined('thead tr > *')).toEqual([false, true, true, true]);
+    expect(lined('tbody tr:first-child > *')).toEqual([false, true, true, true]);
   });
 
   describe('sorting', () => {
@@ -348,6 +365,13 @@ describe('L8cTableComponent', () => {
       render({ columns: BOOKING_COLUMNS, data: BOOKINGS, groupBy: 'day', groupValue: 'type' });
 
       expect(fixture.nativeElement.querySelectorAll('tbody').length).toBe(3);
+    });
+
+    it('reads an unknown columnLines value as off and warns', () => {
+      render({ columns: [], columnLines: 'maybe' });
+
+      expect(component.columnLines()).toBe(false);
+      expect(warn).toHaveBeenCalledTimes(1);
     });
 
     it('ignores an invalid groupActionsWidth and warns', () => {
@@ -508,6 +532,29 @@ describe('L8cTableComponent row groups', () => {
     all('tbody th[scope="rowgroup"]')[2].click();
 
     expect(host.componentInstance.clicked).toEqual([BOOKINGS[3]]);
+  });
+
+  it('should draw the column lines next to a merged group cell but not between the row actions and the group action', () => {
+    host.componentInstance.columnLines.set(true);
+    host.detectChanges();
+    const lined = (row: Element): boolean[] =>
+      Array.from(row.children).map((cell) => cell.classList.contains('column-line'));
+    const mondayRows = host.nativeElement.querySelectorAll('tbody')[0].querySelectorAll('tr');
+
+    expect(lined(host.nativeElement.querySelector('thead tr'))).toEqual([false, true, true, true]);
+    expect(lined(mondayRows[0])).toEqual([false, true, true, true, false]);
+    expect(lined(mondayRows[1])).toEqual([true, true, true]);
+  });
+
+  it('should draw a column line before a group action with a header cell of its own', () => {
+    host.componentInstance.columns.set(BOOKING_COLUMNS.slice(0, 3));
+    host.componentInstance.columnLines.set(true);
+    host.detectChanges();
+
+    expect(host.nativeElement.querySelector('.group-actions-heading').classList).toContain(
+      'column-line',
+    );
+    expect(all('tbody .group-actions-cell.column-line').length).toBe(3);
   });
 
   it('should mark a grouped table for the lines of groups: solid between groups, dashed inside', () => {

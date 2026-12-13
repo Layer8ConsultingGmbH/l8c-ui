@@ -311,7 +311,7 @@
   }
 }
 
-// Lines of a table with row groups, at least 3:1 against --surface
+// Lines of a table with row groups or column lines, at least 3:1 against --surface
 $grid-color: var(--border-grid, var(--border-strong, rgba(255, 255, 255, 0.36)));
 
 // Single 1px lines in --border-grid below the header and between the rows; the outer border
@@ -339,6 +339,34 @@ $grid-color: var(--border-grid, var(--border-strong, rgba(255, 255, 255, 0.36)))
     > tbody:last-child > tr.body-row:last-child > .body-cell,
     > tbody:last-child > tr.body-row > .spans-group {
       border-bottom: 0;
+    }
+  }
+}
+
+// Column lines: one 1px line between all columns, none at the outer edge and none between the
+// row actions and the group action
+.l8c-table.column-lines table {
+  thead tr.heading-row {
+    th.heading-cell,
+    td.heading-cell {
+      border-left: 0;
+      border-right: 0;
+
+      &.column-line {
+        border-left: 1px solid $grid-color;
+      }
+    }
+  }
+
+  tbody tr.body-row {
+    td.body-cell,
+    th.body-cell {
+      border-left: 0;
+      border-right: 0;
+
+      &.column-line {
+        border-left: 1px solid $grid-color;
+      }
     }
   }
 }
