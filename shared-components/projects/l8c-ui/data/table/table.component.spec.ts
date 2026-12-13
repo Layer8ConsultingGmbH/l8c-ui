@@ -532,10 +532,12 @@ describe('L8cTableComponent', () => {
       expect(warn).toHaveBeenCalledTimes(1);
     });
 
-    it('groups by the groupBy column when groupValue is not a function', () => {
+    it('groups by the groupBy column when groupValue is not a function and warns', () => {
       render({ columns: BOOKING_COLUMNS, data: BOOKINGS, groupBy: 'day', groupValue: 'type' });
 
+      expect(component.groupValue()).toBeUndefined();
       expect(fixture.nativeElement.querySelectorAll('tbody').length).toBe(3);
+      expect(warn).toHaveBeenCalledTimes(1);
     });
 
     it('reads an unknown columnLines value as off and warns', () => {
