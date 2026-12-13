@@ -1,4 +1,4 @@
-<div class="l8c-table">
+<div class="l8c-table" [class.grouped]="!!groupBy()" [class.grid-lines]="gridLines()">
   <div class="table-container">
     <table
       [class.striped]="striped()"
@@ -6,11 +6,20 @@
       [class.bordered]="bordered()"
       [class.compact]="compact()"
     >
+      @if (hasGroupActions()) {
+        <colgroup>
+          @for (column of columns(); track column.key) {
+            <col [style.width]="column.width" />
+          }
+          <col [style.width]="groupActionsColumnWidth()" />
+        </colgroup>
+      }
       <thead>
         <tr class="heading-row">
-          @for (column of columns(); track column.key) {
+          @for (column of columns(); track column.key; let last = $last) {
             <th
               [style.width]="column.width"
+              [attr.colspan]="last && groupActionsJoinRowActions() ? 2 : null"
               [class.align-left]="column.align === 'left'"
               [class.align-center]="column.align === 'center'"
               [class.align-right]="column.align === 'right'"
@@ -80,17 +89,33 @@
               }
             </th>
           }
+          @if (hasGroupActions() && !groupActionsJoinRowActions()) {
+            <td class="heading-cell group-actions-heading"></td>
+          }
         </tr>
       </thead>
 
       @if (displayData().length === 0) {
         <tbody>
           <tr class="no-data-row">
-            <td [attr.colspan]="columns().length">
+            <td [attr.colspan]="columnCount()">
               <ng-content select="[empty]"></ng-content>
             </td>
           </tr>
         </tbody>
+      } @else if (groupBy()) {
+        @for (group of rowGroups(); track trackGroup(group)) {
+          <tbody class="row-group">
+            @for (row of group.rows; track trackByFn($index, row)) {
+              <ng-container
+                *ngTemplateOutlet="
+                  bodyRow;
+                  context: { $implicit: row, index: group.start + $index, group, groupRow: $index }
+                "
+              />
+            }
+          </tbody>
+        }
       } @else {
         <tbody>
           @for (row of displayData(); track trackByFn($index, row); let i = $index) {
@@ -115,17 +140,53 @@
   }
 </div>
 
-<ng-template #bodyRow let-row let-index="index">
+<ng-template #bodyRow let-row let-index="index" let-group="group" let-groupRow="groupRow">
   <tr class="body-row" (click)="onRowClick(row)" [attr.data-index]="index">
-    @for (column of columns(); track column.key) {
+    @for (column of columns(); track column.key; let last = $last; let first = $first) {
+      @if (group && column.key === groupBy()) {
+        @if (groupRow === 0) {
+          <th
+            scope="rowgroup"
+            [attr.rowspan]="group.rows.length > 1 ? group.rows.length : null"
+            [class.align-left]="column.align === 'left'"
+            [class.align-center]="column.align === 'center'"
+            [class.align-right]="column.align === 'right'"
+            [class.group-edge]="first"
+            [attr.data-cell-type]="getCellType(column)"
+            class="body-cell spans-group"
+          >
+            <ng-container *ngTemplateOutlet="cellContent; context: { row, column }" />
+          </th>
+        }
+      } @else {
+        <td
+          [class.align-left]="column.align === 'left'"
+          [class.align-center]="column.align === 'center'"
+          [class.align-right]="column.align === 'right'"
+          [class.group-edge]="group && first"
+          [class.joins-group-actions]="last && groupActionsJoinRowActions()"
+          [attr.data-cell-type]="getCellType(column)"
+          class="body-cell"
+        >
+          <ng-container *ngTemplateOutlet="cellContent; context: { row, column }" />
+        </td>
+      }
+    }
+    @if (group && groupRow === 0 && hasGroupActions()) {
       <td
-        [class.align-left]="column.align === 'left'"
-        [class.align-center]="column.align === 'center'"
-        [class.align-right]="column.align === 'right'"
-        [attr.data-cell-type]="getCellType(column)"
-        class="body-cell"
+        [attr.rowspan]="group.rows.length > 1 ? group.rows.length : null"
+        [class.joins-row-actions]="groupActionsJoinRowActions()"
+        class="body-cell group-actions-cell spans-group"
+        (click)="$event.stopPropagation()"
       >
-        <ng-container *ngTemplateOutlet="cellContent; context: { row, column }" />
+        @if (group.actionRows) {
+          <ng-container
+            *ngTemplateOutlet="
+              groupActionsTemplate()!;
+              context: { $implicit: group.actionRows, rows: group.actionRows, value: group.value }
+            "
+          />
+        }
       </td>
     }
   </tr>

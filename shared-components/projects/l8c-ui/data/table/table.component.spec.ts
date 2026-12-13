@@ -1,7 +1,75 @@
-﻿import { ComponentFixture, TestBed } from '@angular/core/testing';
+﻿import { Component, signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { L8cTableComponent } from './table.component';
-import { TableColumn, PageableData } from './table.model';
+import { ColumnSort, TableColumn, PageableData } from './table.model';
 import { spyOnConsoleWarn } from '../../testing/console-warn';
+
+interface Booking {
+  id: number;
+  day: string;
+  type: string;
+  hours: number;
+}
+
+const BOOKINGS: Booking[] = [
+  { id: 1, day: 'Mon', type: 'Project', hours: 4 },
+  { id: 2, day: 'Mon', type: 'Training', hours: 3 },
+  { id: 3, day: 'Tue', type: 'Vacation', hours: 8 },
+  { id: 4, day: 'Wed', type: 'Project', hours: 2 },
+  { id: 5, day: 'Wed', type: 'Project', hours: 5 },
+  { id: 6, day: 'Wed', type: 'Training', hours: 1 },
+];
+
+const BOOKING_COLUMNS: TableColumn[] = [
+  { key: 'day', label: 'Day', sortable: true },
+  { key: 'type', label: 'Type', filterable: true },
+  { key: 'hours', label: 'Hours', sortable: true, cellType: 'number' },
+  { key: 'actions', label: 'Actions', cellType: 'action' },
+];
+
+@Component({
+  imports: [L8cTableComponent],
+  template: `
+    <l8c-table
+      [columns]="columns()"
+      [data]="data()"
+      groupBy="day"
+      [groupValue]="groupValue()"
+      [groupActionsWidth]="groupActionsWidth()"
+      (sortChanged)="sort($event)"
+      (filterChanged)="filter($event)"
+      (rowClicked)="clicked.push($event)"
+    >
+      <ng-template #groupActions let-rows let-value="value">
+        <button type="button" class="book">Book {{ value }}: {{ rows.length }}</button>
+      </ng-template>
+    </l8c-table>
+  `,
+})
+class GroupedTableHostComponent {
+  readonly columns = signal(BOOKING_COLUMNS);
+  readonly data = signal(BOOKINGS);
+  readonly groupValue = signal<((row: Booking) => unknown) | undefined>(undefined);
+  readonly groupActionsWidth = signal<number | undefined>(96);
+  readonly clicked: Booking[] = [];
+
+  sort({ column, direction }: { column: string; direction: ColumnSort }): void {
+    const key = column as keyof Booking;
+    const sorted = [...BOOKINGS].sort((a, b) =>
+      String(a[key]).localeCompare(String(b[key]), 'en', { numeric: true }),
+    );
+    this.data.set(
+      direction === 'none' ? BOOKINGS : direction === 'asc' ? sorted : sorted.reverse(),
+    );
+  }
+
+  filter({ column, value }: { column: string; value: string }): void {
+    const key = column as keyof Booking;
+    this.data.set(
+      BOOKINGS.filter((row) => String(row[key]).toLowerCase().includes(value.toLowerCase())),
+    );
+  }
+}
 
 describe('L8cTableComponent', () => {
   let component: L8cTableComponent;
@@ -118,6 +186,16 @@ describe('L8cTableComponent', () => {
     const cell = fixture.nativeElement.querySelector('.text-copy-cell');
     expect(cell.textContent).toContain('https://example.com');
     expect(cell.querySelector('l8c-button')).toBeTruthy();
+  });
+
+  it('should leave the table as before without groupBy', () => {
+    render({ columns: BOOKING_COLUMNS, data: BOOKINGS });
+    const root: HTMLElement = fixture.nativeElement.querySelector('.l8c-table');
+
+    expect(root.className).toBe('l8c-table');
+    expect(fixture.nativeElement.querySelectorAll('tbody').length).toBe(1);
+    expect(fixture.nativeElement.querySelectorAll('tbody th, colgroup').length).toBe(0);
+    expect(fixture.nativeElement.querySelectorAll('thead tr > *').length).toBe(4);
   });
 
   describe('sorting', () => {
@@ -258,5 +336,185 @@ describe('L8cTableComponent', () => {
       expect(component.hoverable()).toBe(true);
       expect(warn).toHaveBeenCalledTimes(1);
     });
+
+    it('renders no row groups for a groupBy that is not a string and warns', () => {
+      render({ columns: BOOKING_COLUMNS, data: BOOKINGS, groupBy: { key: 'day' } });
+
+      expect(fixture.nativeElement.querySelectorAll('tbody').length).toBe(1);
+      expect(warn).toHaveBeenCalledTimes(1);
+    });
+
+    it('groups by the groupBy column when groupValue is not a function', () => {
+      render({ columns: BOOKING_COLUMNS, data: BOOKINGS, groupBy: 'day', groupValue: 'type' });
+
+      expect(fixture.nativeElement.querySelectorAll('tbody').length).toBe(3);
+    });
+
+    it('ignores an invalid groupActionsWidth and warns', () => {
+      render({ columns: [], groupActionsWidth: 'wide' });
+
+      expect(component.groupActionsWidth()).toBeUndefined();
+      expect(warn).toHaveBeenCalledTimes(1);
+    });
+  });
+});
+
+describe('L8cTableComponent row groups', () => {
+  let host: ComponentFixture<GroupedTableHostComponent>;
+
+  const all = (selector: string): HTMLElement[] =>
+    Array.from(host.nativeElement.querySelectorAll(selector));
+  const groupCells = (): { day: string; rowspan: string | null }[] =>
+    all('tbody th[scope="rowgroup"]').map((cell) => ({
+      day: cell.textContent!.trim(),
+      rowspan: cell.getAttribute('rowspan'),
+    }));
+  const rowsPerGroup = (): number[] =>
+    all('tbody').map((tbody) => tbody.querySelectorAll('tr').length);
+  const clickSort = (label: string): void => {
+    host.nativeElement.querySelector(`[aria-label="Sort by ${label}"]`).click();
+    host.detectChanges();
+  };
+
+  beforeEach(() => {
+    host = TestBed.createComponent(GroupedTableHostComponent);
+    host.detectChanges();
+  });
+
+  it('should render the group cell once per group as the header of its rows, spanning them', () => {
+    expect(rowsPerGroup()).toEqual([2, 1, 3]);
+    expect(all('tbody').every((tbody) => tbody.classList.contains('row-group'))).toBe(true);
+    expect(groupCells()).toEqual([
+      { day: 'Mon', rowspan: '2' },
+      { day: 'Tue', rowspan: null },
+      { day: 'Wed', rowspan: '3' },
+    ]);
+  });
+
+  it('should render the group action once per group, spanning its rows, with its rows and value', () => {
+    const cells = all('tbody .group-actions-cell');
+
+    expect(cells.map((cell) => cell.getAttribute('rowspan'))).toEqual(['2', null, '3']);
+    expect(cells.map((cell) => cell.textContent!.trim())).toEqual([
+      'Book Mon: 2',
+      'Book Tue: 1',
+      'Book Wed: 3',
+    ]);
+  });
+
+  it('should dissolve the groups when the table is sorted by another column', () => {
+    clickSort('Hours');
+
+    expect(rowsPerGroup()).toEqual([1, 1, 1, 1, 1, 1]);
+    expect(groupCells()).toEqual(
+      ['Wed', 'Wed', 'Mon', 'Mon', 'Wed', 'Tue'].map((day) => ({ day, rowspan: null })),
+    );
+  });
+
+  it('should keep one group action per group while dissolved, in the first row of the group', () => {
+    clickSort('Hours');
+
+    expect(all('tbody .group-actions-cell').map((cell) => cell.textContent!.trim())).toEqual([
+      'Book Wed: 3',
+      '',
+      'Book Mon: 2',
+      '',
+      '',
+      'Book Tue: 1',
+    ]);
+  });
+
+  it.each([
+    { name: 'sorted by the group column', sortClicks: ['Hours', 'Day'] },
+    { name: 'no longer sorted', sortClicks: ['Hours', 'Hours', 'Hours'] },
+  ])('should bring the groups back when the table is $name', ({ sortClicks }) => {
+    sortClicks.forEach(clickSort);
+
+    expect(rowsPerGroup()).toEqual([2, 1, 3]);
+    expect(groupCells().map((cell) => cell.rowspan)).toEqual(['2', null, '3']);
+  });
+
+  it('should keep the remaining rows of a group merged when a filter removes some', () => {
+    const input: HTMLInputElement = host.nativeElement.querySelector('.filter-input');
+    input.value = 'project';
+    input.dispatchEvent(new Event('input'));
+    host.detectChanges();
+
+    expect(groupCells()).toEqual([
+      { day: 'Mon', rowspan: null },
+      { day: 'Wed', rowspan: '2' },
+    ]);
+  });
+
+  it('should mark the cell of the first column for the hover bar, which is the group cell when the group column comes first', () => {
+    expect(all('tbody .group-edge')).toEqual(all('tbody th[scope="rowgroup"]'));
+    expect(host.nativeElement.querySelector('table').classList).toContain('hoverable');
+  });
+
+  it('should group by the value of groupValue and show the cell value of the first row', () => {
+    host.componentInstance.groupValue.set((row) => row.type);
+    host.detectChanges();
+
+    expect(rowsPerGroup()).toEqual([1, 1, 1, 2, 1]);
+    expect(groupCells().map((cell) => cell.day)).toEqual(['Mon', 'Mon', 'Tue', 'Wed', 'Wed']);
+  });
+
+  it('should join the group action to a last action column: one header cell, no line between them', () => {
+    const headers = all('thead tr > *');
+
+    expect(headers.length).toBe(4);
+    expect(headers[3].getAttribute('colspan')).toBe('2');
+    expect(all('tbody .joins-group-actions').length).toBe(6);
+    expect(all('tbody .joins-row-actions').length).toBe(3);
+  });
+
+  it('should give the group action an empty header cell of its own when the last column is no action column', () => {
+    host.componentInstance.columns.set(BOOKING_COLUMNS.slice(0, 3));
+    host.detectChanges();
+
+    const headers = all('thead tr > *');
+    expect(headers.map((cell) => cell.getAttribute('colspan'))).toEqual([null, null, null, null]);
+    expect(headers[3].matches('td.group-actions-heading')).toBe(true);
+    expect(headers[3].textContent!.trim()).toBe('');
+    expect(all('tbody .joins-row-actions').length).toBe(0);
+  });
+
+  it.each([
+    { name: 'groupActionsWidth', width: 96, expected: '96px' },
+    { name: 'the content width without groupActionsWidth', width: undefined, expected: '1px' },
+  ])('should size the group action column to $name', ({ width, expected }) => {
+    host.componentInstance.groupActionsWidth.set(width);
+    host.detectChanges();
+
+    const cols = all('colgroup col');
+    expect(cols.length).toBe(5);
+    expect(cols[4].style.width).toBe(expected);
+  });
+
+  it('should span the empty row over the group action column', () => {
+    host.componentInstance.data.set([]);
+    host.detectChanges();
+
+    expect(host.nativeElement.querySelector('.no-data-row td').getAttribute('colspan')).toBe('5');
+  });
+
+  it('should not report a row click for a click on the group action', () => {
+    host.nativeElement.querySelector('.book').click();
+
+    expect(host.componentInstance.clicked).toEqual([]);
+  });
+
+  it('should report a click on the group cell as a click on the first row of the group', () => {
+    all('tbody th[scope="rowgroup"]')[2].click();
+
+    expect(host.componentInstance.clicked).toEqual([BOOKINGS[3]]);
+  });
+
+  it('should mark a grouped table for the lines of groups: solid between groups, dashed inside', () => {
+    const root: HTMLElement = host.nativeElement.querySelector('.l8c-table');
+
+    expect(root.classList).toContain('grouped');
+    expect(root.classList).toContain('grid-lines');
+    expect(all('tbody .spans-group').length).toBe(6);
   });
 });

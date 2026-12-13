@@ -23,7 +23,8 @@
       tr.heading-row {
         background-color: var(--surface, #121b2d);
 
-        th.heading-cell {
+        th.heading-cell,
+        td.heading-cell {
           padding: 10px;
           border: 1px solid var(--border, rgba(255, 255, 255, 0.08));
           background-color: var(--surface, #121b2d);
@@ -143,7 +144,8 @@
           cursor: pointer;
         }
 
-        td.body-cell {
+        td.body-cell,
+        th.body-cell {
           padding: 10px;
           border: 1px solid var(--border, rgba(255, 255, 255, 0.08));
           color: var(--text, #e6e9f2);
@@ -254,6 +256,24 @@
           &.align-right {
             text-align: right;
           }
+
+          &.group-actions-cell {
+            text-align: center;
+            white-space: nowrap;
+          }
+
+          // No line between the row actions and the group action: one block on the right
+          &.joins-group-actions {
+            border-right: 0;
+          }
+
+          &.joins-row-actions {
+            border-left: 0;
+          }
+        }
+
+        th.body-cell {
+          text-align: inherit;
         }
       }
 
@@ -287,6 +307,70 @@
       tbody td.body-cell {
         padding: 6px 8px;
       }
+    }
+  }
+}
+
+// Lines of a table with row groups, at least 3:1 against --surface
+$grid-color: var(--border-grid, var(--border-strong, rgba(255, 255, 255, 0.36)));
+
+// Single 1px lines in --border-grid below the header and between the rows; the outer border
+// closes the last row
+.l8c-table.grid-lines {
+  border-color: $grid-color;
+
+  table {
+    thead tr.heading-row {
+      th.heading-cell,
+      td.heading-cell {
+        border-top: 0;
+        border-bottom: 1px solid $grid-color;
+      }
+    }
+
+    tbody tr.body-row {
+      td.body-cell,
+      th.body-cell {
+        border-top: 0;
+        border-bottom: 1px solid $grid-color;
+      }
+    }
+
+    > tbody:last-child > tr.body-row:last-child > .body-cell,
+    > tbody:last-child > tr.body-row > .spans-group {
+      border-bottom: 0;
+    }
+  }
+}
+
+// Row groups: a dashed line between the rows of a group, the background per group, so striped
+// alternates per group, and hover marks all cells of the group with a bar in --primary at its
+// left edge
+.l8c-table.grouped table {
+  tbody.row-group {
+    background-color: var(--surface-2, #0f1726);
+
+    > tr.body-row,
+    > tr.body-row:hover {
+      background-color: transparent;
+    }
+
+    > tr.body-row:not(:last-child) > .body-cell:not(.spans-group) {
+      border-bottom-style: dashed;
+    }
+  }
+
+  &.striped tbody.row-group:nth-of-type(even) {
+    background-color: var(--surface, #121b2d);
+  }
+
+  &.hoverable tbody.row-group:hover {
+    > tr.body-row > .body-cell {
+      background-color: var(--text-hover, rgba(42, 122, 184, 0.1));
+    }
+
+    .group-edge {
+      box-shadow: inset 3px 0 0 var(--primary, #2a7ab8);
     }
   }
 }

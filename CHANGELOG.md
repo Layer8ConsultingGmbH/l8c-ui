@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- `l8c-table` groups rows (Layer8 Design System v0.5.34 DataTable): with the new `groupBy` input, the key of the group column, neighbouring rows with the same value share one cell in that column. It spans their rows with its content in the middle, each group is a `tbody` of its own, and the group cell is a `th scope="rowgroup"`. `groupValue` sets the value to compare when it is not the cell value. Solid lines between groups and dashed lines between the rows of a group, both like the line below the header and the outer border in `--border-grid` (fallback `--border-strong`); hover marks the whole group with `--text-hover` and a 3px bar in `--primary` at its left edge, and `striped` alternates per group. Sorting by another column dissolves the groups, so every row shows its group value again; sorting by the group column, or no sorting, brings them back. Without `groupBy` the table renders as before.
+- `l8c-table`: a template `#groupActions` adds one action per group (context: the rows of the group and their `value`), in a cell at the end of the row that spans the group's rows, its content centred. A last column of type `action` and the group action share one header cell, without a line between them. With the groups dissolved, the group action stays once per group, in its first row the table shows. `groupActionsWidth` (px number or CSS length) fixes the width of its column; without it the column is as narrow as its content. Exports `TableGroupActionsContext`.
+
 ## [2.1.0] - 2026-12-11
 
 ### Added
