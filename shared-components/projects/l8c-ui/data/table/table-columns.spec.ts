@@ -3,6 +3,7 @@ import {
   arrangeTableColumns,
   dropTableColumn,
   fillTableLabel,
+  isTableRowActions,
   moveTableColumn,
   placeTableColumnMenu,
   tableColumnMenuEntries,
@@ -16,7 +17,7 @@ const COLUMNS: TableColumn[] = [
   { key: 'time', label: 'Time' },
   { key: 'hours', label: 'Hours' },
   { key: 'note', label: 'Note', defaultHidden: true },
-  { key: 'actions', label: 'Actions', cellType: 'action' },
+  { key: 'actions', label: '', cellType: 'action' },
 ];
 
 const arrange = (
@@ -47,15 +48,35 @@ describe('arrangeTableColumns', () => {
     expect(arrangement.isDefault).toBe(true);
   });
 
-  it('should show the columns of the state in its order and keep the group column and the action columns in place', () => {
+  it('should show the columns of the state in its order and keep the group column and the row actions shown and in place', () => {
     const arrangement = arrange({
-      order: ['note', 'hours', 'day', 'project', 'time', 'actions'],
-      hidden: ['project', 'day'],
+      order: ['note', 'hours', 'day', 'project', 'actions', 'time'],
+      hidden: ['project', 'day', 'actions'],
     });
 
     expect(arrangement.order).toEqual(['day', 'note', 'hours', 'project', 'time', 'actions']);
     expect(shown(arrangement)).toEqual(['day', 'note', 'hours', 'time', 'actions']);
+    expect(arrangement.listed).toEqual(['day', 'note', 'hours', 'project', 'time']);
     expect(arrangement.isDefault).toBe(false);
+  });
+
+  it('should treat a column with a title that the app draws with a template like any other column', () => {
+    const columns: TableColumn[] = [
+      { key: 'day', label: 'Day', cellType: 'action' },
+      { key: 'request', label: 'Request', cellType: 'action' },
+      { key: 'hours', label: 'Hours' },
+      { key: 'note', label: 'Note', cellType: 'action', defaultHidden: true },
+      { key: 'actions', label: '', cellType: 'action' },
+    ];
+
+    const byDefault = arrange(null, columns);
+    const chosen = arrange({ order: ['hours', 'request', 'note'], hidden: ['request'] }, columns);
+
+    expect(byDefault.listed).toEqual(['day', 'request', 'hours', 'note']);
+    expect([...byDefault.fixed]).toEqual(['day']);
+    expect([...byDefault.hidden]).toEqual(['note']);
+    expect(chosen.order).toEqual(['day', 'hours', 'request', 'note', 'actions']);
+    expect(shown(chosen)).toEqual(['day', 'hours', 'note', 'actions']);
   });
 
   it('should keep a fixed column shown and in place', () => {
@@ -111,8 +132,35 @@ describe('arrangeTableColumns', () => {
   });
 });
 
+describe('isTableRowActions', () => {
+  it.each<{ name: string; column: TableColumn; rowActions: boolean }>([
+    {
+      name: 'an action column without a title',
+      column: { key: 'actions', label: '', cellType: 'action' },
+      rowActions: true,
+    },
+    {
+      name: 'an action column with a blank title',
+      column: { key: 'actions', label: '  ', cellType: 'action' },
+      rowActions: true,
+    },
+    {
+      name: 'an action column with a title',
+      column: { key: 'request', label: 'Request', cellType: 'action' },
+      rowActions: false,
+    },
+    {
+      name: 'a text column without a title',
+      column: { key: 'note', label: '' },
+      rowActions: false,
+    },
+  ])('should take $name for the row actions: $rowActions', ({ column, rowActions }) => {
+    expect(isTableRowActions(column)).toBe(rowActions);
+  });
+});
+
 describe('tableColumnMenuEntries', () => {
-  it('should list every column but the action columns, the fixed ones locked and the only shown one kept', () => {
+  it('should list every column but the row actions, the fixed ones locked and the only shown one kept', () => {
     const arrangement = arrange({
       order: ['day', 'hours', 'project', 'time', 'note'],
       hidden: ['project', 'time', 'note'],

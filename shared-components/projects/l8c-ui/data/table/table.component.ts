@@ -59,6 +59,7 @@ import {
   arrangeTableColumns,
   dropTableColumn,
   fillTableLabel,
+  isTableRowActions,
   moveTableColumn,
   placeTableColumnMenu,
   tableColumnMenuEntries,
@@ -260,10 +261,6 @@ export class L8cTableComponent<T = any> {
     () => !!this.groupBy() && !!this.groupActionsTemplate(),
   );
 
-  protected readonly groupActionsJoinRowActions = computed(
-    () => this.hasGroupActions() && this.columns().at(-1)?.cellType === 'action',
-  );
-
   protected readonly columnArrangement = computed(() =>
     arrangeTableColumns(this.columns(), this.columnState(), this.groupBy(), this.columnMenu()),
   );
@@ -279,11 +276,20 @@ export class L8cTableComponent<T = any> {
       .map((key) => columns.find((column) => column.key === key)!);
   });
 
+  private readonly rowActionsLast = computed(() => {
+    const last = this.shownColumns().at(-1);
+    return last?.cellType === 'action' && (!this.columnMenu() || isTableRowActions(last));
+  });
+
+  protected readonly groupActionsJoinRowActions = computed(
+    () => this.hasGroupActions() && this.rowActionsLast(),
+  );
+
   protected readonly columnMenuPlace = computed<'actions' | 'group-actions' | 'own' | null>(() => {
     if (!this.columnMenu()) {
       return null;
     }
-    if (this.columns().at(-1)?.cellType === 'action') {
+    if (this.rowActionsLast()) {
       return 'actions';
     }
     return this.hasGroupActions() ? 'group-actions' : 'own';

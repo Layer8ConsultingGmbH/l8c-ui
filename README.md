@@ -394,9 +394,10 @@ columns: TableColumn[] = [
 ];
 ```
 
-**Column menu** (`columnMenu`): people show, hide and order the columns, and the app keeps their choice. A button *Columns* with the `settings` icon stands centred in the header field over the action columns: the last action column, the group action, or both where they share one header cell. The label of that column is then read by screen readers only. A table without actions gets an empty last column for the button. Off by default; without it the table renders as before.
+**Column menu** (`columnMenu`): people show, hide and order the columns, and the app keeps their choice. A button *Columns* with the `settings` icon stands centred in the header field over the actions: the row actions, the group action, or both where they share one header cell. A table without actions gets an empty last column for the button. Off by default; without it the table renders as before.
 
-- The panel opens under the button, right-aligned with it and 320px wide (the window less 16px on a phone), or above it when there is more room there; it scrolls inside when the window is too low. It lists one row per column in the current order: a checkbox, a drag handle and the buttons Move up and Move down, named with the column ("Move Hours up"). Below the list stand a note and *Reset columns*. Action columns are not in it and keep their place.
+- The panel opens under the button, right-aligned with it and 320px wide (the window less 16px on a phone), or above it when there is more room there; it scrolls inside when the window is too low. It lists one row per column in the current order: a checkbox, a drag handle and the buttons Move up and Move down, named with the column ("Move Hours up"). Below the list stand a note and *Reset columns*.
+- Every column with a title is in the panel, also one the app draws with a template (`cellType: 'action'`, for example a cell with two lines): people hide and move it like any other column, and `fixed`, `defaultHidden` and `groupBy` apply to it as well. An action column without a title (`label: ''`) holds the row actions: it is not in the panel, keeps its place at the right and is always shown. With the menu only the row actions share their header cell with the group action; a column with a title in the last place leaves the group action a header cell of its own, as it may move or be hidden.
 - It is a non-modal dialog labelled by its title and takes the focus when it opens. Escape closes it and puts the focus back on the button; the key goes no further, so a dialog around the table stays open. A press outside the panel or Tab out of it closes it too. It lies in the top layer and follows its button while the page scrolls and when the window or the table changes its size, so neither the border of the table, its sideways scroll nor a stuck header cuts or covers it.
 - Dragging a row by its handle onto another row gives the column that row's place. After Move up or Move down the focus stays on the button, or goes to the other one at the end of the list, and screen readers hear the new place ("Hours: place 2 of 6"). The place counts every row of the panel, hidden and fixed columns included.
 - Hiding a column clears its filter and the sorting by it, so no row is missing without a visible reason: the table reports `filterChanged` with an empty value and `sortChanged` with `none`. This holds whatever hides the column: its checkbox, *Reset columns* or a new `columnState`.
@@ -414,15 +415,19 @@ columns: TableColumn[] = [
   columnMenu
   [columnState]="columnState()"
   (columnStateChange)="saveColumns($event)"
-/>
+>
+  <ng-template #cellTemplate let-row="row" let-column="column">…</ng-template>
+</l8c-table>
 ```
 
 ```ts
 columns: TableColumn[] = [
   { key: 'day', label: 'Day' },
   { key: 'hours', label: 'Hours', cellType: 'number' },
+  { key: 'request', label: 'Request', cellType: 'action' },
   { key: 'role', label: 'Role' },
   { key: 'break', label: 'Break', defaultHidden: true },
+  { key: 'actions', label: '', cellType: 'action', width: '76px' },
 ];
 columnState = signal<TableColumnState | null>(null);
 

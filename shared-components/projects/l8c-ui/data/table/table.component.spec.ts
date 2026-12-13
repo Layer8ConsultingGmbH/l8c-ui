@@ -102,7 +102,15 @@ const TIMESHEET_COLUMNS: TableColumn[] = [
   { key: 'hours', label: 'Hours', cellType: 'number' },
   { key: 'role', label: 'Role' },
   { key: 'note', label: 'Note', sortable: true, filterable: true },
-  { key: 'actions', label: 'Edit or delete', cellType: 'action' },
+  { key: 'actions', label: '', cellType: 'action' },
+];
+
+const REQUEST_COLUMN: TableColumn = { key: 'request', label: 'Request', cellType: 'action' };
+
+const withRequestColumn = (changes: Partial<TableColumn> = {}): TableColumn[] => [
+  ...TIMESHEET_COLUMNS.slice(0, 2),
+  { ...REQUEST_COLUMN, ...changes },
+  ...TIMESHEET_COLUMNS.slice(2),
 ];
 
 @Component({
@@ -120,6 +128,13 @@ const TIMESHEET_COLUMNS: TableColumn[] = [
         (sortChanged)="sort($event)"
         (filterChanged)="filter($event)"
       >
+        <ng-template #cellTemplate let-row="row" let-column="column">
+          @if (column.key === 'actions') {
+            <button type="button" class="edit">Edit</button>
+          } @else {
+            {{ row.project }} at {{ row.time }}
+          }
+        </ng-template>
         @if (groupActions()) {
           <ng-template #groupActions let-rows let-value="value">
             <button type="button" class="book">Book {{ value }}: {{ rows.length }}</button>
@@ -322,7 +337,7 @@ describe('L8cTableComponent', () => {
       Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('thead th')).map((cell) =>
         cell.textContent!.trim(),
       ),
-    ).toEqual(['Day', 'Project', 'Time', 'Hours', 'Role', 'Note', 'Edit or delete']);
+    ).toEqual(['Day', 'Project', 'Time', 'Hours', 'Role', 'Note', '']);
   });
 
   describe('sorting', () => {
@@ -830,7 +845,7 @@ describe('L8cTableComponent column menu', () => {
       'Hours',
       'Role',
       'Note',
-      'Edit or delete Columns',
+      'Columns',
     ]);
     expect(query('thead th:last-child .heading-label').classList).toContain('visually-hidden');
     expect(query('thead th:last-child').classList).toContain('column-menu-heading');
@@ -968,16 +983,94 @@ describe('L8cTableComponent column menu', () => {
     expect(texts('thead th').slice(0, 4)).toEqual(['Day', 'Time', 'Project', 'Hours']);
   });
 
-  it('should list a fixed column with a ticked, disabled checkbox and a lock instead of a handle and move buttons', () => {
-    openMenu();
-    const day = item('Day');
+  it.each<{ name: string; columns: TableColumn[]; groupBy?: string; label: string }>([
+    { name: 'a fixed column', columns: TIMESHEET_COLUMNS, label: 'Day' },
+    {
+      name: 'a fixed column with a title that the app draws with a template',
+      columns: withRequestColumn({ fixed: true }),
+      label: 'Request',
+    },
+    {
+      name: 'a group column with a title that the app draws with a template',
+      columns: TIMESHEET_COLUMNS.map((column): TableColumn =>
+        column.key === 'day' ? { ...column, cellType: 'action', fixed: false } : column,
+      ),
+      groupBy: 'day',
+      label: 'Day',
+    },
+  ])(
+    'should list $name with a ticked, disabled checkbox and a lock instead of a handle and move buttons',
+    ({ columns, groupBy, label }) => {
+      host.componentInstance.columns.set(columns);
+      host.componentInstance.groupBy.set(groupBy);
+      host.detectChanges();
+      openMenu();
+      const fixed = item(label);
 
-    expect(day.querySelector('input')!.checked).toBe(true);
-    expect(day.querySelector('input')!.disabled).toBe(true);
-    expect(day.querySelector('.column-menu-lock')!.getAttribute('aria-label')).toBe('Always shown');
-    expect(day.querySelector('.column-menu-handle')!.getAttribute('draggable')).toBeNull();
-    expect(day.querySelector('[data-move]')).toBeNull();
-    expect(moveButton('project', 'up').disabled).toBe(true);
+      expect(fixed.querySelector('input')!.checked).toBe(true);
+      expect(fixed.querySelector('input')!.disabled).toBe(true);
+      expect(fixed.querySelector('.column-menu-lock')!.getAttribute('aria-label')).toBe(
+        'Always shown',
+      );
+      expect(fixed.querySelector('.column-menu-handle')!.getAttribute('draggable')).toBeNull();
+      expect(fixed.querySelector('[data-move]')).toBeNull();
+      expect(moveButton('project', 'up').disabled).toBe(true);
+    },
+  );
+
+  it('should list a column with a title that the app draws with a template and move and hide it like any other column', () => {
+    host.componentInstance.columns.set(withRequestColumn());
+    host.detectChanges();
+    openMenu();
+
+    expect(texts('.column-menu-item')).toEqual([
+      'Day',
+      'Project',
+      'Request',
+      'Time',
+      'Hours',
+      'Role',
+      'Note',
+    ]);
+    click(moveButton('request', 'up'));
+    expect(texts('thead th').slice(0, 3)).toEqual(['Day', 'Request', 'Project']);
+    expect(texts('tbody tr:first-child td').slice(0, 3)).toEqual([
+      'Mon',
+      'Alpha at 09:00',
+      'Alpha',
+    ]);
+
+    click(item('Request').querySelector('input')!);
+
+    expect(host.componentInstance.columnState()).toEqual({
+      order: ['day', 'request', 'project', 'time', 'hours', 'role', 'note'],
+      hidden: ['request'],
+    });
+    expect(texts('thead th')).not.toContain('Request');
+    expect(texts('tbody tr:first-child td')).not.toContain('Alpha at 09:00');
+  });
+
+  it('should keep the row actions out of the panel, shown and at the right, whatever the state says', () => {
+    host.componentInstance.columns.set(withRequestColumn());
+    host.componentInstance.columnState.set({
+      order: ['actions', 'project', 'time', 'hours', 'role', 'note', 'request'],
+      hidden: ['actions'],
+    });
+    host.detectChanges();
+
+    expect(texts('thead th').slice(-2)).toEqual(['Request', 'Columns']);
+    expect(query('thead tr > :last-child').matches('th.column-menu-heading')).toBe(true);
+    expect(all('tbody tr').every((row) => row.lastElementChild!.querySelector('.edit'))).toBe(true);
+    openMenu();
+    expect(texts('.column-menu-item')).toEqual([
+      'Day',
+      'Project',
+      'Time',
+      'Hours',
+      'Role',
+      'Note',
+      'Request',
+    ]);
   });
 
   it('should clear the filter and the sorting of a column it hides and show the rows the filter hid', () => {
@@ -1084,6 +1177,11 @@ describe('L8cTableComponent column menu', () => {
     {
       name: 'of its own when there are no row actions',
       columns: TIMESHEET_COLUMNS.slice(0, 6),
+      heading: 'td.group-actions-heading.column-menu-heading',
+    },
+    {
+      name: 'of its own when the last column has a title and a template',
+      columns: [...TIMESHEET_COLUMNS.slice(0, 6), REQUEST_COLUMN],
       heading: 'td.group-actions-heading.column-menu-heading',
     },
   ])(
