@@ -48,6 +48,7 @@ let nextId = 0;
 const DEFAULT_SHOWING_ENTRIES_TEMPLATE = 'Showing {start} to {end} of {total} entries';
 const ADDED_ROW_ACTIONS_WIDTH = 36;
 const EDIT_MESSAGE_KEY = Symbol('edit message');
+const NEW_ROW_KEY = Symbol('new row');
 const NO_FIELD_INPUT_TYPES = ['button', 'submit', 'reset', 'file', 'image'];
 
 import type { StatusTone } from '@l8c/ui/feedback/status';
@@ -750,11 +751,16 @@ export class L8cTableComponent<T = any> {
   }
 
   protected trackPart(part: TableBodyPart<T>): any {
-    return this.trackByFn(part.group?.start ?? 0, part.items[0].row);
+    return part.group?.rows.length === 0
+      ? NEW_ROW_KEY
+      : this.trackByFn(part.group?.start ?? 0, part.items[0].row);
   }
 
   protected trackItem(item: TableBodyItem<T>, index: number): any {
-    return item.message ? EDIT_MESSAGE_KEY : this.trackByFn(index, item.row);
+    if (item.message) {
+      return EDIT_MESSAGE_KEY;
+    }
+    return item.editing && item.index === null ? NEW_ROW_KEY : this.trackByFn(index, item.row);
   }
 
   protected fixedColumnWidth(column: TableColumn): string | undefined {

@@ -1,4 +1,4 @@
-﻿import { Component, signal } from '@angular/core';
+﻿import { Component, ElementRef, Injector, afterNextRender, inject, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
 import { L8cInputComponent } from '@l8c/ui/forms/input';
@@ -302,6 +302,22 @@ const NOTE_TEMPLATE_COLUMN: TableColumn = { key: 'note', label: 'Note', cellType
           @case ('note') {
             <em class="note">{{ row.note }}</em>
           }
+          @case ('type') {
+            @if (row.type) {
+              {{ row.type }}
+            } @else {
+              <select
+                class="start-type"
+                [attr.aria-label]="'Type on ' + row.day"
+                (change)="startOn(row.day, $any($event.target).value)"
+              >
+                <option value="">Choose type</option>
+                @for (type of newTypes; track type.value) {
+                  <option [value]="type.value">{{ type.label }}</option>
+                }
+              </select>
+            }
+          }
           @default {
             <button type="button" class="delete">Delete {{ row.id }}</button>
           }
@@ -315,7 +331,7 @@ const NOTE_TEMPLATE_COLUMN: TableColumn = { key: 'note', label: 'Note', cellType
           [ariaLabel]="'Type on ' + row.day"
           [options]="isNew ? newTypes : types"
           [ngModel]="row.type"
-          (ngModelChange)="set({ type: $event })"
+          (ngModelChange)="pickType($event, isNew)"
         />
       </ng-template>
       <ng-template l8cTableEdit="start" let-row>
@@ -362,6 +378,9 @@ class RowEditingHostComponent {
   readonly events: string[] = [];
   readonly dialogModes: boolean[] = [];
   readonly rowName = (row: Entry): string => `booking ${row.start} on ${row.day}`;
+  private readonly injector = inject(Injector);
+  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
+  private nextId = 10;
 
   edit({ row, dialog }: TableEditRowRequest<Entry>): void {
     this.events.push(`edit ${row.id}${dialog ? ' in a dialog' : ''}`);
@@ -389,6 +408,22 @@ class RowEditingHostComponent {
 
   set(patch: Partial<Entry>): void {
     this.draft.update((row) => ({ ...row!, ...patch }));
+  }
+
+  pickType(type: string, isNew: boolean): void {
+    if (isNew) {
+      this.draft.update((row) => ({ ...row!, id: this.nextId++, type }));
+    } else {
+      this.set({ type });
+    }
+  }
+
+  startOn(day: string, type: string): void {
+    this.draft.set({ ...EMPTY_ENTRY, id: this.nextId++, day, type });
+    afterNextRender(
+      () => this.element.nativeElement.querySelector<HTMLElement>('tr.editing input')?.focus(),
+      { injector: this.injector },
+    );
   }
 
   sort({ column, direction }: { column: string; direction: ColumnSort }): void {
@@ -1841,7 +1876,7 @@ describe('L8cTableComponent row editing', () => {
     expect(document.activeElement).toBe(editing('select'));
   });
 
-  it('should show no message and keep Confirm off while the new row is empty', async () => {
+  it('should show no message and keep Confirm off while the new row equals its start values, also once a value is changed back', async () => {
     await update(() => app.message.set({ tone: 'warning', text: 'No type yet' }));
     await click(addButton('Mon'));
 
@@ -1853,6 +1888,68 @@ describe('L8cTableComponent row editing', () => {
 
     expect(query('.edit-message-row')).not.toBeNull();
     expect(confirmButton().disabled).toBe(false);
+
+    await update(() => app.set({ note: '' }));
+
+    expect(query('.edit-message-row')).toBeNull();
+    expect(confirmButton().disabled).toBe(true);
+
+    await click(editButton(3));
+
+    expect(query('l8c-confirm-dialog dialog').hasAttribute('open')).toBe(false);
+    expect(app.events).toEqual(['add to Mon with 2 rows', 'discard 9', 'edit 3']);
+  });
+
+  it.each([
+    { name: 'in its group', sortByHours: false },
+    { name: 'in a group of its own while sorting dissolves the groups', sortByHours: true },
+  ])(
+    'should keep the fields and the focus of a new row $name when the app starts it again with the Type chosen in it',
+    async ({ sortByHours }) => {
+      if (sortByHours) {
+        await click(query('[aria-label="Sort by Hours"]'));
+      }
+      await update(() => app.message.set({ tone: 'warning', text: 'No time yet' }));
+      await click(addButton('Mon'));
+      const type = editing('select') as HTMLSelectElement;
+
+      type.value = 'Training';
+      type.dispatchEvent(new Event('change'));
+      await settle();
+
+      expect(app.draft()).toEqual({ ...EMPTY_ENTRY, id: 10, day: 'Mon', type: 'Training' });
+      expect(editing('select')).toBe(type);
+      expect(document.activeElement).toBe(type);
+      expect(query('.edit-message-row')).toBeNull();
+      expect(confirmButton().disabled).toBe(true);
+    },
+  );
+
+  it('should take a new row the app starts from a field of a day without bookings, its Type a start value, and leave the focus to the app', async () => {
+    await update(() => {
+      app.columns.set(
+        WEEK_COLUMNS.map((column) =>
+          column.key === 'type' ? { ...column, cellType: 'action' as const } : column,
+        ),
+      );
+      app.data.set([...WEEK, { ...EMPTY_ENTRY, id: 4, day: 'Wed' }]);
+      app.message.set({ tone: 'warning', text: 'No time yet' });
+    });
+    const start = query<HTMLSelectElement>('tr[data-index="3"] .start-type');
+    start.focus();
+
+    start.value = 'Training';
+    start.dispatchEvent(new Event('change'));
+    await settle();
+
+    const rows = all('tbody:last-of-type tr');
+    expect(rows.length).toBe(2);
+    expect(rows[1]).toBe(editing());
+    expect((editing('select') as HTMLSelectElement).value).toBe('Training');
+    expect(document.activeElement).toBe(editing('l8c-time-picker input'));
+    expect(query('.edit-message-row')).toBeNull();
+    expect(confirmButton().disabled).toBe(true);
+    expect(app.events).toEqual([]);
   });
 
   it('should put the focus back on the plus when the new row is discarded', async () => {
