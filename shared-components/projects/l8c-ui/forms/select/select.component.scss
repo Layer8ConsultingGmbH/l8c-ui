@@ -118,7 +118,8 @@
   margin-top: -0.25rem;
 }
 
-// In a row that l8c-table edits: 32px high with the border, 14px text, the chevron 16px at 6px from the right
+// In a row that l8c-table edits and in a compact l8c-table: 32px high with the border, 14px
+// text, the chevron 16px at 6px from the right
 :host(.compact) {
   .select-field {
     height: 30px;

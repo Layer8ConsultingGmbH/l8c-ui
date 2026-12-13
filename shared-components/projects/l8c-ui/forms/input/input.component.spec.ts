@@ -176,7 +176,7 @@ describe('L8cInputComponent', () => {
 
 describe('L8cInputComponent size', () => {
   it.each([
-    { name: 'is compact in a row that l8c-table edits', compact: true },
+    { name: 'is compact in a row that l8c-table edits and in a compact l8c-table', compact: true },
     { name: 'keeps its size everywhere else', compact: false },
   ])('$name', ({ compact }) => {
     TestBed.configureTestingModule({

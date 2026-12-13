@@ -107,7 +107,8 @@
   @include picker.hint-message;
 }
 
-// In a row that l8c-table edits: 32px high, 14px text and a 24px clock button
+// In a row that l8c-table edits and in a compact l8c-table: 32px high, 14px text and a 24px
+// clock button
 :host(.compact) {
   .picker-field {
     height: 32px;

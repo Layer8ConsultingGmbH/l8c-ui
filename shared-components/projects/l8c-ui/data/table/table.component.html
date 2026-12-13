@@ -324,7 +324,8 @@
     <ng-container
       *ngTemplateOutlet="
         groupActionsTemplate()!;
-        context: { $implicit: group.actionRows, rows: group.actionRows, value: group.value }
+        context: { $implicit: group.actionRows, rows: group.actionRows, value: group.value };
+        injector: bodyFieldInjector()
       "
     />
   }
@@ -361,7 +362,9 @@
         *ngTemplateOutlet="template; context: editContext(); injector: compactFieldInjector"
       />
     } @else if (column.key !== confirmColumnKey()) {
-      <ng-container *ngTemplateOutlet="cellContent; context: { row: activeEditRow(), column }" />
+      <ng-container
+        *ngTemplateOutlet="cellContent; context: { row: activeEditRow(), column, editing: true }"
+      />
     }
     @if (column.key === confirmColumnKey()) {
       <span class="edit-confirm">
@@ -530,7 +533,7 @@
   </span>
 </ng-template>
 
-<ng-template #cellContent let-row="row" let-column="column">
+<ng-template #cellContent let-row="row" let-column="column" let-editing="editing">
   @if (getCellType(column) === 'text') {
     @if (getCellIcon(row, column) || getCellBadge(row, column)) {
       <span class="icon-text-cell">
@@ -588,7 +591,8 @@
     <ng-container
       *ngTemplateOutlet="
         cellTemplate;
-        context: { row: row, column: column, value: getValue(row, column) }
+        context: { row: row, column: column, value: getValue(row, column) };
+        injector: editing ? compactFieldInjector : bodyFieldInjector()
       "
     ></ng-container>
   }

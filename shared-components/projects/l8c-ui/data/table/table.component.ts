@@ -241,6 +241,7 @@ export class L8cTableComponent<T = any> {
   striped = input<boolean, BooleanInput>(false, { transform: booleanInput(C, 'striped') });
   hoverable = input<boolean, BooleanInput>(true, { transform: booleanInput(C, 'hoverable', true) });
   bordered = input<boolean, BooleanInput>(true, { transform: booleanInput(C, 'bordered', true) });
+  /** Less padding in the cells; the fields in the body rows are compact, 32px high with 14px text */
   compact = input<boolean, BooleanInput>(false, { transform: booleanInput(C, 'compact') });
   showPagination = input<boolean, BooleanInput>(false, {
     transform: booleanInput(C, 'showPagination'),
@@ -622,6 +623,10 @@ export class L8cTableComponent<T = any> {
     providers: [{ provide: COMPACT_FIELD, useValue: true }],
     parent: this.injector,
   });
+
+  protected readonly bodyFieldInjector = computed(() =>
+    this.compact() ? this.compactFieldInjector : null,
+  );
 
   private editDialog: boolean | null = null;
   private afterQuestion: { start: () => void; keep?: () => void } | null = null;

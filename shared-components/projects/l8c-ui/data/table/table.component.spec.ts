@@ -10,6 +10,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
 import { L8cInputComponent } from '@l8c/ui/forms/input';
+import { L8cNumberInputComponent } from '@l8c/ui/forms/number-input';
 import { L8cSelectComponent } from '@l8c/ui/forms/select';
 import { L8cTimePickerComponent } from '@l8c/ui/forms/time-picker';
 import { L8cTableComponent } from './table.component';
@@ -446,6 +447,71 @@ class RowEditingHostComponent {
     const sorted = [...WEEK].sort((a, b) => Number(a[key]) - Number(b[key]));
     this.data.set(direction === 'none' ? WEEK : direction === 'asc' ? sorted : sorted.reverse());
   }
+}
+
+const FIELD_COLUMNS: TableColumn[] = [
+  { key: 'day', label: 'Day' },
+  { key: 'type', label: 'Type', cellType: 'action' },
+  { key: 'time', label: 'Time', cellType: 'action' },
+  { key: 'hours', label: 'Hours', cellType: 'action' },
+  { key: 'note', label: 'Note', cellType: 'action' },
+  { key: 'actions', label: '', cellType: 'action' },
+];
+
+@Component({
+  imports: [
+    L8cTableComponent,
+    L8cSelectComponent,
+    L8cTimePickerComponent,
+    L8cNumberInputComponent,
+    L8cInputComponent,
+  ],
+  template: `
+    <l8c-table
+      [columns]="columns"
+      [data]="days"
+      groupBy="day"
+      [compact]="compact()"
+      [canEditRow]="canEditRow()"
+      [editRow]="editRow()"
+    >
+      <ng-template #cellTemplate let-row="row" let-column="column">
+        @switch (column.key) {
+          @case ('type') {
+            <l8c-select
+              [ariaLabel]="'Type on ' + row.day"
+              placeholder="Choose type"
+              [options]="types"
+            />
+          }
+          @case ('time') {
+            <l8c-time-picker hourLabel="Start hours" />
+            <l8c-time-picker hourLabel="End hours" />
+          }
+          @case ('hours') {
+            <l8c-number-input [ariaLabel]="'Hours on ' + row.day" />
+          }
+          @case ('note') {
+            <span class="note"><l8c-input [ariaLabel]="'Note on ' + row.day" /></span>
+          }
+        }
+      </ng-template>
+      <ng-template #groupActions let-value="value">
+        <l8c-select [ariaLabel]="'Book on ' + value" [options]="types" />
+      </ng-template>
+    </l8c-table>
+  `,
+})
+class FieldCellsHostComponent {
+  readonly columns = FIELD_COLUMNS;
+  readonly days = [
+    { id: 1, day: 'Mon' },
+    { id: 2, day: 'Tue' },
+  ];
+  readonly compact = signal(false);
+  readonly canEditRow = signal(false);
+  readonly editRow = signal<{ id: number; day: string } | null>(null);
+  readonly types = [{ value: 'Project', label: 'Project' }];
 }
 
 describe('L8cTableComponent', () => {
@@ -1593,6 +1659,67 @@ describe('L8cTableComponent column menu', () => {
     expect(texts('thead th').slice(0, 2)).toEqual(['Day', 'Time']);
     expect(lined(query('thead tr'))).toEqual([false, true, true, true, true, true]);
     expect(query('tbody th[scope="rowgroup"]').classList).toContain('group-edge');
+  });
+});
+
+describe('L8cTableComponent fields in cells', () => {
+  let host: ComponentFixture<FieldCellsHostComponent>;
+
+  const sizes = (selector: string): boolean[] =>
+    Array.from<HTMLElement>(host.nativeElement.querySelectorAll(selector)).map((field) =>
+      field.classList.contains('compact'),
+    );
+  const fieldSizes = (row: string): Record<string, boolean[]> => ({
+    select: sizes(`${row} td[data-cell-type] l8c-select`),
+    timePicker: sizes(`${row} td[data-cell-type] l8c-time-picker`),
+    numberInput: sizes(`${row} td[data-cell-type] l8c-number-input`),
+    input: sizes(`${row} td[data-cell-type] l8c-input`),
+  });
+  const update = (change: (app: FieldCellsHostComponent) => void): void => {
+    change(host.componentInstance);
+    host.detectChanges();
+  };
+
+  beforeEach(() => {
+    host = TestBed.createComponent(FieldCellsHostComponent);
+    host.detectChanges();
+  });
+
+  it('should make the fields in the cell templates and the group actions compact while the table is compact', () => {
+    const allOf = (compact: boolean): Record<string, boolean[]> => ({
+      select: [compact, compact],
+      timePicker: [compact, compact, compact, compact],
+      numberInput: [compact, compact],
+      input: [compact, compact],
+    });
+
+    expect(fieldSizes('tbody')).toEqual(allOf(false));
+    expect(sizes('td.group-actions-cell l8c-select')).toEqual([false, false]);
+
+    update((app) => app.compact.set(true));
+
+    expect(fieldSizes('tbody')).toEqual(allOf(true));
+    expect(sizes('td.group-actions-cell l8c-select')).toEqual([true, true]);
+  });
+
+  it('should make the fields in the cell templates of the row in editing compact in a table without compact', () => {
+    update((app) => {
+      app.canEditRow.set(true);
+      app.editRow.set({ id: 1, day: 'Mon' });
+    });
+
+    expect(fieldSizes('tr.editing')).toEqual({
+      select: [true],
+      timePicker: [true, true],
+      numberInput: [true],
+      input: [],
+    });
+    expect(fieldSizes('tr:not(.editing)')).toEqual({
+      select: [false],
+      timePicker: [false, false],
+      numberInput: [false],
+      input: [false],
+    });
   });
 });
 
