@@ -231,7 +231,7 @@ const STATUS_TONES: Record<string, StatusTone> = {
   templateUrl: './table.component.html',
   styleUrls: ['./table.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '[class.sticky-header]': 'stickyHeader()' },
+  host: { '[class.l8c-table-sticky-header]': 'stickyHeader()' },
 })
 export class L8cTableComponent<T = any> {
   columns = input.required<TableColumn[], readonly TableColumn[] | null | undefined>({

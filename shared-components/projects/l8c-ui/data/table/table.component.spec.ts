@@ -2058,7 +2058,7 @@ describe('L8cTableComponent row editing', () => {
 
     await update(() => app.stickyHeader.set(true));
 
-    expect(query('l8c-table').classList).toContain('sticky-header');
+    expect(query('l8c-table').classList).toContain('l8c-table-sticky-header');
     expect(getComputedStyle(query('l8c-table')).display).toBe('block');
   });
 
