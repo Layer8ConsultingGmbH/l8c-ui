@@ -803,6 +803,28 @@ describe('L8cTableComponent column menu', () => {
     host.detectChanges();
   };
   const openMenu = (): void => click(trigger());
+  const observeTableResizes = () => {
+    const observer = {
+      resize: (): void => undefined,
+      observed: [] as Element[],
+      disconnect: vi.fn(),
+    };
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          observer.resize = callback;
+        }
+        observe(target: Element): void {
+          observer.observed.push(target);
+        }
+        disconnect(): void {
+          observer.disconnect();
+        }
+      },
+    );
+    return observer;
+  };
 
   beforeEach(() => {
     host = TestBed.createComponent(ColumnMenuHostComponent);
@@ -813,6 +835,7 @@ describe('L8cTableComponent column menu', () => {
   afterEach(() => {
     host.nativeElement.remove();
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it('should show the default columns without a column state, with the button in the header field of the row actions', () => {
@@ -876,6 +899,48 @@ describe('L8cTableComponent column menu', () => {
     host.detectChanges();
 
     expect(panel()).toBeNull();
+  });
+
+  it.each<{ name: string; move: (tableResizes: { resize: () => void }) => void }>([
+    {
+      name: 'an area around the table scrolls',
+      move: () => host.nativeElement.dispatchEvent(new Event('scroll')),
+    },
+    { name: 'the window changes its size', move: () => window.dispatchEvent(new Event('resize')) },
+    {
+      name: 'the table changes its size',
+      move: (tableResizes) => tableResizes.resize(),
+    },
+  ])('should keep the panel below the button when $name', ({ move }) => {
+    const tableResizes = observeTableResizes();
+    openMenu();
+    vi.spyOn(trigger(), 'getBoundingClientRect').mockReturnValue({
+      top: 200,
+      bottom: 232,
+      right: 400,
+    } as DOMRect);
+
+    move(tableResizes);
+
+    expect(tableResizes.observed).toEqual([query('table')]);
+    expect(panel()!.style.top).toBe('238px');
+  });
+
+  it('should stop following the button when the panel closes', () => {
+    const tableResizes = observeTableResizes();
+    const documentListens = vi.spyOn(document, 'addEventListener');
+    const documentUnlistens = vi.spyOn(document, 'removeEventListener');
+    const windowListens = vi.spyOn(window, 'addEventListener');
+    const windowUnlistens = vi.spyOn(window, 'removeEventListener');
+    openMenu();
+    const onScroll = documentListens.mock.calls.find(([type]) => type === 'scroll')![1];
+    const onResize = windowListens.mock.calls.find(([type]) => type === 'resize')![1];
+
+    press('Escape');
+
+    expect(documentUnlistens).toHaveBeenCalledWith('scroll', onScroll, true);
+    expect(windowUnlistens).toHaveBeenCalledWith('resize', onResize);
+    expect(tableResizes.disconnect).toHaveBeenCalledTimes(1);
   });
 
   it('should hide a column whose checkbox is unticked and show it unticked in the panel', () => {
