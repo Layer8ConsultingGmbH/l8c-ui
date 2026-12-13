@@ -710,7 +710,7 @@ describe('L8cTableComponent', () => {
     ])('should let the header stick at stickyTop as $name', ({ stickyTop, top }) => {
       render({ columns: BOOKING_COLUMNS, data: BOOKINGS, stickyHeader: true, stickyTop });
 
-      expect(root().classList).toContain('sticky-header');
+      expect(root().classList).toContain('l8c-table-sticky-header');
       expect(headerCells().map((cell) => cell.style.top)).toEqual([top, top, top, top]);
     });
 
@@ -734,7 +734,7 @@ describe('L8cTableComponent', () => {
     it('should scroll a wider table sideways inside its border without stickyHeader', () => {
       render({ columns: BOOKING_COLUMNS, data: BOOKINGS, stickyTop: 48 });
 
-      expect(root().classList).not.toContain('sticky-header');
+      expect(root().classList).not.toContain('l8c-table-sticky-header');
       expect(getComputedStyle(root())).toMatchObject({ width: '100%', overflow: 'hidden' });
       expect(getComputedStyle(container()).overflowX).toBe('auto');
       expect(headerCells().map((cell) => cell.style.top)).toEqual(['', '', '', '']);
