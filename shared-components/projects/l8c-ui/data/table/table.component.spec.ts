@@ -1721,6 +1721,23 @@ describe('L8cTableComponent fields in cells', () => {
       input: [false],
     });
   });
+
+  it('should give a cell of a compact table that holds only fields the padding of the row in editing', () => {
+    const paddedColumns = (): string[] => {
+      const cells = Array.from<HTMLElement>(
+        host.nativeElement.querySelectorAll('tr[data-index="0"] > [data-cell-type]'),
+      );
+      return FIELD_COLUMNS.filter(
+        (_column, index) => getComputedStyle(cells[index]).padding === '4px 2px',
+      ).map((column) => column.key);
+    };
+
+    expect(paddedColumns()).toEqual([]);
+
+    update((app) => app.compact.set(true));
+
+    expect(paddedColumns()).toEqual(['type', 'time', 'hours']);
+  });
 });
 
 describe('L8cTableComponent row editing', () => {

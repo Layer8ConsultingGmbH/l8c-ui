@@ -652,6 +652,17 @@ $grid-color: var(--border-grid, var(--border-strong, rgba(255, 255, 255, 0.36)))
   }
 }
 
+// A cell of a compact table that holds only compact fields, not wrapped in another element, keeps
+// the same 4px and 2px around them, so they get the width of the column and their row the height
+// of the row in editing
+$compact-fields: 'l8c-select, l8c-input, l8c-number-input, l8c-time-picker';
+
+.l8c-table table.compact tbody tr.body-row > .body-cell {
+  &:has(> :is(#{$compact-fields})):not(:has(> :not(#{$compact-fields}))) {
+    padding: 4px 2px;
+  }
+}
+
 // Two fields of one cell stand one above the other, 4px apart; Confirm below them
 .edit-stack {
   display: flex;
