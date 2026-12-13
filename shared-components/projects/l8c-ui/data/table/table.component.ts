@@ -210,11 +210,10 @@ const STATUS_TONES: Record<string, StatusTone> = {
 };
 
 /**
- * Data table with typed cells (text, number, status, copy, action), optional
- * sorting and filtering per column and optional pagination. With `groupBy`,
- * neighbouring rows with the same value share one group cell and one group action.
- * With `columnMenu`, people show, hide and order the columns; the app keeps their choice.
- * With `canEditRow` or `canAddRow`, a row is edited in place; the app keeps the row in editing.
+ * Data table with typed cells (text, number, status, copy, action), optional sorting and filtering
+ * per column and optional pagination. With `groupBy`, neighbouring rows with the same value share
+ * one group cell and one group action. People show, hide and order the columns with `columnMenu`
+ * and edit a row in place with `canEditRow` or `canAddRow`; the app keeps both states.
  */
 @Component({
   selector: 'l8c-table',
