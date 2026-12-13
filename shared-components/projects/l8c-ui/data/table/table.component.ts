@@ -20,6 +20,7 @@ import {
   arrayInput,
   booleanInput,
   cssLengthInput,
+  optionalFunctionInput,
   optionalStringInput,
   stringInput,
   type BooleanInput,
@@ -111,7 +112,10 @@ export class L8cTableComponent<T = any> {
     transform: optionalStringInput(C, 'groupBy'),
   });
   /** Value the rows are grouped by when it is not the value of the `groupBy` column */
-  groupValue = input<((row: T) => unknown) | undefined>(undefined);
+  groupValue = input<((row: T) => unknown) | undefined, ((row: T) => unknown) | null | undefined>(
+    undefined,
+    { transform: optionalFunctionInput(C, 'groupValue') },
+  );
   /** Width of the group action column, px number or CSS length; without it as narrow as its content */
   groupActionsWidth = input<number | string | undefined, CssLengthInput>(undefined, {
     transform: cssLengthInput(C, 'groupActionsWidth', undefined),
@@ -157,9 +161,7 @@ export class L8cTableComponent<T = any> {
     if (!groupBy) {
       return [];
     }
-    const groupValue = this.groupValue();
-    const valueOf =
-      typeof groupValue === 'function' ? groupValue : (row: T) => (row as any)?.[groupBy];
+    const valueOf = this.groupValue() ?? ((row: T) => (row as any)?.[groupBy]);
     const sortedColumn = this.sortedColumn();
     return groupTableRows(
       this.displayData(),
