@@ -116,3 +116,17 @@
   // The label sits 0.5rem above the field, the hint 12px below it
   margin: calc(12px - 0.5rem) 0 0;
 }
+
+// In a row that l8c-table edits: 32px high with the border, 14px text, less padding
+:host(.compact) .number-input {
+  height: 32px;
+
+  .number-field {
+    padding: 0 8px;
+    font-size: 0.875rem;
+  }
+
+  .number-arrows {
+    margin-right: 8px;
+  }
+}

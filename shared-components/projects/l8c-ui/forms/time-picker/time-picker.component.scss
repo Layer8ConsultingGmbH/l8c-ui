@@ -106,3 +106,18 @@
 .hint-message {
   @include picker.hint-message;
 }
+
+// In a row that l8c-table edits: 32px high, 14px text and a 24px clock button
+:host(.compact) {
+  .picker-field {
+    height: 32px;
+    padding: 0 3px 0 8px;
+    font-size: 0.875rem;
+  }
+
+  .clock-button {
+    width: 24px;
+    height: 24px;
+    margin-left: 2px;
+  }
+}

@@ -24,6 +24,7 @@ import {
   numberInput,
   optionalStringInput,
   stringInput,
+  injectCompactField,
 } from '@l8c/ui/internal';
 import {
   EMPTY_SEGMENT,
@@ -67,6 +68,7 @@ function fromSegments(segments: readonly string[]): string {
   templateUrl: './time-picker.component.html',
   styleUrls: ['./time-picker.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[class.compact]': 'compact' },
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -76,6 +78,7 @@ function fromSegments(segments: readonly string[]): string {
   ],
 })
 export class L8cTimePickerComponent implements ControlValueAccessor {
+  protected readonly compact = injectCompactField();
   /** "HH:MM" or "" */
   value = model<string>('');
   label = input<string | undefined, StringInput>(undefined, {

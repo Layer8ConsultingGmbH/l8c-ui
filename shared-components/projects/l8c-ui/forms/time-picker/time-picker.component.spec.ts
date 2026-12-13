@@ -1,6 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { L8cTimePickerComponent } from './time-picker.component';
+import { COMPACT_FIELD } from '@l8c/ui/internal';
 import { spyOnConsoleWarn } from '../../testing/console-warn';
 
 @Component({
@@ -239,5 +240,20 @@ describe('L8cTimePickerComponent', () => {
       expect(options().length).toBe(times);
       expect(warn).toHaveBeenCalledTimes(warnings);
     });
+  });
+});
+
+describe('L8cTimePickerComponent size', () => {
+  it.each([
+    { name: 'is compact in a row that l8c-table edits', compact: true },
+    { name: 'keeps its size everywhere else', compact: false },
+  ])('$name', ({ compact }) => {
+    TestBed.configureTestingModule({
+      providers: compact ? [{ provide: COMPACT_FIELD, useValue: true }] : [],
+    });
+    const fixture = TestBed.createComponent(L8cTimePickerComponent);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.classList.contains('compact')).toBe(compact);
   });
 });

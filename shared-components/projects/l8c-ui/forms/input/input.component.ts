@@ -21,6 +21,7 @@ import {
   optionalStringInput,
   stringInput,
   StringInput,
+  injectCompactField,
 } from '@l8c/ui/internal';
 
 const INPUT_TYPES = ['text', 'email', 'password', 'number', 'tel', 'url', 'date'] as const;
@@ -32,6 +33,7 @@ type InputType = (typeof INPUT_TYPES)[number];
   templateUrl: './input.component.html',
   styleUrls: ['./input.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[class.compact]': 'compact' },
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -41,6 +43,7 @@ type InputType = (typeof INPUT_TYPES)[number];
   ],
 })
 export class L8cInputComponent implements ControlValueAccessor {
+  protected readonly compact = injectCompactField();
   label = input<string | undefined, StringInput>(undefined, {
     transform: optionalStringInput('l8c-input', 'label'),
   });

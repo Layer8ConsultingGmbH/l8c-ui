@@ -19,6 +19,7 @@ import {
   optionalStringInput,
   StringInput,
   stringInput,
+  injectCompactField,
 } from '@l8c/ui/internal';
 
 let nextId = 0;
@@ -35,6 +36,7 @@ let nextId = 0;
   templateUrl: './number-input.component.html',
   styleUrls: ['./number-input.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[class.compact]': 'compact' },
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -44,6 +46,7 @@ let nextId = 0;
   ],
 })
 export class L8cNumberInputComponent implements ControlValueAccessor {
+  protected readonly compact = injectCompactField();
   /** Text above the field; it also names the field for screen readers */
   label = input<string | undefined, StringInput>(undefined, {
     transform: optionalStringInput('l8c-number-input', 'label'),

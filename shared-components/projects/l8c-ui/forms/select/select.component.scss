@@ -117,3 +117,18 @@
   color: var(--error, #f44336);
   margin-top: -0.25rem;
 }
+
+// In a row that l8c-table edits: 32px high with the border, 14px text, the chevron 16px at 6px from the right
+:host(.compact) {
+  .select-field {
+    height: 30px;
+    padding: 0 24px 0 8px;
+    font-size: 0.875rem;
+  }
+
+  .select-icon {
+    right: 6px;
+    width: 1rem;
+    height: 1rem;
+  }
+}

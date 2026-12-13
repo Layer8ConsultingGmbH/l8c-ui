@@ -2,6 +2,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { L8cSelectComponent } from './select.component';
+import { COMPACT_FIELD } from '@l8c/ui/internal';
 import { SelectOption } from './select.model';
 import { spyOnConsoleWarn } from '../../testing/console-warn';
 
@@ -245,5 +246,20 @@ describe('L8cSelectComponent', () => {
       expect(selectElement().required).toBe(false);
       expect(warn).toHaveBeenCalledTimes(1);
     });
+  });
+});
+
+describe('L8cSelectComponent size', () => {
+  it.each([
+    { name: 'is compact in a row that l8c-table edits', compact: true },
+    { name: 'keeps its size everywhere else', compact: false },
+  ])('$name', ({ compact }) => {
+    TestBed.configureTestingModule({
+      providers: compact ? [{ provide: COMPACT_FIELD, useValue: true }] : [],
+    });
+    const fixture = TestBed.createComponent(L8cSelectComponent);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.classList.contains('compact')).toBe(compact);
   });
 });

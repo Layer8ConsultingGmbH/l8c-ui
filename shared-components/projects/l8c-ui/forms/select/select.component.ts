@@ -16,6 +16,7 @@ import {
   optionalStringInput,
   stringInput,
   StringInput,
+  injectCompactField,
 } from '@l8c/ui/internal';
 
 import { SelectOption } from './select.model';
@@ -26,6 +27,7 @@ import { SelectOption } from './select.model';
   templateUrl: './select.component.html',
   styleUrls: ['./select.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[class.compact]': 'compact' },
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -35,6 +37,7 @@ import { SelectOption } from './select.model';
   ],
 })
 export class L8cSelectComponent implements ControlValueAccessor {
+  protected readonly compact = injectCompactField();
   label = input<string | undefined, StringInput>(undefined, {
     transform: optionalStringInput('l8c-select', 'label'),
   });
