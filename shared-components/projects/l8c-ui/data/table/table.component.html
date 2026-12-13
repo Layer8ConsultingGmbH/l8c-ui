@@ -262,7 +262,7 @@
               }
             </div>
           } @else if (item.editing) {
-            @if (getCellType(column) !== 'action') {
+            @if (!isRowActions(column)) {
               <ng-container *ngTemplateOutlet="editCell; context: { $implicit: column }" />
             }
           } @else {

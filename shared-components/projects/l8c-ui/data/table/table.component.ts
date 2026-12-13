@@ -550,8 +550,10 @@ export class L8cTableComponent<T = any> {
 
   protected readonly confirmColumnKey = computed(() => {
     const groupBy = this.groupBy();
-    const fieldColumns = this.shownColumns().filter(
-      (column) => column.key !== groupBy && column.cellType !== 'action',
+    const shown = this.shownColumns();
+    const rowActions = this.rowActionsColumn() === 'column' ? shown.at(-1) : undefined;
+    const fieldColumns = shown.filter(
+      (column) => column.key !== groupBy && column !== rowActions && !isTableRowActions(column),
     );
     const named = this.confirmColumn();
     return fieldColumns.some((column) => column.key === named) ? named : fieldColumns.at(-1)?.key;
@@ -749,6 +751,10 @@ export class L8cTableComponent<T = any> {
 
   protected fixedColumnWidth(column: TableColumn): string | undefined {
     return column.width ?? (this.editOn() && column.cellType === 'action' ? '68px' : undefined);
+  }
+
+  protected isRowActions(column: TableColumn): boolean {
+    return isTableRowActions(column);
   }
 
   protected canEdit(row: T): boolean {

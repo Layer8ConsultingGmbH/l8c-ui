@@ -259,6 +259,8 @@ const WEEK_COLUMNS: TableColumn[] = [
 
 const SPAN_COLUMN: TableColumn = { key: 'span', label: 'Span', cellType: 'action' };
 
+const NOTE_TEMPLATE_COLUMN: TableColumn = { key: 'note', label: 'Note', cellType: 'action' };
+
 @Component({
   imports: [
     FormsModule,
@@ -292,10 +294,16 @@ const SPAN_COLUMN: TableColumn = { key: 'span', label: 'Span', cellType: 'action
       (sortChanged)="sort($event)"
     >
       <ng-template #cellTemplate let-row="row" let-column="column">
-        @if (column.key === 'span') {
-          {{ row.start }} to {{ row.end }}
-        } @else {
-          <button type="button" class="delete">Delete {{ row.id }}</button>
+        @switch (column.key) {
+          @case ('span') {
+            {{ row.start }} to {{ row.end }}
+          }
+          @case ('note') {
+            <em class="note">{{ row.note }}</em>
+          }
+          @default {
+            <button type="button" class="delete">Delete {{ row.id }}</button>
+          }
         }
       </ng-template>
       <ng-template #groupActions let-value="value">
@@ -2024,13 +2032,79 @@ describe('L8cTableComponent row editing', () => {
     ]);
     expect(query('tr[data-index="1"] > td').textContent!.trim()).toBe('14:00 to 17:00');
     expect(cells.length).toBe(7);
-    expect(cells[0].dataset['cellType']).toBe('action');
+    expect(cells[0].textContent!.trim()).toBe('09:00 to 13:00');
     expect(cells[1].querySelector('l8c-select')).not.toBeNull();
     expect(cells[2].querySelectorAll('l8c-time-picker').length).toBe(2);
     expect(cells[3].querySelector('l8c-input')).not.toBeNull();
     expect(cells[4].querySelector('.edit-confirm')).not.toBeNull();
     expect(cells[5].classList).toContain('row-actions-cell');
     expect(cells[6].classList).toContain('group-actions-cell');
+  });
+
+  it('should show the field of a template column with a title, or else its cell template with the values typed so far', async () => {
+    await update(() =>
+      app.columns.set([
+        ...WEEK_COLUMNS.slice(0, 3),
+        SPAN_COLUMN,
+        WEEK_COLUMNS[3],
+        NOTE_TEMPLATE_COLUMN,
+        ...WEEK_COLUMNS.slice(5),
+      ]),
+    );
+    await click(editButton(1));
+    const [span, , note, status, actions] = all('tr.editing > td').slice(2);
+
+    expect(span.textContent!.trim()).toBe('09:00 to 13:00');
+    expect(note.querySelector<HTMLInputElement>('l8c-input input')!.value).toBe('Review');
+    expect(note.querySelector('.note')).toBeNull();
+    expect(query('tr[data-index="2"] .note').textContent).toBe('Planning');
+    expect(status.querySelector('.edit-confirm')).not.toBeNull();
+    expect(actions.classList).toContain('row-actions-cell');
+    expect(actions.querySelector('.delete')).toBeNull();
+
+    await update(() => app.set({ end: '12:30' }));
+
+    expect(span.textContent!.trim()).toBe('09:00 to 12:30');
+  });
+
+  it.each([
+    {
+      name: 'confirmColumn names it',
+      columns: [...WEEK_COLUMNS.slice(0, 3), SPAN_COLUMN, ...WEEK_COLUMNS.slice(3)],
+      confirmColumn: 'span',
+      columnMenu: false,
+    },
+    {
+      name: 'it is the last column shown',
+      columns: [...WEEK_COLUMNS.slice(0, -1), SPAN_COLUMN],
+      confirmColumn: undefined,
+      columnMenu: true,
+    },
+  ])(
+    'should put Confirm into a template column with a title when $name',
+    async ({ columns, confirmColumn, columnMenu }) => {
+      await update(() => {
+        app.columns.set(columns);
+        app.confirmColumn.set(confirmColumn);
+        app.columnMenu.set(columnMenu);
+      });
+      await click(editButton(1));
+
+      expect(confirmButton().closest('td')!.dataset['cellType']).toBe('action');
+      expect(confirmButton().closest('td')!.textContent!.trim()).toBe('Confirm');
+    },
+  );
+
+  it('should keep Confirm out of a last template column with a title that holds the row actions without the column menu', async () => {
+    await update(() => {
+      app.columns.set([...WEEK_COLUMNS.slice(0, -1), SPAN_COLUMN]);
+      app.confirmColumn.set(undefined);
+    });
+    await click(editButton(1));
+
+    expect(editing('td.row-actions-cell').dataset['cellType']).toBe('action');
+    expect(editing('td.row-actions-cell').textContent!.trim()).toBe('');
+    expect(confirmButton().closest('td')!.nextElementSibling).toBe(editing('td.row-actions-cell'));
   });
 
   it('should add a column of its own for Edit when the table has no action column', async () => {
