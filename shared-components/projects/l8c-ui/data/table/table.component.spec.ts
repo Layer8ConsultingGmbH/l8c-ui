@@ -119,7 +119,13 @@ const TIMESHEET_COLUMNS: TableColumn[] = [
         [columnMenuLabels]="labels()"
         (sortChanged)="sort($event)"
         (filterChanged)="filter($event)"
-      />
+      >
+        @if (groupActions()) {
+          <ng-template #groupActions let-rows let-value="value">
+            <button type="button" class="book">Book {{ value }}: {{ rows.length }}</button>
+          </ng-template>
+        }
+      </l8c-table>
     </div>
   `,
 })
@@ -127,6 +133,7 @@ class ColumnMenuHostComponent {
   readonly columns = signal(TIMESHEET_COLUMNS);
   readonly data = signal(TIMESHEET);
   readonly groupBy = signal<string | undefined>(undefined);
+  readonly groupActions = signal(false);
   readonly columnLines = signal(false);
   readonly columnState = signal<TableColumnState | null>(null);
   readonly labels = signal<Partial<TableColumnMenuLabels> | null>(null);
@@ -1091,7 +1098,34 @@ describe('L8cTableComponent column menu', () => {
     expect(query('.column-menu-footer button').textContent!.trim()).toBe('Spalten zurücksetzen');
   });
 
-  it('should put the button in the header field of the group action, or in an empty last column without actions', () => {
+  it.each([
+    {
+      name: 'which it shares with the row actions',
+      columns: TIMESHEET_COLUMNS,
+      heading: 'th.column-menu-heading[colspan="2"]',
+    },
+    {
+      name: 'of its own when there are no row actions',
+      columns: TIMESHEET_COLUMNS.slice(0, 6),
+      heading: 'td.group-actions-heading.column-menu-heading',
+    },
+  ])(
+    'should put the button in the header field of the group action $name',
+    ({ columns, heading }) => {
+      host.componentInstance.groupBy.set('day');
+      host.componentInstance.groupActions.set(true);
+      host.componentInstance.columns.set(columns);
+      host.detectChanges();
+
+      expect(texts('tbody .book')).toEqual(['Book Mon: 2', 'Book Tue: 1']);
+      expect(query('thead tr > :last-child').matches(heading)).toBe(true);
+      expect(query('thead tr > :last-child .column-menu-button')).not.toBeNull();
+      expect(all('.column-menu-button').length).toBe(1);
+      expect(all('.column-menu-cell').length).toBe(0);
+    },
+  );
+
+  it('should put the button in an empty last column without row actions and without a group action', () => {
     host.componentInstance.columns.set(TIMESHEET_COLUMNS.slice(0, 6));
     host.detectChanges();
 
