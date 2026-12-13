@@ -304,7 +304,10 @@ export class L8cTableComponent<T = any> {
     transform: optionalStringInput(C, 'confirmColumn'),
   });
   /** The name of a row in the titles of its buttons and in the question; default the value of its first column */
-  rowName = input<((row: T) => string) | undefined>(undefined);
+  rowName = input<((row: T) => string) | undefined, ((row: T) => string) | null | undefined>(
+    undefined,
+    { transform: optionalFunctionInput(C, 'rowName') },
+  );
   /** Texts of editing in place; a missing text keeps its English default */
   editLabels = input<Partial<TableEditLabels> | null, Partial<TableEditLabels> | null | undefined>(
     null,
@@ -1124,7 +1127,7 @@ export class L8cTableComponent<T = any> {
 
   private rowLabel(row: T): string {
     const rowName = this.rowName();
-    if (typeof rowName === 'function') {
+    if (rowName) {
       return rowName(row);
     }
     const first = this.shownColumns()[0];

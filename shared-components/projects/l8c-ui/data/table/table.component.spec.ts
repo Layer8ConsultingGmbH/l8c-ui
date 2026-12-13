@@ -858,11 +858,12 @@ describe('L8cTableComponent', () => {
       expect(warn).toHaveBeenCalledTimes(1);
     });
 
-    it('names a row by its first column shown when rowName is not a function', () => {
+    it('names a row by its first column shown when rowName is not a function and warns', () => {
       render({ columns: WEEK_COLUMNS, data: WEEK, canEditRow: true, rowName: 'day' });
 
+      expect(component.rowName()).toBeUndefined();
       expect(fixture.nativeElement.querySelector('[data-edit="3"]').title).toBe('Edit Tue');
-      expect(warn).not.toHaveBeenCalled();
+      expect(warn).toHaveBeenCalledTimes(1);
     });
 
     it('puts Confirm into the last column for a confirmColumn that is not a string and warns', () => {
