@@ -17,6 +17,7 @@ export interface CellBadge {
 
 export interface TableColumn {
   key: string;
+  /** Empty on an action column for the row actions: the column menu leaves them out and in place */
   label: string;
   subtitle?: string;
   width?: string;

@@ -394,9 +394,10 @@ columns: TableColumn[] = [
 ];
 ```
 
-**Column menu** (`columnMenu`): people show, hide and order the columns, and the app keeps their choice. A button *Columns* with the `settings` icon stands centred in the header field over the action columns: the last action column, the group action, or both where they share one header cell. The label of that column is then read by screen readers only. A table without actions gets an empty last column for the button. Off by default; without it the table renders as before.
+**Column menu** (`columnMenu`): people show, hide and order the columns, and the app keeps their choice. A button *Columns* with the `settings` icon stands centred in the header field over the actions: the row actions, the group action, or both where they share one header cell. A table without actions gets an empty last column for the button. Off by default; without it the table renders as before.
 
-- The panel opens under the button, right-aligned with it and 320px wide (the window less 16px on a phone), or above it when there is more room there; it scrolls inside when the window is too low. It lists one row per column in the current order: a checkbox, a drag handle and the buttons Move up and Move down, named with the column ("Move Hours up"). Below the list stand a note and *Reset columns*. Action columns are not in it and keep their place.
+- The panel opens under the button, right-aligned with it and 320px wide (the window less 16px on a phone), or above it when there is more room there; it scrolls inside when the window is too low. It lists one row per column in the current order: a checkbox, a drag handle and the buttons Move up and Move down, named with the column ("Move Hours up"). Below the list stand a note and *Reset columns*.
+- Every column with a title is in the panel, also one the app draws with a template (`cellType: 'action'`, for example a cell with two lines): people hide and move it like any other column, and `fixed`, `defaultHidden` and `groupBy` apply to it as well. An action column without a title (`label: ''`) holds the row actions: it is not in the panel, keeps its place at the right and is always shown. With the menu only the row actions share their header cell with the group action; a column with a title in the last place leaves the group action a header cell of its own, as it may move or be hidden.
 - It is a non-modal dialog labelled by its title and takes the focus when it opens. Escape closes it and puts the focus back on the button; the key goes no further, so a dialog around the table stays open. A press outside the panel or Tab out of it closes it too. It lies in the top layer and follows its button while the page scrolls and when the window or the table changes its size, so neither the border of the table, its sideways scroll nor a stuck header cuts or covers it.
 - Dragging a row by its handle onto another row gives the column that row's place. After Move up or Move down the focus stays on the button, or goes to the other one at the end of the list, and screen readers hear the new place ("Hours: place 2 of 6"). The place counts every row of the panel, hidden and fixed columns included.
 - Hiding a column clears its filter and the sorting by it, so no row is missing without a visible reason: the table reports `filterChanged` with an empty value and `sortChanged` with `none`. This holds whatever hides the column: its checkbox, *Reset columns* or a new `columnState`.
@@ -414,15 +415,19 @@ columns: TableColumn[] = [
   columnMenu
   [columnState]="columnState()"
   (columnStateChange)="saveColumns($event)"
-/>
+>
+  <ng-template #cellTemplate let-row="row" let-column="column">…</ng-template>
+</l8c-table>
 ```
 
 ```ts
 columns: TableColumn[] = [
   { key: 'day', label: 'Day' },
   { key: 'hours', label: 'Hours', cellType: 'number' },
+  { key: 'request', label: 'Request', cellType: 'action' },
   { key: 'role', label: 'Role' },
   { key: 'break', label: 'Break', defaultHidden: true },
+  { key: 'actions', label: '', cellType: 'action', width: '76px' },
 ];
 columnState = signal<TableColumnState | null>(null);
 
@@ -435,7 +440,7 @@ saveColumns(state: TableColumnState | null): void {
 
 - **The app keeps the row in editing.** `editRow` is that row with the values typed so far, `null` while no row is edited. Its `id` tells which row it is: an id that is in `data` edits that row, any other id is a new row. The fields call the app's setters, and the app passes the new `editRow`; the table keeps no copy. The app checks the row and passes the result as `editMessage`, saves it on `editConfirmed`, and ends editing by passing `null`, after Confirm as after `editDiscarded`.
 - The table knows whether the row has changes: it compares `editRow` with the row in `data`, a new row with its values when editing started. A new row the app fills in beforehand (the group value, a default type) counts as empty until the person changes a value: Confirm stays off and no message shows, so an empty row is never saved.
-- **Edit** (`pencil`, mini, tone primary) is the first row action, in a 28px slot in front of the app's actions in the last column of type `action`; a table without one gets a 36px column for it. `canEditRow` is `true` for every row or a function that picks the rows; a row without Edit keeps the slot empty, so the actions stand at the same place in every row. While a row is edited, the X takes the place of its pencil and the app's actions of that row are hidden. Edit emits `editRowRequested` with `{ row, dialog }`.
+- **Edit** (`pencil`, mini, tone primary) is the first row action, in a 28px slot in front of the app's actions in the last column of type `action`, with `columnMenu` only one without a title; a table without one gets a 36px column for it. `canEditRow` is `true` for every row or a function that picks the rows; a row without Edit keeps the slot empty, so the actions stand at the same place in every row. While a row is edited, the X takes the place of its pencil and the app's actions of that row are hidden. Edit emits `editRowRequested` with `{ row, dialog }`.
 - **The plus** (`canAddRow`, with `groupBy`) stands right of the group action in a 28px slot and emits `addRowRequested` with the `rows` and the `value` of its group and `dialog`; `canAddRow` is `true` for every group or a function of the rows and the value. The new row is the last row of its group, and the group cell and the group action span it. While a row of the group is edited, the plus is hidden and its place kept.
 - **Fields:** an `ng-template l8cTableEdit="<column key>"` gives the field of a column, with the row in editing as context (`let-row`, `let-isNew="isNew"`), so the options may depend on the row. Two fields in one template stand one above the other, 4px apart. A column without a template shows its value with the values typed so far, so cells the app computes follow the fields. `l8c-input`, `l8c-select`, `l8c-number-input` and `l8c-time-picker` in an edit template are compact by themselves: 32px high with 14px text. The cells of the row keep 4px above and below and 2px at the sides.
 - **Column widths:** with editing on, the table lays out its columns with fixed widths (`table-layout: fixed`). Each column has its `width`, an action column without one 68px, the group action its `groupActionsWidth` (without it 112px with a `#groupActions` template, else 36px). Columns without a width share the rest, at least 80px each, which sets the least width of the table. So no column changes its width when a row starts or stops editing; text wraps inside its cell, and the sort and filter icons wrap under a long label.

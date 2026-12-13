@@ -85,6 +85,7 @@ import {
   arrangeTableColumns,
   dropTableColumn,
   fillTableLabel,
+  isTableRowActions,
   moveTableColumn,
   placeTableColumnMenu,
   tableColumnMenuEntries,
@@ -389,21 +390,6 @@ export class L8cTableComponent<T = any> {
     () => !!this.groupBy() && (!!this.groupActionsTemplate() || this.addRowOn()),
   );
 
-  protected readonly rowActionsColumn = computed<'column' | 'added' | null>(() => {
-    if (this.columns().at(-1)?.cellType === 'action') {
-      return 'column';
-    }
-    return this.editOn() ? 'added' : null;
-  });
-
-  protected readonly groupActionsJoinRowActions = computed(
-    () => this.hasGroupActions() && this.rowActionsColumn() !== null,
-  );
-
-  protected readonly lastColumnJoinsGroupActions = computed(
-    () => this.groupActionsJoinRowActions() && this.rowActionsColumn() === 'column',
-  );
-
   protected readonly columnArrangement = computed(() =>
     arrangeTableColumns(this.columns(), this.columnState(), this.groupBy(), this.columnMenu()),
   );
@@ -418,6 +404,22 @@ export class L8cTableComponent<T = any> {
       .filter((key) => !hidden.has(key))
       .map((key) => columns.find((column) => column.key === key)!);
   });
+
+  protected readonly rowActionsColumn = computed<'column' | 'added' | null>(() => {
+    const last = this.shownColumns().at(-1);
+    if (last?.cellType === 'action' && (!this.columnMenu() || isTableRowActions(last))) {
+      return 'column';
+    }
+    return this.editOn() ? 'added' : null;
+  });
+
+  protected readonly groupActionsJoinRowActions = computed(
+    () => this.hasGroupActions() && this.rowActionsColumn() !== null,
+  );
+
+  protected readonly lastColumnJoinsGroupActions = computed(
+    () => this.groupActionsJoinRowActions() && this.rowActionsColumn() === 'column',
+  );
 
   protected readonly columnMenuPlace = computed<
     'actions' | 'row-actions' | 'group-actions' | 'own' | null

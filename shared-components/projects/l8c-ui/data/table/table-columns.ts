@@ -15,13 +15,13 @@ export const TABLE_COLUMN_MENU_LABELS: TableColumnMenuLabels = {
 };
 
 export interface TableColumnArrangement {
-  /** Every column key in the order of the table, hidden columns and action columns included */
+  /** Every column key in the order of the table, hidden columns and the row actions included */
   order: string[];
   hidden: ReadonlySet<string>;
   fixed: ReadonlySet<string>;
   /** The columns the person can hide and move, in the order of the table */
   movable: string[];
-  /** The rows of the menu: every column but the action columns, in the order of the table */
+  /** The rows of the menu: every column but the row actions, in the order of the table */
   listed: string[];
   isDefault: boolean;
 }
@@ -43,6 +43,11 @@ export interface TableColumnMenuPlacement {
   maxHeight: number;
 }
 
+/** An action column without a title holds the row actions: the menu leaves it out and in place */
+export function isTableRowActions(column: TableColumn): boolean {
+  return column.cellType === 'action' && String(column.label ?? '').trim() === '';
+}
+
 /** The columns as the person chose them; without the menu every column, in the order of `columns` */
 export function arrangeTableColumns(
   columns: readonly TableColumn[],
@@ -52,7 +57,7 @@ export function arrangeTableColumns(
 ): TableColumnArrangement {
   const keys = columns.map((column) => column.key);
   const listedKeys = new Set(
-    columns.filter((column) => column.cellType !== 'action').map((column) => column.key),
+    columns.filter((column) => !isTableRowActions(column)).map((column) => column.key),
   );
   const fixed = new Set(
     columns
