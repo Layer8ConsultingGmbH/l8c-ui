@@ -32,6 +32,7 @@ import {
   booleanInput,
   cssLengthInput,
   numberInput,
+  optionalFunctionInput,
   optionalStringInput,
   stringInput,
   warnInvalidInput,
@@ -255,7 +256,10 @@ export class L8cTableComponent<T = any> {
     transform: optionalStringInput(C, 'groupBy'),
   });
   /** Value the rows are grouped by when it is not the value of the `groupBy` column */
-  groupValue = input<((row: T) => unknown) | undefined>(undefined);
+  groupValue = input<((row: T) => unknown) | undefined, ((row: T) => unknown) | null | undefined>(
+    undefined,
+    { transform: optionalFunctionInput(C, 'groupValue') },
+  );
   /** Width of the group action column, px number or CSS length; without it as narrow as its content */
   groupActionsWidth = input<number | string | undefined, CssLengthInput>(undefined, {
     transform: cssLengthInput(C, 'groupActionsWidth', undefined),
@@ -356,8 +360,7 @@ export class L8cTableComponent<T = any> {
 
   private readonly groupValueOf = computed(() => {
     const groupBy = this.groupBy();
-    const groupValue = this.groupValue();
-    return typeof groupValue === 'function' ? groupValue : (row: T) => (row as any)?.[groupBy!];
+    return this.groupValue() ?? ((row: T) => (row as any)?.[groupBy!]);
   });
 
   private readonly groupsMerged = computed(() => {
@@ -445,7 +448,7 @@ export class L8cTableComponent<T = any> {
   protected readonly columnMenuOpen = signal(false);
   protected readonly columnMenuMessage = signal('');
   protected readonly columnDrag = signal<{ key: string; over: string | null } | null>(null);
-  private columnMenuFrame = 0;
+  private unfollowColumnMenu: (() => void) | null = null;
   private hiddenColumnsBefore: ReadonlySet<string> = new Set();
 
   protected readonly groupActionsColumnWidth = computed(
@@ -991,9 +994,29 @@ export class L8cTableComponent<T = any> {
   };
 
   private followColumnMenu(): void {
+    const place = (): void => this.placeColumnMenu();
+    place();
+    // Capture catches scrolling of any ancestor, not only the window
+    this.document.addEventListener('scroll', place, true);
+    window.addEventListener('resize', place);
+    const table = this.tableElement()?.nativeElement;
+    let tableResizes: ResizeObserver | undefined;
+    // jsdom has no ResizeObserver
+    if (table && typeof ResizeObserver !== 'undefined') {
+      tableResizes = new ResizeObserver(place);
+      tableResizes.observe(table);
+    }
+    this.unfollowColumnMenu = () => {
+      this.document.removeEventListener('scroll', place, true);
+      window.removeEventListener('resize', place);
+      tableResizes?.disconnect();
+    };
+  }
+
+  private placeColumnMenu(): void {
     const button = this.columnMenuButton()?.nativeElement;
     const panel = this.columnMenuPanel()?.nativeElement;
-    if (!button || !panel || !this.columnMenuOpen()) {
+    if (!button || !panel) {
       return;
     }
     const placement = placeTableColumnMenu(
@@ -1004,11 +1027,11 @@ export class L8cTableComponent<T = any> {
     panel.style.top = `${placement.top}px`;
     panel.style.left = `${placement.left}px`;
     panel.style.maxHeight = `${placement.maxHeight}px`;
-    this.columnMenuFrame = requestAnimationFrame(() => this.followColumnMenu());
   }
 
   private stopFollowingColumnMenu(): void {
-    cancelAnimationFrame(this.columnMenuFrame);
+    this.unfollowColumnMenu?.();
+    this.unfollowColumnMenu = null;
     this.document.removeEventListener('mousedown', this.closeColumnMenuOnPressOutside);
   }
 

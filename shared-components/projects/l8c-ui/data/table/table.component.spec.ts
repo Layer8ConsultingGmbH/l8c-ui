@@ -128,7 +128,13 @@ const TIMESHEET_COLUMNS: TableColumn[] = [
         [columnMenuLabels]="labels()"
         (sortChanged)="sort($event)"
         (filterChanged)="filter($event)"
-      />
+      >
+        @if (groupActions()) {
+          <ng-template #groupActions let-rows let-value="value">
+            <button type="button" class="book">Book {{ value }}: {{ rows.length }}</button>
+          </ng-template>
+        }
+      </l8c-table>
     </div>
   `,
 })
@@ -136,6 +142,7 @@ class ColumnMenuHostComponent {
   readonly columns = signal(TIMESHEET_COLUMNS);
   readonly data = signal(TIMESHEET);
   readonly groupBy = signal<string | undefined>(undefined);
+  readonly groupActions = signal(false);
   readonly columnLines = signal(false);
   readonly columnState = signal<TableColumnState | null>(null);
   readonly labels = signal<Partial<TableColumnMenuLabels> | null>(null);
@@ -744,10 +751,12 @@ describe('L8cTableComponent', () => {
       expect(warn).toHaveBeenCalledTimes(1);
     });
 
-    it('groups by the groupBy column when groupValue is not a function', () => {
+    it('groups by the groupBy column when groupValue is not a function and warns', () => {
       render({ columns: BOOKING_COLUMNS, data: BOOKINGS, groupBy: 'day', groupValue: 'type' });
 
+      expect(component.groupValue()).toBeUndefined();
       expect(fixture.nativeElement.querySelectorAll('tbody').length).toBe(3);
+      expect(warn).toHaveBeenCalledTimes(1);
     });
 
     it('reads an unknown columnLines value as off and warns', () => {
@@ -1093,6 +1102,28 @@ describe('L8cTableComponent column menu', () => {
     host.detectChanges();
   };
   const openMenu = (): void => click(trigger());
+  const observeTableResizes = () => {
+    const observer = {
+      resize: (): void => undefined,
+      observed: [] as Element[],
+      disconnect: vi.fn(),
+    };
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          observer.resize = callback;
+        }
+        observe(target: Element): void {
+          observer.observed.push(target);
+        }
+        disconnect(): void {
+          observer.disconnect();
+        }
+      },
+    );
+    return observer;
+  };
 
   beforeEach(() => {
     host = TestBed.createComponent(ColumnMenuHostComponent);
@@ -1103,6 +1134,7 @@ describe('L8cTableComponent column menu', () => {
   afterEach(() => {
     host.nativeElement.remove();
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it('should show the default columns without a column state, with the button in the header field of the row actions', () => {
@@ -1166,6 +1198,48 @@ describe('L8cTableComponent column menu', () => {
     host.detectChanges();
 
     expect(panel()).toBeNull();
+  });
+
+  it.each<{ name: string; move: (tableResizes: { resize: () => void }) => void }>([
+    {
+      name: 'an area around the table scrolls',
+      move: () => host.nativeElement.dispatchEvent(new Event('scroll')),
+    },
+    { name: 'the window changes its size', move: () => window.dispatchEvent(new Event('resize')) },
+    {
+      name: 'the table changes its size',
+      move: (tableResizes) => tableResizes.resize(),
+    },
+  ])('should keep the panel below the button when $name', ({ move }) => {
+    const tableResizes = observeTableResizes();
+    openMenu();
+    vi.spyOn(trigger(), 'getBoundingClientRect').mockReturnValue({
+      top: 200,
+      bottom: 232,
+      right: 400,
+    } as DOMRect);
+
+    move(tableResizes);
+
+    expect(tableResizes.observed).toEqual([query('table')]);
+    expect(panel()!.style.top).toBe('238px');
+  });
+
+  it('should stop following the button when the panel closes', () => {
+    const tableResizes = observeTableResizes();
+    const documentListens = vi.spyOn(document, 'addEventListener');
+    const documentUnlistens = vi.spyOn(document, 'removeEventListener');
+    const windowListens = vi.spyOn(window, 'addEventListener');
+    const windowUnlistens = vi.spyOn(window, 'removeEventListener');
+    openMenu();
+    const onScroll = documentListens.mock.calls.find(([type]) => type === 'scroll')![1];
+    const onResize = windowListens.mock.calls.find(([type]) => type === 'resize')![1];
+
+    press('Escape');
+
+    expect(documentUnlistens).toHaveBeenCalledWith('scroll', onScroll, true);
+    expect(windowUnlistens).toHaveBeenCalledWith('resize', onResize);
+    expect(tableResizes.disconnect).toHaveBeenCalledTimes(1);
   });
 
   it('should hide a column whose checkbox is unticked and show it unticked in the panel', () => {
@@ -1316,7 +1390,34 @@ describe('L8cTableComponent column menu', () => {
     expect(query('.column-menu-footer button').textContent!.trim()).toBe('Spalten zurücksetzen');
   });
 
-  it('should put the button in the header field of the group action, or in an empty last column without actions', () => {
+  it.each([
+    {
+      name: 'which it shares with the row actions',
+      columns: TIMESHEET_COLUMNS,
+      heading: 'th.column-menu-heading[colspan="2"]',
+    },
+    {
+      name: 'of its own when there are no row actions',
+      columns: TIMESHEET_COLUMNS.slice(0, 6),
+      heading: 'td.group-actions-heading.column-menu-heading',
+    },
+  ])(
+    'should put the button in the header field of the group action $name',
+    ({ columns, heading }) => {
+      host.componentInstance.groupBy.set('day');
+      host.componentInstance.groupActions.set(true);
+      host.componentInstance.columns.set(columns);
+      host.detectChanges();
+
+      expect(texts('tbody .book')).toEqual(['Book Mon: 2', 'Book Tue: 1']);
+      expect(query('thead tr > :last-child').matches(heading)).toBe(true);
+      expect(query('thead tr > :last-child .column-menu-button')).not.toBeNull();
+      expect(all('.column-menu-button').length).toBe(1);
+      expect(all('.column-menu-cell').length).toBe(0);
+    },
+  );
+
+  it('should put the button in an empty last column without row actions and without a group action', () => {
     host.componentInstance.columns.set(TIMESHEET_COLUMNS.slice(0, 6));
     host.detectChanges();
 

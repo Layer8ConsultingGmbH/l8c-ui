@@ -300,11 +300,13 @@
     }
 
     &.compact {
-      thead th.heading-cell {
+      thead th.heading-cell,
+      thead td.heading-cell {
         padding: 6px 8px;
       }
 
-      tbody td.body-cell {
+      tbody td.body-cell,
+      tbody th.body-cell {
         padding: 6px 8px;
       }
     }
