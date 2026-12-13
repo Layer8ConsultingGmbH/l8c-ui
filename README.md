@@ -83,7 +83,7 @@ import { L8cDatePickerComponent } from '@l8c/ui/forms/date-picker';
 
 | Component | Description |
 | --- | --- |
-| `l8c-button` | Button with actions (`primary`, `secondary`, `ghost`, `danger`, …), sizes, tones, optional icon and `pill` shape; projected content is a row of centred items 0.5rem apart, so an `l8c-icon` in the button text sits like the `icon` input |
+| `l8c-button` | Button with actions (`primary`, `secondary`, `ghost`, `danger`, …), sizes, tones, optional icon, `pill` shape and `raised` shadow; projected content is a row of centred items 0.5rem apart, so an `l8c-icon` in the button text sits like the `icon` input |
 | `l8c-card` | Content card container; header content next to the title, header actions, optional eyebrow and glass surface |
 | `l8c-input` / `l8c-number-input` | Text and number form fields |
 | `l8c-checkbox` / `l8c-radio` | Selection controls |
@@ -152,6 +152,14 @@ Content with `slot="title-addon"` sits next to the card title, left-aligned, and
 <l8c-button icon="search" size="mini" pill ariaLabel="Search" />
 <l8c-button action="ghost" size="mini" pill>DE</l8c-button>
 <l8c-button action="primary" size="mini" pill>Sign in</l8c-button>
+```
+
+### Raised buttons for page and section actions
+
+`raised` lays a soft shadow in the accent color under `l8c-button`: `0 4px 14px` at 0.36 and `0 1px 3px` at 0.24 of `--primary-rgb`. The shadow stays on hover and takes the place of the glow of `active`; keyboard focus on an icon-only button shows its focus ring together with it. A disabled button has no shadow. The one main action of a page, right of the page title, and the action of a table section, right of its heading, are primary pill buttons with an icon and `raised`.
+
+```html
+<l8c-button action="primary" icon="plus" pill raised>Add item</l8c-button>
 ```
 
 ### Section tabs
@@ -460,7 +468,7 @@ closed: TimelineClosedDay[] = [{ date: '2027-03-19', label: 'Office closed' }];
 
 ### Toasts
 
-`L8cToastService` (provided in root) holds the toasts; `l8c-toast-container` renders them fixed top right below the top navigation, oldest first. Place the container once in the app shell, outside any layout switch, so toasts show on every page and survive navigation.
+`L8cToastService` (provided in root) holds the toasts; `l8c-toast-container` renders them fixed below the top navigation, top right by default, oldest first. Place the container once in the app shell, outside any layout switch, so toasts show on every page and survive navigation.
 
 ```ts
 import { L8cToastContainerComponent, L8cToastService } from '@l8c/ui';
@@ -487,6 +495,7 @@ export class SaveBarComponent {
 - `info(message, duration?)` and `success(message, duration?)` close after `DEFAULT_TOAST_DURATION` (2600 ms); `setDuration(ms)` changes the default for the app, e.g. from its runtime configuration.
 - `error(message)` stays until the user dismisses it, so it cannot vanish unread; only error toasts have a dismiss button, whose accessible name and tooltip is the container's `dismissLabel`.
 - `role="status"` for info and success, `role="alert"` for errors. Toasts let clicks through to the page; only the dismiss button takes them.
+- `position="top-center"` centres the container below the top navigation instead and stacks the toasts in the middle, so a message appears in the upper third in the middle of the screen. Centred toasts are as wide as at the top right: up to 420px, on a narrow screen the viewport less `--spacing-lg` on each side.
 - Messages are finished strings: pass translated values from the host app.
 
 ## Theming

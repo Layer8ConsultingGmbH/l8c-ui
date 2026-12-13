@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { L8cToastContainerComponent } from './toast-container.component';
 import { L8cToastService } from './toast.service';
+import { spyOnConsoleWarn } from '../../testing/console-warn';
 
 describe('L8cToastContainerComponent', () => {
   let fixture: ComponentFixture<L8cToastContainerComponent>;
@@ -10,6 +11,18 @@ describe('L8cToastContainerComponent', () => {
     Array.from(fixture.nativeElement.querySelectorAll('l8c-toast'));
   const dismissButton = (toast: HTMLElement): HTMLButtonElement | null =>
     toast.querySelector('.toast-dismiss button');
+  const placement = () => {
+    const style = getComputedStyle(fixture.nativeElement);
+    return {
+      top: style.top,
+      left: style.left,
+      right: style.right,
+      marginInline: style.marginInline,
+      width: style.width,
+      maxWidth: style.maxWidth,
+      alignItems: style.alignItems,
+    };
+  };
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -23,6 +36,35 @@ describe('L8cToastContainerComponent', () => {
   it('should create', () => {
     expect(fixture.componentInstance).toBeTruthy();
     expect(toasts()).toEqual([]);
+  });
+
+  it('shows the toasts top right below the top navigation by default', () => {
+    expect(fixture.nativeElement.getAttribute('data-position')).toBe('top-right');
+    expect(placement()).toEqual({
+      top: 'calc(var(--top-nav-min-height, 64px) + 12px)',
+      left: '',
+      right: 'var(--spacing-lg, 20px)',
+      marginInline: '',
+      width: '',
+      maxWidth: 'calc(100vw - 2 * var(--spacing-lg, 20px))',
+      alignItems: 'flex-end',
+    });
+  });
+
+  it('centres the toasts below the top navigation with position top-center', () => {
+    fixture.componentRef.setInput('position', 'top-center');
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.getAttribute('data-position')).toBe('top-center');
+    expect(placement()).toEqual({
+      top: 'calc(var(--top-nav-min-height, 64px) + 12px)',
+      left: '0px',
+      right: '0px',
+      marginInline: 'auto',
+      width: 'fit-content',
+      maxWidth: 'calc(100vw - 2 * var(--spacing-lg, 20px))',
+      alignItems: 'center',
+    });
   });
 
   it('shows the toasts oldest first with their tone and message', () => {
@@ -102,5 +144,18 @@ describe('L8cToastContainerComponent', () => {
 
     expect(document.activeElement).toBe(button);
     button.remove();
+  });
+
+  describe('input validation', () => {
+    const warn = spyOnConsoleWarn();
+
+    it('falls back to top-right for an unknown position', () => {
+      fixture.componentRef.setInput('position', 'bottom-left');
+      fixture.detectChanges();
+
+      expect(fixture.componentInstance.position()).toBe('top-right');
+      expect(fixture.nativeElement.getAttribute('data-position')).toBe('top-right');
+      expect(warn).toHaveBeenCalledTimes(1);
+    });
   });
 });

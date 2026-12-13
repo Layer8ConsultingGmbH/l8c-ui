@@ -199,6 +199,25 @@ button {
   box-shadow: 0 0 2px var(--primary, #2a7ab8);
 }
 
+// Raised: a soft shadow in the accent color under the button, also on hover and when active;
+// keyboard focus on an icon-only button shows its focus ring together with the shadow
+.btn-raised:not(:disabled) {
+  --_raised-shadow:
+    0 4px 14px rgba(var(--primary-rgb, 42, 122, 184), 0.36),
+    0 1px 3px rgba(var(--primary-rgb, 42, 122, 184), 0.24);
+
+  &,
+  &:hover {
+    box-shadow: var(--_raised-shadow);
+  }
+
+  &.btn-icon-only:focus-visible {
+    box-shadow:
+      var(--shadow-focus, 0 0 0 3px rgba(var(--primary-rgb, 42, 122, 184), 0.25)),
+      var(--_raised-shadow);
+  }
+}
+
 // Fully rounded ends; last in the file, so it also rounds the icon-only variant into a circle
 .btn-pill {
   border-radius: var(--radius-pill, 999px);

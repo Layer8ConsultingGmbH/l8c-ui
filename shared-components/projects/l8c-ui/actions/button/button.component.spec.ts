@@ -87,6 +87,53 @@ describe('L8cButtonComponent', () => {
     expect(getComputedStyle(button()).borderRadius).toContain('--radius-pill');
   });
 
+  it('lays the accent shadow of the design under a raised button, also as a bare attribute', () => {
+    fixture.componentRef.setInput('action', 'primary');
+    fixture.componentRef.setInput('pill', true);
+    fixture.componentRef.setInput('raised', '');
+    fixture.detectChanges();
+
+    const style = getComputedStyle(button());
+    expect(component.raised()).toBe(true);
+    expect(button().classList.contains('btn-raised')).toBe(true);
+    expect(style.boxShadow).toBe('var(--_raised-shadow)');
+    expect(style.getPropertyValue('--_raised-shadow')).toBe(
+      '0 4px 14px rgba(var(--primary-rgb, 42, 122, 184), 0.36), ' +
+        '0 1px 3px rgba(var(--primary-rgb, 42, 122, 184), 0.24)',
+    );
+  });
+
+  it.each([
+    ['no shadow without raised', { action: 'primary', pill: true }, ''],
+    ['no shadow under a raised button while disabled', { raised: true, disabled: true }, ''],
+    [
+      'the raised shadow in place of the active glow',
+      { action: 'secondary', active: true, raised: true },
+      'var(--_raised-shadow)',
+    ],
+  ])('shows %s', (_name, inputs: Record<string, unknown>, boxShadow) => {
+    for (const [name, value] of Object.entries(inputs)) {
+      fixture.componentRef.setInput(name, value);
+    }
+    fixture.detectChanges();
+
+    expect(getComputedStyle(button()).boxShadow).toBe(boxShadow);
+  });
+
+  it('keeps the focus ring of a raised icon-only button reached with Tab together with the shadow', () => {
+    fixture.componentRef.setInput('icon', 'plus');
+    fixture.componentRef.setInput('raised', true);
+    fixture.detectChanges();
+
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab' }));
+    button().focus();
+
+    expect(getComputedStyle(button()).boxShadow).toBe(
+      'var(--shadow-focus, 0 0 0 3px rgba(var(--primary-rgb, 42, 122, 184), 0.25)), ' +
+        'var(--_raised-shadow)',
+    );
+  });
+
   it('should render no icon by default', () => {
     expect(fixture.nativeElement.querySelector('l8c-icon')).toBeNull();
     expect(button().classList.contains('btn-icon-only')).toBe(false);
@@ -230,10 +277,13 @@ describe('L8cButtonComponent', () => {
       expect(warn).toHaveBeenCalledTimes(1);
     });
 
-    it('rejects other text for disabled', () => {
-      fixture.componentRef.setInput('disabled', 'yes');
+    it.each([
+      ['disabled', () => button().disabled],
+      ['raised', () => button().classList.contains('btn-raised')],
+    ])('rejects other text for %s', (name, isOn) => {
+      fixture.componentRef.setInput(name, 'yes');
       fixture.detectChanges();
-      expect(button().disabled).toBe(false);
+      expect(isOn()).toBe(false);
       expect(warn).toHaveBeenCalledTimes(1);
     });
   });
