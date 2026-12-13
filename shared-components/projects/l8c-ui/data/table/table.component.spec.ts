@@ -1,7 +1,13 @@
 ﻿import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { L8cTableComponent } from './table.component';
-import { ColumnSort, TableColumn, PageableData } from './table.model';
+import {
+  ColumnSort,
+  TableColumn,
+  TableColumnMenuLabels,
+  TableColumnState,
+  PageableData,
+} from './table.model';
 import { spyOnConsoleWarn } from '../../testing/console-warn';
 
 interface Booking {
@@ -70,6 +76,88 @@ class GroupedTableHostComponent {
     this.data.set(
       BOOKINGS.filter((row) => String(row[key]).toLowerCase().includes(value.toLowerCase())),
     );
+  }
+}
+
+interface TimesheetRow {
+  id: number;
+  day: string;
+  project: string;
+  time: string;
+  hours: number;
+  role: string;
+  note: string;
+}
+
+const TIMESHEET: TimesheetRow[] = [
+  { id: 1, day: 'Mon', project: 'Alpha', time: '09:00', hours: 4, role: 'Lead', note: 'Review' },
+  { id: 2, day: 'Mon', project: 'Beta', time: '13:00', hours: 3, role: 'Dev', note: 'Planning' },
+  { id: 3, day: 'Tue', project: 'Alpha', time: '09:00', hours: 8, role: 'Dev', note: 'Review' },
+];
+
+const TIMESHEET_COLUMNS: TableColumn[] = [
+  { key: 'day', label: 'Day', fixed: true },
+  { key: 'project', label: 'Project' },
+  { key: 'time', label: 'Time' },
+  { key: 'hours', label: 'Hours', cellType: 'number' },
+  { key: 'role', label: 'Role' },
+  { key: 'note', label: 'Note', sortable: true, filterable: true },
+  { key: 'actions', label: 'Edit or delete', cellType: 'action' },
+];
+
+@Component({
+  imports: [L8cTableComponent],
+  template: `
+    <div (keydown)="keysAroundTable.push($event.key)">
+      <l8c-table
+        [columns]="columns()"
+        [data]="data()"
+        [groupBy]="groupBy()"
+        [columnLines]="columnLines()"
+        columnMenu
+        [(columnState)]="columnState"
+        [columnMenuLabels]="labels()"
+        (sortChanged)="sort($event)"
+        (filterChanged)="filter($event)"
+      />
+    </div>
+  `,
+})
+class ColumnMenuHostComponent {
+  readonly columns = signal(TIMESHEET_COLUMNS);
+  readonly data = signal(TIMESHEET);
+  readonly groupBy = signal<string | undefined>(undefined);
+  readonly columnLines = signal(false);
+  readonly columnState = signal<TableColumnState | null>(null);
+  readonly labels = signal<Partial<TableColumnMenuLabels> | null>(null);
+  readonly keysAroundTable: string[] = [];
+  private filters: Record<string, string> = {};
+  private sorting: { column: string; direction: ColumnSort } = { column: '', direction: 'none' };
+
+  sort(sorting: { column: string; direction: ColumnSort }): void {
+    this.sorting = sorting;
+    this.show();
+  }
+
+  filter({ column, value }: { column: string; value: string }): void {
+    this.filters = { ...this.filters, [column]: value };
+    this.show();
+  }
+
+  private show(): void {
+    const { column, direction } = this.sorting;
+    const key = column as keyof TimesheetRow;
+    const rows = TIMESHEET.filter((row) =>
+      Object.entries(this.filters).every(([name, value]) =>
+        String(row[name as keyof TimesheetRow])
+          .toLowerCase()
+          .includes(value.toLowerCase()),
+      ),
+    );
+    if (direction !== 'none') {
+      rows.sort((a, b) => String(a[key]).localeCompare(String(b[key])));
+    }
+    this.data.set(direction === 'desc' ? rows.reverse() : rows);
   }
 }
 
@@ -213,6 +301,21 @@ describe('L8cTableComponent', () => {
     expect(root.classList).toContain('grid-lines');
     expect(lined('thead tr > *')).toEqual([false, true, true, true]);
     expect(lined('tbody tr:first-child > *')).toEqual([false, true, true, true]);
+  });
+
+  it('should render no column menu without columnMenu and show every column, whatever columnState and defaultHidden say', () => {
+    render({
+      columns: TIMESHEET_COLUMNS.map((column) => ({ ...column, defaultHidden: true })),
+      data: TIMESHEET,
+      columnState: { order: ['note', 'role'], hidden: ['project'] },
+    });
+
+    expect(fixture.nativeElement.querySelector('.column-menu-button')).toBeNull();
+    expect(
+      Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('thead th')).map((cell) =>
+        cell.textContent!.trim(),
+      ),
+    ).toEqual(['Day', 'Project', 'Time', 'Hours', 'Role', 'Note', 'Edit or delete']);
   });
 
   describe('sorting', () => {
@@ -456,6 +559,34 @@ describe('L8cTableComponent', () => {
       expect(component.groupActionsWidth()).toBeUndefined();
       expect(warn).toHaveBeenCalledTimes(1);
     });
+
+    it('reads an unknown columnMenu value as off and warns', () => {
+      render({ columns: TIMESHEET_COLUMNS, columnMenu: 'maybe' });
+
+      expect(component.columnMenu()).toBe(false);
+      expect(fixture.nativeElement.querySelector('.column-menu-button')).toBeNull();
+      expect(warn).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      { name: 'a list of keys', columnState: ['role'] },
+      { name: 'a state without hidden', columnState: { order: ['role'] } },
+    ])('shows the default columns for $name as columnState and warns', ({ columnState }) => {
+      render({ columns: TIMESHEET_COLUMNS, columnMenu: true, columnState });
+
+      expect(component.columnState()).toBeNull();
+      expect(fixture.nativeElement.querySelectorAll('thead th').length).toBe(7);
+      expect(warn).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps the English texts for columnMenuLabels that are no object and warns', () => {
+      render({ columns: TIMESHEET_COLUMNS, columnMenu: true, columnMenuLabels: 'Spalten' });
+
+      expect(fixture.nativeElement.querySelector('.column-menu-button').textContent.trim()).toBe(
+        'Columns',
+      );
+      expect(warn).toHaveBeenCalledTimes(1);
+    });
   });
 });
 
@@ -639,5 +770,291 @@ describe('L8cTableComponent row groups', () => {
     expect(root.classList).toContain('grouped');
     expect(root.classList).toContain('grid-lines');
     expect(all('tbody .spans-group').length).toBe(6);
+  });
+});
+
+describe('L8cTableComponent column menu', () => {
+  let host: ComponentFixture<ColumnMenuHostComponent>;
+
+  const query = <E extends Element = HTMLElement>(selector: string): E =>
+    host.nativeElement.querySelector(selector);
+  const all = (selector: string): HTMLElement[] =>
+    Array.from(host.nativeElement.querySelectorAll(selector));
+  const texts = (selector: string): string[] =>
+    all(selector).map((cell) => cell.textContent!.trim());
+  const trigger = (): HTMLButtonElement => query('.column-menu-button');
+  const panel = (): HTMLElement | null => query('.column-menu-panel');
+  const item = (label: string): HTMLElement =>
+    all('.column-menu-item').find((row) => row.textContent!.includes(label))!;
+  const moveButton = (key: string, direction: 'up' | 'down'): HTMLButtonElement =>
+    query(`[data-move="${direction}"][data-column="${key}"] button`);
+  const press = (key: string): void => {
+    panel()!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    host.detectChanges();
+  };
+  const click = (element: HTMLElement): void => {
+    element.click();
+    host.detectChanges();
+  };
+  const dispatch = (type: string, target: Element): void => {
+    target.dispatchEvent(new Event(type, { bubbles: true, cancelable: true }));
+    host.detectChanges();
+  };
+  const openMenu = (): void => click(trigger());
+
+  beforeEach(() => {
+    host = TestBed.createComponent(ColumnMenuHostComponent);
+    document.body.appendChild(host.nativeElement);
+    host.detectChanges();
+  });
+
+  afterEach(() => {
+    host.nativeElement.remove();
+    vi.restoreAllMocks();
+  });
+
+  it('should show the default columns without a column state, with the button in the header field of the row actions', () => {
+    expect(texts('thead th')).toEqual([
+      'Day',
+      'Project',
+      'Time',
+      'Hours',
+      'Role',
+      'Note',
+      'Edit or delete Columns',
+    ]);
+    expect(query('thead th:last-child .heading-label').classList).toContain('visually-hidden');
+    expect(query('thead th:last-child').classList).toContain('column-menu-heading');
+  });
+
+  it('should open a labelled dialog from a button that says whether it is open', () => {
+    expect(trigger().getAttribute('aria-haspopup')).toBe('dialog');
+    expect(trigger().getAttribute('aria-expanded')).toBe('false');
+    expect(trigger().title).toBe('Show, hide and order columns');
+
+    openMenu();
+
+    expect(trigger().getAttribute('aria-expanded')).toBe('true');
+    expect(panel()!.getAttribute('role')).toBe('dialog');
+    expect(trigger().getAttribute('aria-controls')).toBe(panel()!.id);
+    expect(query(`#${panel()!.getAttribute('aria-labelledby')}`).textContent!.trim()).toBe(
+      'Columns',
+    );
+    expect(document.activeElement).toBe(panel());
+    expect(texts('.column-menu-item')).toEqual(['Day', 'Project', 'Time', 'Hours', 'Role', 'Note']);
+  });
+
+  it('should close on Escape, put the focus back on the button and keep the key from the page around the table', () => {
+    openMenu();
+
+    press('Escape');
+
+    expect(panel()).toBeNull();
+    expect(trigger().getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(trigger());
+    expect(host.componentInstance.keysAroundTable).toEqual([]);
+  });
+
+  it.each([
+    {
+      name: 'a press outside it',
+      leave: () => dispatch('mousedown', document.body),
+    },
+    {
+      name: 'the focus leaving it',
+      leave: () =>
+        panel()!.dispatchEvent(
+          new FocusEvent('focusout', { bubbles: true, relatedTarget: document.body }),
+        ),
+    },
+  ])('should close on $name', ({ leave }) => {
+    openMenu();
+
+    leave();
+    host.detectChanges();
+
+    expect(panel()).toBeNull();
+  });
+
+  it('should hide a column whose checkbox is unticked and show it unticked in the panel', () => {
+    openMenu();
+
+    click(item('Role').querySelector('input')!);
+
+    expect(host.componentInstance.columnState()).toEqual({
+      order: ['day', 'project', 'time', 'hours', 'role', 'note'],
+      hidden: ['role'],
+    });
+    expect(texts('thead th')).not.toContain('Role');
+    expect(all('tbody tr:first-child td').length).toBe(6);
+    expect(item('Role').querySelector('input')!.checked).toBe(false);
+  });
+
+  it('should move a column one place up per click on Move up, name the button with the column and keep the focus on it', () => {
+    openMenu();
+    const moveUp = moveButton('hours', 'up');
+
+    expect(moveUp.getAttribute('aria-label')).toBe('Move Hours up');
+    click(moveUp);
+    click(moveButton('hours', 'up'));
+
+    expect(texts('thead th').slice(0, 4)).toEqual(['Day', 'Hours', 'Project', 'Time']);
+    expect(texts('tbody tr:first-child td').slice(0, 4)).toEqual(['Mon', '4', 'Alpha', '09:00']);
+    expect(document.activeElement).toBe(moveButton('hours', 'down'));
+    expect(query('.column-menu-panel [role="status"]').textContent!.trim()).toBe(
+      'Hours: place 2 of 6',
+    );
+  });
+
+  it('should let a column dragged onto another row take its place', () => {
+    openMenu();
+
+    dispatch('dragstart', item('Time').querySelector('.column-menu-handle')!);
+    dispatch('dragover', item('Project'));
+    expect(item('Project').dataset['drop']).toBe('top');
+    dispatch('drop', item('Project'));
+
+    expect(texts('thead th').slice(0, 4)).toEqual(['Day', 'Time', 'Project', 'Hours']);
+  });
+
+  it('should list a fixed column with a ticked, disabled checkbox and a lock instead of a handle and move buttons', () => {
+    openMenu();
+    const day = item('Day');
+
+    expect(day.querySelector('input')!.checked).toBe(true);
+    expect(day.querySelector('input')!.disabled).toBe(true);
+    expect(day.querySelector('.column-menu-lock')!.getAttribute('aria-label')).toBe('Always shown');
+    expect(day.querySelector('.column-menu-handle')!.getAttribute('draggable')).toBeNull();
+    expect(day.querySelector('[data-move]')).toBeNull();
+    expect(moveButton('project', 'up').disabled).toBe(true);
+  });
+
+  it('should clear the filter and the sorting of a column it hides and show the rows the filter hid', () => {
+    const note: HTMLInputElement = query('.filter-input');
+    note.value = 'review';
+    note.dispatchEvent(new Event('input'));
+    click(query('[aria-label="Sort by Note"]'));
+    expect(all('tbody tr').length).toBe(2);
+
+    host.componentInstance.columnState.set({
+      order: ['day', 'project', 'time', 'hours', 'role', 'note'],
+      hidden: ['note'],
+    });
+    host.detectChanges();
+    host.componentInstance.columnState.set(null);
+    host.detectChanges();
+
+    expect(all('tbody tr').length).toBe(3);
+    expect(query<HTMLInputElement>('.filter-input').value).toBe('');
+    expect(query('[aria-label="Sort by Note"] l8c-icon').getAttribute('name')).toBe(
+      'chevrons-up-down',
+    );
+  });
+
+  it('should show the columns of the state from the app and reset them to the default with null', () => {
+    host.componentInstance.columnState.set({
+      order: ['note', 'project', 'day', 'time', 'role', 'hours'],
+      hidden: ['time'],
+    });
+    host.detectChanges();
+    openMenu();
+
+    expect(texts('thead th').slice(0, 5)).toEqual(['Day', 'Note', 'Project', 'Role', 'Hours']);
+    const reset = query<HTMLButtonElement>('.column-menu-footer button');
+    expect(reset.textContent!.trim()).toBe('Reset columns');
+    click(reset);
+
+    expect(host.componentInstance.columnState()).toBeNull();
+    expect(texts('thead th').slice(0, 6)).toEqual([
+      'Day',
+      'Project',
+      'Time',
+      'Hours',
+      'Role',
+      'Note',
+    ]);
+    expect(query<HTMLButtonElement>('.column-menu-footer button').disabled).toBe(true);
+    expect(document.activeElement).toBe(panel());
+  });
+
+  it('should keep the only column shown besides the fixed ones, its checkbox off with the reason', () => {
+    host.componentInstance.columnState.set({
+      order: ['day', 'project', 'time', 'hours', 'role', 'note'],
+      hidden: ['project', 'time', 'hours', 'role'],
+    });
+    host.detectChanges();
+    openMenu();
+
+    const note = item('Note');
+    expect(note.querySelector('input')!.disabled).toBe(true);
+    expect(note.querySelector('.column-menu-check')!.getAttribute('title')).toBe(
+      'At least one column stays visible',
+    );
+    expect(note.querySelector('.visually-hidden')!.textContent).toContain(
+      'At least one column stays visible',
+    );
+    expect(moveButton('note', 'up').disabled).toBe(false);
+  });
+
+  it('should write nothing to the storage of the browser', () => {
+    const setItem = vi.spyOn(Storage.prototype, 'setItem');
+    openMenu();
+
+    click(item('Role').querySelector('input')!);
+    click(moveButton('hours', 'up'));
+    click(query('.column-menu-footer button'));
+
+    expect(setItem).not.toHaveBeenCalled();
+  });
+
+  it('should show the texts the app passes and name the move buttons with them', () => {
+    host.componentInstance.labels.set({
+      button: 'Spalten',
+      title: 'Spalten anpassen',
+      moveUp: '{column} nach oben',
+      reset: 'Spalten zurücksetzen',
+    });
+    host.detectChanges();
+    openMenu();
+
+    expect(trigger().textContent!.trim()).toBe('Spalten');
+    expect(query('.column-menu-title').textContent!.trim()).toBe('Spalten anpassen');
+    expect(moveButton('hours', 'up').getAttribute('aria-label')).toBe('Hours nach oben');
+    expect(moveButton('hours', 'down').getAttribute('aria-label')).toBe('Move Hours down');
+    expect(query('.column-menu-footer button').textContent!.trim()).toBe('Spalten zurücksetzen');
+  });
+
+  it('should put the button in the header field of the group action, or in an empty last column without actions', () => {
+    host.componentInstance.columns.set(TIMESHEET_COLUMNS.slice(0, 6));
+    host.detectChanges();
+
+    expect(query('thead tr > :last-child').matches('td.column-menu-heading')).toBe(true);
+    expect(query('thead tr > :last-child .column-menu-button')).not.toBeNull();
+    expect(
+      all('tbody tr').every((row) => row.lastElementChild!.matches('td.column-menu-cell')),
+    ).toBe(true);
+
+    host.componentInstance.data.set([]);
+    host.detectChanges();
+    expect(query('.no-data-row td').getAttribute('colspan')).toBe('7');
+  });
+
+  it('should keep the group column fixed and draw the column lines between the columns shown', () => {
+    host.componentInstance.groupBy.set('day');
+    host.componentInstance.columnLines.set(true);
+    host.componentInstance.columns.set(
+      TIMESHEET_COLUMNS.map((column) => ({ ...column, fixed: false })),
+    );
+    host.componentInstance.columnState.set({
+      order: ['project', 'day', 'time', 'hours', 'role', 'note'],
+      hidden: ['project'],
+    });
+    host.detectChanges();
+    const lined = (row: Element): boolean[] =>
+      Array.from(row.children).map((cell) => cell.classList.contains('column-line'));
+
+    expect(texts('thead th').slice(0, 2)).toEqual(['Day', 'Time']);
+    expect(lined(query('thead tr'))).toEqual([false, true, true, true, true, true]);
+    expect(query('tbody th[scope="rowgroup"]').classList).toContain('group-edge');
   });
 });

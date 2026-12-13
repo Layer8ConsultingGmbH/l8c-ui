@@ -67,7 +67,7 @@ The groups are folders, not entry points: there is no `@l8c/ui/forms`.
 | `feedback` | `@l8c/ui/feedback/dialog`, `confirm-dialog`, `toast` (`l8c-toast`, `l8c-toast-container`, `L8cToastService`), `tooltip` (`l8cTooltip`), `spinner`, `status` (`StatusTone`, `WorkflowStatus`) |
 | `notifications` | `@l8c/ui/notifications/notification-badge` (`NotificationBadgeTone`), `notification-list` (`NotificationItem`, `NotificationTone`, `NotificationListLang`, `formatNotificationDate`), `notification-settings` (`NotificationSettingsEvent`, `NotificationSettingsChannel`, `NotificationSettingsValue`, `NotificationSettingChange`), `notification-center` |
 | `navigation` | `@l8c/ui/navigation/side-nav` (`SideNavItem`, `SideNavSubItem`), `navigation-bar` (`NavigationBarType`), `tabs` (`TabItem`, `TabsSize`), `account-menu` (`AccountMenuOption`, `AccountMenuButton`), `product-switcher` (`PlatformProduct`) |
-| `data` | `@l8c/ui/data/table` (`TableColumn`, `PageableData`, `CellType`, `ColumnSort`, `CellBadge`, `TableGroupActionsContext`), `pagination` (`PageChangeEvent`), `timeline` (`TimelineLevel`, `TimelineState`, `TimelineEntry`, `TimelineRow`, `TimelineClosedDay`), `copy-field` |
+| `data` | `@l8c/ui/data/table` (`TableColumn`, `PageableData`, `CellType`, `ColumnSort`, `CellBadge`, `TableGroupActionsContext`, `TableColumnState`, `TableColumnMenuLabels`), `pagination` (`PageChangeEvent`), `timeline` (`TimelineLevel`, `TimelineState`, `TimelineEntry`, `TimelineRow`, `TimelineClosedDay`), `copy-field` |
 | `display` | `@l8c/ui/display/card`, `carousel` (`l8c-carousel`, `l8c-carousel-slide`), `icon` (`IconName`, `isIconName`) |
 | `brand` | `@l8c/ui/brand/brand-model` (`BrandConfig`, `applyBrand`, `readBrandDefaults`, `mergeBrandConfig`, `compactBrandConfig`, `hexToRgb`, token lists), `@l8c/ui/brand/brand-editor` (`BRAND_EDITOR_LABELS`, `mergeBrandEditorLabels`) |
 | `internal` | `@l8c/ui/internal` (input validation) and `@l8c/ui/internal/picker` (helpers of the pickers). Not part of the public API and may change in any release |
@@ -91,7 +91,7 @@ import { L8cDatePickerComponent } from '@l8c/ui/forms/date-picker';
 | `l8c-radio-group` | A required choice between a few options as one form field: label, radios, hint or error |
 | `l8c-select` / `l8c-dropdown` | Option pickers |
 | `l8c-search-field` | Search input |
-| `l8c-table` | Data table with sorting and pageable data; rows can share a group cell and a group action, column lines and a sticky header on request |
+| `l8c-table` | Data table with sorting and pageable data; rows can share a group cell and a group action, column lines, a sticky header and a column menu in which people show, hide and order the columns on request |
 | `l8c-pagination` | Pagination controls |
 | `l8c-timeline` | Availability of a team over a period, one row per person: present, absent and requested on half days |
 | `l8c-carousel` / `l8c-carousel-slide` | Slide carousel |
@@ -392,6 +392,43 @@ columns: TableColumn[] = [
   { key: 'hours', label: 'Hours', cellType: 'number', sortable: true },
   { key: 'actions', label: '', cellType: 'action', width: '76px' },
 ];
+```
+
+**Column menu** (`columnMenu`): people show, hide and order the columns, and the app keeps their choice. A button *Columns* with the `settings` icon stands centred in the header field over the action columns: the last action column, the group action, or both where they share one header cell. The label of that column is then read by screen readers only. A table without actions gets an empty last column for the button. Off by default; without it the table renders as before.
+
+- The panel opens under the button, right-aligned with it and 320px wide (the window less 16px on a phone), or above it when there is more room there; it scrolls inside when the window is too low. It lists one row per column in the current order: a checkbox, a drag handle and the buttons Move up and Move down, named with the column ("Move Hours up"). Below the list stand a note and *Reset columns*. Action columns are not in it and keep their place.
+- It is a non-modal dialog labelled by its title and takes the focus when it opens. Escape closes it and puts the focus back on the button; the key goes no further, so a dialog around the table stays open. A press outside the panel or Tab out of it closes it too. It lies in the top layer and follows its button while the page scrolls, so neither the border of the table, its sideways scroll nor a stuck header cuts or covers it.
+- Dragging a row by its handle onto another row gives the column that row's place. After Move up or Move down the focus stays on the button, or goes to the other one at the end of the list, and screen readers hear the new place ("Hours: place 2 of 6"). The place counts every row of the panel, hidden and fixed columns included.
+- Hiding a column clears its filter and the sorting by it, so no row is missing without a visible reason: the table reports `filterChanged` with an empty value and `sortChanged` with `none`. This holds whatever hides the column: its checkbox, *Reset columns* or a new `columnState`.
+- `fixed: true` on a column keeps it shown and in place: the panel lists it with a ticked, disabled checkbox and a lock, without handle and move buttons, and the other columns move around it. The `groupBy` column is always fixed. Besides the fixed columns at least one column stays shown: the checkbox of the only one shown is off ("At least one column stays visible").
+- `defaultHidden: true` hides a column until the person shows it. Like `columnState` it applies only with `columnMenu`, as without the menu nobody could show the column again.
+- The table keeps no column state of its own and writes nothing to the browser. It shows `columnState` (`{ order, hidden }` in column keys, `null` for the default) and reports every change with `columnStateChange`: `order` lists the columns of the menu, `hidden` the hidden ones. *Reset columns*, off while the table shows the default, reports `null`, so the app deletes what it kept. `[(columnState)]` binds both. A state from an older version of the app is used as far as it fits: keys the table does not know are ignored, and a new column appears at its default place.
+- `columnMenuLabels` passes the texts in another language; a text left out keeps its English default: `button`, `buttonTitle`, `title`, `hint`, `moveUp` and `moveDown` (with `{column}`), `moved` (with `{column}`, `{place}` and `{count}`), `fixed`, `lastShown`, `note` and `reset`.
+- Column lines and the hover bar of a group follow the columns that are shown.
+
+```html
+<l8c-table
+  [columns]="columns"
+  [data]="bookings"
+  groupBy="day"
+  columnMenu
+  [columnState]="columnState()"
+  (columnStateChange)="saveColumns($event)"
+/>
+```
+
+```ts
+columns: TableColumn[] = [
+  { key: 'day', label: 'Day' },
+  { key: 'hours', label: 'Hours', cellType: 'number' },
+  { key: 'role', label: 'Role' },
+  { key: 'break', label: 'Break', defaultHidden: true },
+];
+columnState = signal<TableColumnState | null>(null);
+
+saveColumns(state: TableColumnState | null): void {
+  this.columnState.set(state);
+}
 ```
 
 ### Timeline

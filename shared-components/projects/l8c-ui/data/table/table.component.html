@@ -15,7 +15,7 @@
     >
       @if (hasGroupActions()) {
         <colgroup>
-          @for (column of columns(); track column.key) {
+          @for (column of shownColumns(); track column.key) {
             <col [style.width]="column.width" />
           }
           <col [style.width]="groupActionsColumnWidth()" />
@@ -23,7 +23,7 @@
       }
       <thead>
         <tr class="heading-row">
-          @for (column of columns(); track column.key; let first = $first; let last = $last) {
+          @for (column of shownColumns(); track column.key; let first = $first; let last = $last) {
             <th
               [style.width]="column.width"
               [attr.colspan]="last && groupActionsJoinRowActions() ? 2 : null"
@@ -32,12 +32,17 @@
               [class.align-left]="column.align === 'left'"
               [class.align-center]="column.align === 'center'"
               [class.align-right]="column.align === 'right'"
+              [class.column-menu-heading]="last && columnMenuPlace() === 'actions'"
               class="heading-cell"
             >
               <div class="heading-content">
                 <div class="heading-row-content">
                   <div class="heading-text">
-                    <span class="heading-label">{{ column.label }}</span>
+                    <span
+                      class="heading-label"
+                      [class.visually-hidden]="last && columnMenuPlace() === 'actions'"
+                      >{{ column.label }}</span
+                    >
                     @if (column.subtitle) {
                       <span class="heading-subtitle">{{ column.subtitle }}</span>
                     }
@@ -81,6 +86,10 @@
                       }
                     </div>
                   }
+
+                  @if (last && columnMenuPlace() === 'actions') {
+                    <ng-container *ngTemplateOutlet="columnMenuControl" />
+                  }
                 </div>
               </div>
 
@@ -102,8 +111,22 @@
             <td
               class="heading-cell group-actions-heading"
               [class.column-line]="columnLines()"
+              [class.column-menu-heading]="columnMenuPlace() === 'group-actions'"
               [style.top]="headerTop()"
-            ></td>
+            >
+              @if (columnMenuPlace() === 'group-actions') {
+                <ng-container *ngTemplateOutlet="columnMenuControl" />
+              }
+            </td>
+          }
+          @if (columnMenuPlace() === 'own') {
+            <td
+              class="heading-cell column-menu-heading"
+              [class.column-line]="columnLines()"
+              [style.top]="headerTop()"
+            >
+              <ng-container *ngTemplateOutlet="columnMenuControl" />
+            </td>
           }
         </tr>
       </thead>
@@ -155,7 +178,7 @@
 
 <ng-template #bodyRow let-row let-index="index" let-group="group" let-groupRow="groupRow">
   <tr class="body-row" (click)="onRowClick(row)" [attr.data-index]="index">
-    @for (column of columns(); track column.key; let last = $last; let first = $first) {
+    @for (column of shownColumns(); track column.key; let last = $last; let first = $first) {
       @if (group && column.key === groupBy()) {
         @if (groupRow === 0) {
           <th
@@ -205,7 +228,136 @@
         }
       </td>
     }
+    @if (columnMenuPlace() === 'own') {
+      <td class="body-cell column-menu-cell" [class.column-line]="columnLines()"></td>
+    }
   </tr>
+</ng-template>
+
+<ng-template #columnMenuControl>
+  <span
+    #columnMenuRoot
+    class="column-menu"
+    (keydown)="onColumnMenuKeydown($event)"
+    (focusout)="onColumnMenuFocusOut($event)"
+  >
+    <button
+      #columnMenuButton
+      type="button"
+      class="column-menu-button"
+      [class.open]="columnMenuOpen()"
+      aria-haspopup="dialog"
+      [attr.aria-expanded]="columnMenuOpen()"
+      [attr.aria-controls]="columnMenuOpen() ? columnMenuId : null"
+      [title]="columnMenuText().buttonTitle"
+      (click)="toggleColumnMenu()"
+    >
+      <l8c-icon name="settings" [size]="14" />
+      {{ columnMenuText().button }}
+    </button>
+    @if (columnMenuOpen()) {
+      <div
+        #columnMenuPanel
+        class="column-menu-panel"
+        popover="manual"
+        role="dialog"
+        tabindex="-1"
+        [id]="columnMenuId"
+        [attr.aria-labelledby]="columnMenuId + '-title'"
+      >
+        <div class="column-menu-title" [id]="columnMenuId + '-title'">
+          {{ columnMenuText().title }}
+        </div>
+        @if (columnMenuText().hint) {
+          <p class="column-menu-hint">{{ columnMenuText().hint }}</p>
+        }
+        <ul class="column-menu-list">
+          @for (entry of columnMenuEntries(); track entry.key) {
+            <li
+              class="column-menu-item"
+              [class.dragged]="columnDrag()?.key === entry.key"
+              [attr.data-drop]="columnDropEdge(entry.key)"
+              (dragover)="onColumnDragOver($event, entry)"
+              (drop)="onColumnDrop($event, entry)"
+            >
+              <span
+                class="column-menu-handle"
+                aria-hidden="true"
+                [class.fixed]="entry.fixed"
+                [attr.draggable]="entry.fixed ? null : 'true'"
+                (dragstart)="onColumnDragStart($event, entry.key)"
+                (dragend)="columnDrag.set(null)"
+              >
+                <l8c-icon name="grip-vertical" [size]="16" />
+              </span>
+              <span
+                class="column-menu-check"
+                [attr.title]="entry.lastShown ? columnMenuText().lastShown : null"
+              >
+                <l8c-checkbox
+                  [checked]="entry.shown"
+                  [disabled]="entry.fixed || entry.lastShown"
+                  (checkedChange)="toggleColumn(entry.key, $event)"
+                >
+                  {{ entry.label }}
+                  @if (entry.lastShown) {
+                    <span class="visually-hidden">({{ columnMenuText().lastShown }})</span>
+                  }
+                </l8c-checkbox>
+              </span>
+              @if (entry.fixed) {
+                <span
+                  class="column-menu-lock"
+                  role="img"
+                  [attr.aria-label]="columnMenuText().fixed"
+                  [title]="columnMenuText().fixed"
+                >
+                  <l8c-icon name="lock" [size]="14" />
+                </span>
+              } @else {
+                <span class="column-menu-moves">
+                  <l8c-button
+                    icon="arrow-up"
+                    size="mini"
+                    data-move="up"
+                    [attr.data-column]="entry.key"
+                    [ariaLabel]="columnMoveLabel(columnMenuText().moveUp, entry)"
+                    [attr.title]="columnMoveLabel(columnMenuText().moveUp, entry)"
+                    [disabled]="entry.first"
+                    (clicked)="moveColumn(entry.key, -1)"
+                  />
+                  <l8c-button
+                    icon="arrow-down"
+                    size="mini"
+                    data-move="down"
+                    [attr.data-column]="entry.key"
+                    [ariaLabel]="columnMoveLabel(columnMenuText().moveDown, entry)"
+                    [attr.title]="columnMoveLabel(columnMenuText().moveDown, entry)"
+                    [disabled]="entry.last"
+                    (clicked)="moveColumn(entry.key, 1)"
+                  />
+                </span>
+              }
+            </li>
+          }
+        </ul>
+        <div class="column-menu-footer">
+          <span class="column-menu-note">{{ columnMenuText().note }}</span>
+          <l8c-button
+            action="ghost"
+            size="mini"
+            [disabled]="columnArrangement().isDefault"
+            (clicked)="resetColumns()"
+          >
+            {{ columnMenuText().reset }}
+          </l8c-button>
+        </div>
+        <span class="visually-hidden" role="status" aria-live="polite">{{
+          columnMenuMessage()
+        }}</span>
+      </div>
+    }
+  </span>
 </ng-template>
 
 <ng-template #cellContent let-row="row" let-column="column">

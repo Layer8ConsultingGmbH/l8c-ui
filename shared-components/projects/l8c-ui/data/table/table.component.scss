@@ -421,3 +421,189 @@ $grid-color: var(--border-grid, var(--border-strong, rgba(255, 255, 255, 0.36)))
     }
   }
 }
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+// Column menu: the button stands centred in the header field over the action columns, its middle
+// level with the column labels; a table without actions gets an empty last column for it
+.l8c-table table {
+  thead tr.heading-row .heading-cell.column-menu-heading {
+    padding: 4px 6px;
+    text-align: center;
+    white-space: nowrap;
+
+    .heading-row-content {
+      justify-content: center;
+    }
+
+    .heading-text {
+      display: contents;
+    }
+  }
+
+  td.column-menu-heading:not(.group-actions-heading),
+  td.column-menu-cell {
+    width: 1px;
+  }
+}
+
+// The look of a ghost mini button, with the accent border while its panel is open
+.column-menu-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.08));
+  border-radius: var(--surface-radius, 12px);
+  background: transparent;
+  color: var(--text, #e6e9f2);
+  font-family: var(--font-family, inherit);
+  font-size: var(--font-size-sm, 0.875rem);
+  font-weight: var(--font-weight-medium, 500);
+  line-height: var(--line-height-tight, 1.25);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    border-color var(--transition-base, 0.3s ease),
+    box-shadow var(--transition-base, 0.3s ease);
+
+  &:hover,
+  &.open {
+    border-color: var(--primary, #2a7ab8);
+  }
+
+  &:hover {
+    box-shadow: var(--glow-primary, 0 0 8px var(--primary), 0 0 2px var(--primary));
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary, #2a7ab8);
+    outline-offset: 2px;
+  }
+}
+
+// A non-modal panel in the top layer, placed in viewport coordinates, so neither the border of
+// the table, its sideways scroll nor a stuck header cuts or covers it; the UA popover styles are
+// overridden here
+.column-menu-panel {
+  position: fixed;
+  inset: auto;
+  top: 0;
+  left: 0;
+  margin: 0;
+  z-index: 1100;
+  box-sizing: border-box;
+  width: min(320px, calc(100vw - 16px));
+  padding: var(--space-sm, 0.75rem);
+  overflow-y: auto;
+  background: var(--surface, #121b2d);
+  color: var(--text, #e6e9f2);
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.08));
+  border-radius: var(--radius-md, 8px);
+  box-shadow: var(--shadow-high, 0 12px 24px rgba(0, 0, 0, 0.5));
+  text-align: left;
+  white-space: normal;
+  font-family: var(--font-family, inherit);
+  font-size: var(--font-size-sm, 0.875rem);
+  font-weight: var(--font-weight-normal, 400);
+  line-height: var(--line-height-normal, 1.5);
+  cursor: default;
+  outline: none;
+
+  .column-menu-title {
+    margin-bottom: 2px;
+    font-weight: var(--font-weight-semibold, 600);
+  }
+
+  .column-menu-hint {
+    margin: 0 0 var(--space-xs, 0.5rem);
+  }
+
+  .column-menu-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  // The dragged row lies on --surface-2; a 2px line in --primary shows where it lands
+  .column-menu-item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs, 0.5rem);
+    min-height: 32px;
+    padding: 0 var(--space-2xs, 0.25rem);
+    border-radius: var(--radius-sm, 4px);
+
+    &.dragged {
+      background: var(--surface-2, #0f1726);
+    }
+
+    &[data-drop='top'] {
+      box-shadow: inset 0 2px 0 var(--primary, #2a7ab8);
+    }
+
+    &[data-drop='bottom'] {
+      box-shadow: inset 0 -2px 0 var(--primary, #2a7ab8);
+    }
+  }
+
+  .column-menu-handle {
+    display: inline-flex;
+    color: var(--text-muted, #98a3b8);
+    cursor: grab;
+
+    &.fixed {
+      visibility: hidden;
+    }
+  }
+
+  .column-menu-check {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .column-menu-lock {
+    display: inline-flex;
+    justify-content: center;
+    width: 58px;
+    color: var(--text-muted, #98a3b8);
+  }
+
+  .column-menu-moves {
+    display: inline-flex;
+    gap: 2px;
+  }
+
+  .column-menu-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-xs, 0.5rem);
+    margin-top: var(--space-xs, 0.5rem);
+    padding-top: var(--space-xs, 0.5rem);
+    border-top: 1px solid var(--border, rgba(255, 255, 255, 0.08));
+  }
+
+  .column-menu-note {
+    font-size: var(--font-size-xs, 0.75rem);
+  }
+}
+
+// Keyboard focus on a checkbox of the panel
+:host ::ng-deep .column-menu-panel .checkbox-input:focus-visible + .checkbox-box {
+  outline: 2px solid var(--primary, #2a7ab8);
+  outline-offset: 2px;
+}

@@ -33,6 +33,44 @@ export interface TableColumn {
   badge?: (row: any) => CellBadge | null;
   /** Renders the value of a text cell as a toned pill; null renders plain text for that row */
   valueTone?: (row: any) => StatusTone | null;
+  /** Column menu: always shown and in place, listed with a lock; the `groupBy` column is always fixed */
+  fixed?: boolean;
+  /** Column menu: hidden until the person shows it; without `columnMenu` the column is shown */
+  defaultHidden?: boolean;
+}
+
+/** The person's choice of columns in the column menu, as the app keeps it (column keys) */
+export interface TableColumnState {
+  /** The columns of the menu in the chosen order */
+  order: string[];
+  /** The columns the person hid */
+  hidden: string[];
+}
+
+/** Texts of the column menu; `{column}`, `{place}` and `{count}` are filled in */
+export interface TableColumnMenuLabels {
+  /** Default "Columns" */
+  button: string;
+  /** Default "Show, hide and order columns" */
+  buttonTitle: string;
+  /** Default "Columns" */
+  title: string;
+  /** Default "Tick a column to show it. Drag a row by its handle or use the arrows to change the order." */
+  hint: string;
+  /** Default "Move {column} up" */
+  moveUp: string;
+  /** Default "Move {column} down" */
+  moveDown: string;
+  /** Read by screen readers after a move. Default "{column}: place {place} of {count}" */
+  moved: string;
+  /** Name of the lock of a fixed column. Default "Always shown" */
+  fixed: string;
+  /** Title and description of the only column shown besides the fixed ones. Default "At least one column stays visible" */
+  lastShown: string;
+  /** Default "Kept at your account, on every device." */
+  note: string;
+  /** Default "Reset columns" */
+  reset: string;
 }
 
 /** Context of the `groupActions` template: the rows of the group and the value they share */
