@@ -646,12 +646,16 @@ export class L8cTableComponent<T = any> {
     });
     afterRenderEffect({
       read: (onCleanup) => {
+        if (!this.editOn()) {
+          this.editDialog = null;
+          return;
+        }
         const container = this.tableContainer()?.nativeElement;
         const table = this.tableElement()?.nativeElement;
         const minWidth = this.editMinWidth();
         const room = this.stickyHeader() ? this.host.nativeElement : container;
         // jsdom has no ResizeObserver; the fields then count as fitting
-        if (!this.editOn() || !room || !table || typeof ResizeObserver === 'undefined') {
+        if (!room || !table || typeof ResizeObserver === 'undefined') {
           return;
         }
         const measure = (): void =>

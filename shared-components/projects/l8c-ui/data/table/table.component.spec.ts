@@ -2404,6 +2404,22 @@ describe('L8cTableComponent row editing', () => {
     expect(app.dialogModes).toEqual([true]);
   });
 
+  it('should tell the app the measured width again when editing turns off and on', async () => {
+    resize(900, 800);
+    expect(app.dialogModes).toEqual([false, true]);
+
+    await update(() => {
+      app.canEditRow.set(false);
+      app.canAddRow.set(false);
+    });
+
+    expect(app.dialogModes).toEqual([false, true]);
+
+    await update(() => app.canEditRow.set(true));
+
+    expect(app.dialogModes).toEqual([false, true, true]);
+  });
+
   it('should ask for a dialog for a new row as well', async () => {
     resize(900, 800);
 
