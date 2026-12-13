@@ -4,8 +4,11 @@ import {
   focusSegment,
   padSegment,
   pastedDigits,
+  restartedSegmentDigit,
+  segmentClickSelection,
   segmentDigits,
   segmentKeydown,
+  selectSegmentText,
 } from './picker-segments';
 
 const DURATION_MAX = [365, 23, 59, 59] as const;
@@ -131,5 +134,101 @@ describe('segments', () => {
     element.remove();
 
     expect(() => focusSegment(undefined)).not.toThrow();
+  });
+
+  describe('typing over a segment', () => {
+    let element: HTMLInputElement;
+
+    beforeEach(() => {
+      element = document.createElement('input');
+      element.value = '09';
+      document.body.appendChild(element);
+    });
+
+    afterEach(() => element.remove());
+
+    function keydown(key: string, extra: KeyboardEventInit = {}) {
+      const event = new KeyboardEvent('keydown', { key, cancelable: true, ...extra });
+      let digit: string | null = null;
+      element.addEventListener('keydown', (e) => (digit = restartedSegmentDigit(e, 2)), {
+        once: true,
+      });
+      element.dispatchEvent(event);
+      return { digit, prevented: event.defaultPrevented };
+    }
+
+    it('focuses a segment with its text selected when it is the jump from the segment before', () => {
+      focusSegment(element, true);
+
+      expect(document.activeElement).toBe(element);
+      expect([element.selectionStart, element.selectionEnd]).toEqual([0, 2]);
+    });
+
+    it('selects the text of a segment that gets the focus', () => {
+      element.addEventListener('focus', selectSegmentText);
+      element.focus();
+
+      expect([element.selectionStart, element.selectionEnd]).toEqual([0, 2]);
+    });
+
+    it.each([
+      {
+        name: 'starts a full segment with the caret in it anew',
+        text: '09',
+        selection: [1, 1],
+        key: '5',
+        digit: '5',
+      },
+      {
+        name: 'leaves a selection to the browser, which replaces it',
+        text: '09',
+        selection: [0, 2],
+        key: '5',
+        digit: null,
+      },
+      {
+        name: 'leaves a segment that takes more digits alone',
+        text: '1',
+        selection: [1, 1],
+        key: '5',
+        digit: null,
+      },
+      {
+        name: 'leaves keys other than digits alone',
+        text: '09',
+        selection: [2, 2],
+        key: 'ArrowLeft',
+        digit: null,
+      },
+    ])('$name', ({ text, selection, key, digit }) => {
+      element.value = text;
+      element.setSelectionRange(selection[0], selection[1]);
+
+      expect(keydown(key)).toEqual({ digit, prevented: digit !== null });
+    });
+
+    it('leaves shortcuts alone', () => {
+      element.setSelectionRange(2, 2);
+
+      expect(keydown('1', { ctrlKey: true })).toEqual({ digit: null, prevented: false });
+    });
+
+    it('keeps the selection of a click that focuses a segment, but not of a click into a focused one', () => {
+      const click = segmentClickSelection();
+      element.addEventListener('mousedown', click.press);
+      element.addEventListener('mouseup', click.release);
+      const press = (type: 'mousedown' | 'mouseup') => {
+        const event = new MouseEvent(type, { cancelable: true });
+        element.dispatchEvent(event);
+        return event.defaultPrevented;
+      };
+
+      press('mousedown');
+      element.focus();
+      expect(press('mouseup')).toBe(true);
+
+      press('mousedown');
+      expect(press('mouseup')).toBe(false);
+    });
   });
 });

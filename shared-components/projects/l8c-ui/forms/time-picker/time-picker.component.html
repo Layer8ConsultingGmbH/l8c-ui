@@ -37,8 +37,10 @@
           (input)="onInput(segment.index, $event)"
           (keydown)="onKeydown(segment.index, $event)"
           (paste)="onPaste(segment.index, $event)"
-          (focus)="onFocus()"
+          (focus)="onFocus($event)"
           (blur)="onBlur(segment.index)"
+          (mousedown)="segmentClick.press($event)"
+          (mouseup)="segmentClick.release($event)"
         />
       }
       <button

@@ -29,8 +29,11 @@ import {
   focusSegment,
   padSegment,
   pastedDigits,
+  restartedSegmentDigit,
+  segmentClickSelection,
   segmentDigits,
   segmentKeydown,
+  selectSegmentText,
 } from '@l8c/ui/internal/picker';
 
 const SELECTOR = 'l8c-duration-input';
@@ -97,6 +100,8 @@ export class L8cDurationInputComponent {
 
   protected readonly segments = UNITS.map((unit, index) => ({ unit, digits: DIGITS[index] }));
   protected readonly emptySegment = EMPTY_SEGMENT;
+  protected readonly segmentClick = segmentClickSelection();
+  protected readonly selectSegmentText = selectSegmentText;
 
   private readonly inputs = viewChildren<ElementRef<HTMLInputElement>>('segmentInput');
 
@@ -121,9 +126,14 @@ export class L8cDurationInputComponent {
   }
 
   protected onKeydown(index: number, event: KeyboardEvent): void {
+    const restarted = restartedSegmentDigit(event, DIGITS[index]);
+    if (restarted !== null) {
+      this.applyDigits(index, restarted);
+      return;
+    }
     const target = segmentKeydown(event, index);
     if (target !== null) {
-      focusSegment(this.inputs()[target]?.nativeElement);
+      focusSegment(this.inputs()[target]?.nativeElement, event.key === ':');
     }
   }
 
@@ -149,7 +159,7 @@ export class L8cDurationInputComponent {
     this.segmentTexts.set(texts);
     this.valueChange.emit(durationFromSegments(texts));
     this.writeToDom();
-    focusSegment(this.inputs()[focusIndex]?.nativeElement);
+    focusSegment(this.inputs()[focusIndex]?.nativeElement, focusIndex !== index);
   }
 
   private writeToDom(): void {

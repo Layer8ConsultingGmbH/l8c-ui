@@ -16,6 +16,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `l8c-button`: new `raised` input (default off) from the Design System v0.5.32 Button: a soft shadow in the accent color under the button, `0 4px 14px` at 0.36 and `0 1px 3px` at 0.24 of `--primary-rgb`, for the one main action of a page or of a table section (`action="primary"`, `pill`, `raised`, with an icon). The shadow stays on hover and takes the place of the glow of `active`; keyboard focus on an icon-only button shows its focus ring together with it. A disabled button has no shadow.
 - `l8c-toast-container`: new `position` input (`top-right`, `top-center`; default `top-right`, as before) from the Design System v0.5.32 ToastContainer. `top-center` centres the container below the top navigation and stacks the toasts in the middle, so a message appears in the upper third in the middle of the screen. Centred toasts are as wide as at the top right: up to 420px, on a narrow screen the viewport less `--spacing-lg` on each side. Exports `ToastPosition`.
 
+### Fixed
+
+- `l8c-time-picker` and `l8c-duration-input` take digits typed over a value (Layer8 Design System v0.5.36 TimePicker and DurationInput). A segment now selects its text when it gets the focus, by a click, Tab, `:` or the jump from the segment before, so the digits typed replace it: a click into the hours of 09:00 and 1, 0, 3, 0 give 10:30. Before, the caret sat behind the full segment and its length limit dropped every further digit. A second click puts the caret into the segment, and a digit typed into a full segment then starts it anew.
+
 ## [2.1.0] - 2026-12-11
 
 ### Added

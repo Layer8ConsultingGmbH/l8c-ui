@@ -77,17 +77,58 @@ export function segmentKeydown(event: KeyboardEvent, index: number): number | nu
   return null;
 }
 
+/** A digit typed into a full segment without a selection starts it anew: returns that digit and blocks the key */
+export function restartedSegmentDigit(event: KeyboardEvent, digits: number): string | null {
+  const element = event.target as HTMLInputElement;
+  const isDigit = /^\d$/.test(event.key) && !event.ctrlKey && !event.metaKey && !event.altKey;
+  if (
+    !isDigit ||
+    element.value.length < digits ||
+    element.selectionStart !== element.selectionEnd
+  ) {
+    return null;
+  }
+  event.preventDefault();
+  return event.key;
+}
+
 /** The digits of a paste, or an empty string when there are none */
 export function pastedDigits(event: ClipboardEvent): string {
   event.preventDefault();
   return event.clipboardData?.getData('text').replace(/\D/g, '') ?? '';
 }
 
-/** Puts the caret at the end of a segment */
-export function focusSegment(element: HTMLInputElement | undefined): void {
+/** Selects the text of a segment that gets the focus, so typed digits replace it */
+export function selectSegmentText(event: FocusEvent): void {
+  const element = event.target as HTMLInputElement;
+  element.setSelectionRange(0, element.value.length);
+}
+
+/** Keeps the selection of a segment focused by a click, which the mouseup of that click would turn into a caret */
+export function segmentClickSelection(): {
+  press(event: MouseEvent): void;
+  release(event: MouseEvent): void;
+} {
+  let focusing: EventTarget | null = null;
+  return {
+    press(event: MouseEvent): void {
+      const element = event.target as HTMLElement;
+      focusing = element === element.ownerDocument.activeElement ? null : element;
+    },
+    release(event: MouseEvent): void {
+      if (focusing !== null && event.target === focusing) {
+        event.preventDefault();
+      }
+      focusing = null;
+    },
+  };
+}
+
+/** Focuses a segment with its text selected (the jump from the segment before) or the caret at its end */
+export function focusSegment(element: HTMLInputElement | undefined, select = false): void {
   if (!element) {
     return;
   }
   element.focus();
-  element.setSelectionRange(element.value.length, element.value.length);
+  element.setSelectionRange(select ? 0 : element.value.length, element.value.length);
 }

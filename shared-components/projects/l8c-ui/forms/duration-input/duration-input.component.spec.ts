@@ -116,6 +116,33 @@ describe('L8cDurationInputComponent', () => {
     expect(document.activeElement).toBe(segments()[0]);
   });
 
+  it('replaces the segment clicked into and the one after the jump with the digits typed', () => {
+    host.value.set('01:02:03:04');
+    fixture.detectChanges();
+    const hours = segments()[1];
+    hours.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+    hours.focus();
+    const mouseup = new MouseEvent('mouseup', { bubbles: true, cancelable: true });
+    hours.dispatchEvent(mouseup);
+
+    expect(mouseup.defaultPrevented).toBe(true);
+    expect([hours.selectionStart, hours.selectionEnd]).toEqual([0, 2]);
+
+    for (const key of '1545') {
+      const element = document.activeElement as HTMLInputElement;
+      const keydown = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+      element.dispatchEvent(keydown);
+      if (!keydown.defaultPrevented) {
+        element.setRangeText(key, element.selectionStart!, element.selectionEnd!, 'end');
+        element.dispatchEvent(new Event('input'));
+      }
+      fixture.detectChanges();
+    }
+
+    expect(texts()).toEqual(['01', '15', '45', '04']);
+    expect(host.emitted()).toBe('01:15:45:04');
+  });
+
   it('stays empty while nothing is entered', () => {
     segments()[3].focus();
     type('1');

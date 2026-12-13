@@ -31,7 +31,10 @@
           (input)="onInput(index, $event)"
           (keydown)="onKeydown(index, $event)"
           (paste)="onPaste(index, $event)"
+          (focus)="selectSegmentText($event)"
           (blur)="onBlur(index)"
+          (mousedown)="segmentClick.press($event)"
+          (mouseup)="segmentClick.release($event)"
         /><span class="unit" aria-hidden="true">{{ segment.unit }}</span>
       </span>
     }

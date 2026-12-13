@@ -32,7 +32,10 @@ import {
   padSegment,
   pastedDigits,
   pickerPanel,
+  restartedSegmentDigit,
+  segmentClickSelection,
   segmentKeydown,
+  selectSegmentText,
 } from '@l8c/ui/internal/picker';
 
 const SELECTOR = 'l8c-time-picker';
@@ -137,6 +140,7 @@ export class L8cTimePickerComponent implements ControlValueAccessor {
     trigger: () => this.trigger()?.nativeElement,
   });
   protected readonly open = this.popover.isOpen;
+  protected readonly segmentClick = segmentClickSelection();
 
   private onChange: (value: string) => void = () => {};
   private onTouched: () => void = () => {};
@@ -169,14 +173,20 @@ export class L8cTimePickerComponent implements ControlValueAccessor {
   }
 
   protected onKeydown(index: number, event: KeyboardEvent): void {
+    const restarted = restartedSegmentDigit(event, 2);
+    if (restarted !== null) {
+      this.applyDigits(index, restarted);
+      return;
+    }
     const target = segmentKeydown(event, index);
     if (target !== null) {
-      focusSegment(this.inputs()[target]?.nativeElement);
+      focusSegment(this.inputs()[target]?.nativeElement, event.key === ':');
     }
   }
 
-  protected onFocus(): void {
+  protected onFocus(event: FocusEvent): void {
     this.focused.set(true);
+    selectSegmentText(event);
   }
 
   protected onBlur(index: number): void {
@@ -194,7 +204,7 @@ export class L8cTimePickerComponent implements ControlValueAccessor {
   private applyDigits(index: number, digits: string): void {
     const { texts, focusIndex } = applySegmentDigits(this.segmentTexts(), MAX, index, digits);
     this.commit(texts);
-    focusSegment(this.inputs()[focusIndex]?.nativeElement);
+    focusSegment(this.inputs()[focusIndex]?.nativeElement, focusIndex !== index);
   }
 
   private commit(texts: string[]): void {
