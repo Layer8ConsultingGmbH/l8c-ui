@@ -288,6 +288,7 @@ const NOTE_TEMPLATE_COLUMN: TableColumn = { key: 'note', label: 'Note', cellType
       [columnState]="columnState()"
       (editRowRequested)="edit($event)"
       (addRowRequested)="add($event)"
+      (editDialogChange)="dialogModes.push($event)"
       (editConfirmed)="confirm($event)"
       (editDiscarded)="discard($event)"
       (rowClicked)="events.push('click ' + $event.id)"
@@ -359,6 +360,7 @@ class RowEditingHostComponent {
   ];
   readonly newTypes = [...this.types, { value: 'Vacation', label: 'Vacation' }];
   readonly events: string[] = [];
+  readonly dialogModes: boolean[] = [];
   readonly rowName = (row: Entry): string => `booking ${row.start} on ${row.day}`;
 
   edit({ row, dialog }: TableEditRowRequest<Entry>): void {
@@ -1594,6 +1596,19 @@ describe('L8cTableComponent row editing', () => {
     host.detectChanges();
   };
 
+  const start = async (setup: (app: RowEditingHostComponent) => void = () => {}): Promise<void> => {
+    host = TestBed.createComponent(RowEditingHostComponent);
+    app = host.componentInstance;
+    setup(app);
+    document.body.appendChild(host.nativeElement);
+    await settle();
+  };
+  const restart = async (setup: (app: RowEditingHostComponent) => void): Promise<void> => {
+    host.destroy();
+    host.nativeElement.remove();
+    await start(setup);
+  };
+
   beforeEach(async () => {
     // jsdom has neither ResizeObserver nor modal dialogs
     vi.stubGlobal(
@@ -1612,10 +1627,7 @@ describe('L8cTableComponent row editing', () => {
     dialog.close = function (this: HTMLDialogElement) {
       this.removeAttribute('open');
     };
-    host = TestBed.createComponent(RowEditingHostComponent);
-    app = host.componentInstance;
-    document.body.appendChild(host.nativeElement);
-    await settle();
+    await start();
   });
 
   afterEach(() => {
@@ -1970,6 +1982,40 @@ describe('L8cTableComponent row editing', () => {
       expect(editing() === null).toBe(dialog);
     },
   );
+
+  it('should tell the app once it has measured its width whether Edit and the plus ask for a dialog, then on every change', async () => {
+    expect(app.dialogModes).toEqual([false]);
+
+    resize(900, 800);
+    resize(950, 800);
+
+    expect(app.dialogModes).toEqual([false, true]);
+
+    resize(800, 800);
+    await update(() => app.minWidth.set(900));
+
+    expect(app.dialogModes).toEqual([false, true, false, true]);
+  });
+
+  it('should tell the app true alone when the table is narrow from the start', async () => {
+    await restart((narrowApp) => narrowApp.minWidth.set(900));
+
+    expect(app.dialogModes).toEqual([true]);
+  });
+
+  it('should tell the app nothing without editing, and the width measured once editing is on', async () => {
+    await restart((viewer) => {
+      viewer.canEditRow.set(false);
+      viewer.canAddRow.set(false);
+    });
+
+    expect(app.dialogModes).toEqual([]);
+
+    setWidths('.table-container', 800, 900);
+    await update(() => app.canEditRow.set(true));
+
+    expect(app.dialogModes).toEqual([true]);
+  });
 
   it('should ask for a dialog for a new row as well', async () => {
     resize(900, 800);

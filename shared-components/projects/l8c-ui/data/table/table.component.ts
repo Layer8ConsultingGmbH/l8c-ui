@@ -8,6 +8,7 @@ import {
   Injector,
   TemplateRef,
   afterNextRender,
+  afterRenderEffect,
   computed,
   contentChild,
   contentChildren,
@@ -330,6 +331,8 @@ export class L8cTableComponent<T = any> {
   editRowRequested = output<TableEditRowRequest<T>>();
   /** The plus of a group was pressed: the app adds a new row to the group, or opens its dialog with `dialog` */
   addRowRequested = output<TableAddRowRequest<T>>();
+  /** The `dialog` that Edit and the plus will report: once the table has measured its width, then on every change */
+  editDialogChange = output<boolean>();
   /** Confirm, or Enter in a field: the app saves the row and passes `editRow` null */
   editConfirmed = output<T>();
   /** The X, Escape, or "Discard changes" when another row starts: the app passes `editRow` null */
@@ -619,7 +622,7 @@ export class L8cTableComponent<T = any> {
     parent: this.injector,
   });
 
-  private readonly narrow = signal(false);
+  private editDialog: boolean | null = null;
   private startAfterQuestion: (() => void) | null = null;
   private focusFieldOnStart = false;
   private editBefore: { key: string; isNew: boolean; group: string } | null = null;
@@ -635,21 +638,26 @@ export class L8cTableComponent<T = any> {
       this.hiddenColumnsBefore = hidden;
       untracked(() => newlyHidden.forEach((key) => this.clearColumnQuery(key)));
     });
-    effect((onCleanup) => {
-      const container = this.tableContainer()?.nativeElement;
-      const table = this.tableElement()?.nativeElement;
-      const minWidth = this.editMinWidth();
-      const room = this.stickyHeader() ? this.host.nativeElement : container;
-      // jsdom has no ResizeObserver; the fields then count as fitting
-      if (!this.editOn() || !room || !table || typeof ResizeObserver === 'undefined') {
-        return;
-      }
-      const observer = new ResizeObserver(() =>
-        this.narrow.set(room.clientWidth < minWidth || room.scrollWidth > room.clientWidth + 1),
-      );
-      observer.observe(room);
-      observer.observe(table);
-      onCleanup(() => observer.disconnect());
+    afterRenderEffect({
+      read: (onCleanup) => {
+        const container = this.tableContainer()?.nativeElement;
+        const table = this.tableElement()?.nativeElement;
+        const minWidth = this.editMinWidth();
+        const room = this.stickyHeader() ? this.host.nativeElement : container;
+        // jsdom has no ResizeObserver; the fields then count as fitting
+        if (!this.editOn() || !room || !table || typeof ResizeObserver === 'undefined') {
+          return;
+        }
+        const measure = (): void =>
+          this.setEditDialog(
+            room.clientWidth < minWidth || room.scrollWidth > room.clientWidth + 1,
+          );
+        measure();
+        const observer = new ResizeObserver(measure);
+        observer.observe(room);
+        observer.observe(table);
+        onCleanup(() => observer.disconnect());
+      },
     });
     effect(() => {
       const row = this.activeEditRow();
@@ -794,7 +802,7 @@ export class L8cTableComponent<T = any> {
 
   protected startEdit(row: T): void {
     this.beginEditing(() => {
-      const dialog = this.narrow();
+      const dialog = this.editDialog === true;
       this.focusFieldOnStart = !dialog;
       this.editRowRequested.emit({ row, dialog });
     });
@@ -803,7 +811,7 @@ export class L8cTableComponent<T = any> {
   protected startAdd(group: TableRowGroup<T>): void {
     const rows = group.actionRows ?? [];
     this.beginEditing(() => {
-      const dialog = this.narrow();
+      const dialog = this.editDialog === true;
       this.focusFieldOnStart = !dialog;
       this.addRowRequested.emit({ rows, value: group.value, dialog });
     });
@@ -1055,6 +1063,13 @@ export class L8cTableComponent<T = any> {
       enabled(moves.find((move) => move.dataset['move'] === direction)) ??
       moves.map(enabled).find((button) => button !== null);
     (target ?? panel).focus({ preventScroll: true });
+  }
+
+  private setEditDialog(dialog: boolean): void {
+    if (dialog !== this.editDialog) {
+      this.editDialog = dialog;
+      this.editDialogChange.emit(dialog);
+    }
   }
 
   private beginEditing(start: () => void): void {

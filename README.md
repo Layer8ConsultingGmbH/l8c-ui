@@ -449,6 +449,7 @@ saveColumns(state: TableColumnState | null): void {
 - **One row at a time:** starting another row while the row in editing has changes asks "Discard changes?" with "Your changes to {row} are not confirmed yet." (`l8c-confirm-dialog`). *Keep editing* returns to the first field of the row; *Discard changes* discards and starts the other row. Without changes the other row starts at once.
 - **Message line** (`editMessage`, `{ tone: 'error' | 'warning', text }`): one line under the row in editing, across all columns but the group cell and the group action, which span it already. The `circle-alert` icon is in `--error` or `--warning`, the text in `--text`. Screen readers hear it with its tone ("Error: …"). An error turns Confirm off, a warning leaves it on.
 - **Narrow widths** (`editMinWidth`, px, default `0`): when the columns do not fit into the width the table has, or that width is narrower than `editMinWidth`, Edit and the plus emit with `dialog: true`, and the app opens its dialog instead. The width is that of the table's box, with `stickyHeader` that of its container, which the box then reaches past. A row already in editing stays in the row.
+- **`editDialogChange`** tells the app this `dialog` before anyone clicks: once the table has measured its width, and again whenever it changes (the window, a side navigation, the columns shown, `editMinWidth`). The first value comes with the first rendering of the table, so the app can match its own controls before anything is painted, for example show a button that opens its dialog instead of a field that starts a row. Only with editing on.
 - Sorting and filtering stay the app's. Sorting by another column dissolves the groups as before; a new row then follows the row with the group action of its value. While it filters, the app keeps the row in editing in `data`, as a row that is not in `data` counts as new. A column hidden in the column menu shows no field. `rowClicked` is not emitted for the row in editing. Editing together with pagination is not designed.
 - `editLabels` passes the texts in another language; a text left out keeps its English default: `edit`, `discard` (with `{row}`), `add`, `newRow` (with `{group}`), `confirm`, `confirmName`, `question`, `questionText` (with `{row}`), `discardButton`, `keepButton`, `error` and `warning`. `rowName` names a row in them; by default a row is named by the value of its first column shown.
 
@@ -464,6 +465,7 @@ saveColumns(state: TableColumnState | null): void {
   confirmColumn="status"
   (editRowRequested)="$event.dialog ? openDialog($event.row) : draft.set({ ...$event.row })"
   (addRowRequested)="$event.dialog ? openDialog() : draft.set(newBooking($event.value))"
+  (editDialogChange)="editsInDialog.set($event)"
   (editConfirmed)="save($event); draft.set(null)"
   (editDiscarded)="draft.set(null)"
 >
@@ -485,6 +487,7 @@ saveColumns(state: TableColumnState | null): void {
 
 ```ts
 draft = signal<Booking | null>(null);
+editsInDialog = signal(false);
 
 change(patch: Partial<Booking>): void {
   this.draft.update((row) => row && { ...row, ...patch });
