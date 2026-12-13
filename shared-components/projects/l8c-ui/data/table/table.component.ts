@@ -265,7 +265,7 @@ export class L8cTableComponent<T = any> {
   });
   /** A line in `--border-grid` between all columns, in the header and the rows */
   columnLines = input<boolean, BooleanInput>(false, { transform: booleanInput(C, 'columnLines') });
-  /** The header row stays at the top of the page's scroll area; not while the table scrolls sideways */
+  /** The header row stays at the top of the page's scroll area; a wider table reaches past its container */
   stickyHeader = input<boolean, BooleanInput>(false, {
     transform: booleanInput(C, 'stickyHeader'),
   });
@@ -618,29 +618,11 @@ export class L8cTableComponent<T = any> {
   private focusFieldOnStart = false;
   private editBefore: { key: string; isNew: boolean; group: string } | null = null;
 
-  private readonly wide = signal(false);
-
-  protected readonly headerSticks = computed(() => this.stickyHeader() && !this.wide());
-
   protected readonly headerTop = computed(() =>
-    this.headerSticks() ? toCssLength(this.stickyTop()) : undefined,
+    this.stickyHeader() ? toCssLength(this.stickyTop()) : undefined,
   );
 
   constructor() {
-    effect((onCleanup) => {
-      const container = this.tableContainer()?.nativeElement;
-      const table = this.tableElement()?.nativeElement;
-      // jsdom has no ResizeObserver; the table then counts as fitting its width
-      if (!this.stickyHeader() || !container || !table || typeof ResizeObserver === 'undefined') {
-        return;
-      }
-      const observer = new ResizeObserver(() =>
-        this.wide.set(table.offsetWidth > container.clientWidth + 1),
-      );
-      observer.observe(container);
-      observer.observe(table);
-      onCleanup(() => observer.disconnect());
-    });
     effect(() => {
       const hidden = this.columnArrangement().hidden;
       const newlyHidden = [...hidden].filter((key) => !this.hiddenColumnsBefore.has(key));
