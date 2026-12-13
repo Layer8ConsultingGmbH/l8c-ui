@@ -120,11 +120,12 @@ describe('L8cButtonComponent', () => {
     expect(getComputedStyle(button()).boxShadow).toBe(boxShadow);
   });
 
-  it('keeps the focus ring of a raised icon-only button together with the shadow', () => {
+  it('keeps the focus ring of a raised icon-only button reached with Tab together with the shadow', () => {
     fixture.componentRef.setInput('icon', 'plus');
     fixture.componentRef.setInput('raised', true);
     fixture.detectChanges();
 
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab' }));
     button().focus();
 
     expect(getComputedStyle(button()).boxShadow).toBe(
