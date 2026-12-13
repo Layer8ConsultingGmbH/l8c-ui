@@ -624,7 +624,7 @@ export class L8cTableComponent<T = any> {
   });
 
   private editDialog: boolean | null = null;
-  private startAfterQuestion: (() => void) | null = null;
+  private afterQuestion: { start: () => void; keep?: () => void } | null = null;
   private focusFieldOnStart = false;
   private editBefore: { key: string; isNew: boolean; group: string } | null = null;
 
@@ -750,6 +750,20 @@ export class L8cTableComponent<T = any> {
     return (row as any)?.id ?? index;
   }
 
+  /** For a row the app starts itself: emits `editDiscarded` for the row in editing and runs `start`, with changes only after "Discard changes?" (`keep` after "Keep editing") */
+  startEditing(start: () => void, keep?: () => void): void {
+    if (this.editChanged()) {
+      this.afterQuestion = { start, keep };
+      this.discardQuestion()?.open(
+        this.editText().question,
+        fillTableLabel(this.editText().questionText, { row: this.editRowName() }),
+      );
+      return;
+    }
+    this.discardEdit();
+    start();
+  }
+
   protected trackPart(part: TableBodyPart<T>): any {
     return part.group?.rows.length === 0
       ? NEW_ROW_KEY
@@ -807,7 +821,7 @@ export class L8cTableComponent<T = any> {
   }
 
   protected startEdit(row: T): void {
-    this.beginEditing(() => {
+    this.startEditing(() => {
       const dialog = this.editDialog === true;
       this.focusFieldOnStart = !dialog;
       this.editRowRequested.emit({ row, dialog });
@@ -816,7 +830,7 @@ export class L8cTableComponent<T = any> {
 
   protected startAdd(group: TableRowGroup<T>): void {
     const rows = group.actionRows ?? [];
-    this.beginEditing(() => {
+    this.startEditing(() => {
       const dialog = this.editDialog === true;
       this.focusFieldOnStart = !dialog;
       this.addRowRequested.emit({ rows, value: group.value, dialog });
@@ -858,13 +872,14 @@ export class L8cTableComponent<T = any> {
   }
 
   protected answerDiscardQuestion(discard: boolean): void {
-    const start = this.startAfterQuestion;
-    this.startAfterQuestion = null;
-    if (discard && start) {
+    const waiting = this.afterQuestion;
+    this.afterQuestion = null;
+    if (discard && waiting) {
       this.discardEdit();
-      start();
+      waiting.start();
       return;
     }
+    waiting?.keep?.();
     this.focusFirstField();
   }
 
@@ -1076,19 +1091,6 @@ export class L8cTableComponent<T = any> {
       this.editDialog = dialog;
       this.editDialogChange.emit(dialog);
     }
-  }
-
-  private beginEditing(start: () => void): void {
-    if (this.editChanged()) {
-      this.startAfterQuestion = start;
-      this.discardQuestion()?.open(
-        this.editText().question,
-        fillTableLabel(this.editText().questionText, { row: this.editRowName() }),
-      );
-      return;
-    }
-    this.discardEdit();
-    start();
   }
 
   private moveEditFocus(

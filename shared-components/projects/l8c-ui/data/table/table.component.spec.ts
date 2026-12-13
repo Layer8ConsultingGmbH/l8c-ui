@@ -1,4 +1,12 @@
-﻿import { Component, ElementRef, Injector, afterNextRender, inject, signal } from '@angular/core';
+﻿import {
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
 import { L8cInputComponent } from '@l8c/ui/forms/input';
@@ -309,7 +317,7 @@ const NOTE_TEMPLATE_COLUMN: TableColumn = { key: 'note', label: 'Note', cellType
               <select
                 class="start-type"
                 [attr.aria-label]="'Type on ' + row.day"
-                (change)="startOn(row.day, $any($event.target).value)"
+                (change)="startOn(row.day, $any($event.target))"
               >
                 <option value="">Choose type</option>
                 @for (type of newTypes; track type.value) {
@@ -378,6 +386,7 @@ class RowEditingHostComponent {
   readonly events: string[] = [];
   readonly dialogModes: boolean[] = [];
   readonly rowName = (row: Entry): string => `booking ${row.start} on ${row.day}`;
+  private readonly table = viewChild.required<L8cTableComponent<Entry>>(L8cTableComponent);
   private readonly injector = inject(Injector);
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   private nextId = 10;
@@ -418,11 +427,17 @@ class RowEditingHostComponent {
     }
   }
 
-  startOn(day: string, type: string): void {
-    this.draft.set({ ...EMPTY_ENTRY, id: this.nextId++, day, type });
-    afterNextRender(
-      () => this.element.nativeElement.querySelector<HTMLElement>('tr.editing input')?.focus(),
-      { injector: this.injector },
+  startOn(day: string, field: HTMLSelectElement): void {
+    const type = field.value;
+    this.table().startEditing(
+      () => {
+        this.draft.set({ ...EMPTY_ENTRY, id: this.nextId++, day, type });
+        afterNextRender(
+          () => this.element.nativeElement.querySelector<HTMLElement>('tr.editing input')?.focus(),
+          { injector: this.injector },
+        );
+      },
+      () => (field.value = ''),
     );
   }
 
@@ -1925,31 +1940,92 @@ describe('L8cTableComponent row editing', () => {
     },
   );
 
-  it('should take a new row the app starts from a field of a day without bookings, its Type a start value, and leave the focus to the app', async () => {
-    await update(() => {
-      app.columns.set(
-        WEEK_COLUMNS.map((column) =>
-          column.key === 'type' ? { ...column, cellType: 'action' as const } : column,
-        ),
-      );
-      app.data.set([...WEEK, { ...EMPTY_ENTRY, id: 4, day: 'Wed' }]);
-      app.message.set({ tone: 'warning', text: 'No time yet' });
+  describe('a new row the app starts from a field of a day without bookings', () => {
+    const startField = (): HTMLSelectElement =>
+      query<HTMLSelectElement>('tr[data-index="3"] .start-type');
+    const chooseTraining = async (): Promise<void> => {
+      startField().focus();
+      startField().value = 'Training';
+      startField().dispatchEvent(new Event('change'));
+      await settle();
+    };
+
+    beforeEach(async () => {
+      await update(() => {
+        app.columns.set(
+          WEEK_COLUMNS.map((column) =>
+            column.key === 'type' ? { ...column, cellType: 'action' as const } : column,
+          ),
+        );
+        app.data.set([...WEEK, { ...EMPTY_ENTRY, id: 4, day: 'Wed' }]);
+        app.message.set({ tone: 'warning', text: 'No time yet' });
+      });
     });
-    const start = query<HTMLSelectElement>('tr[data-index="3"] .start-type');
-    start.focus();
 
-    start.value = 'Training';
-    start.dispatchEvent(new Event('change'));
-    await settle();
+    it('should take the row, its Type a start value, and leave the focus to the app', async () => {
+      await chooseTraining();
 
-    const rows = all('tbody:last-of-type tr');
-    expect(rows.length).toBe(2);
-    expect(rows[1]).toBe(editing());
-    expect((editing('select') as HTMLSelectElement).value).toBe('Training');
-    expect(document.activeElement).toBe(editing('l8c-time-picker input'));
-    expect(query('.edit-message-row')).toBeNull();
-    expect(confirmButton().disabled).toBe(true);
-    expect(app.events).toEqual([]);
+      const rows = all('tbody:last-of-type tr');
+      expect(rows.length).toBe(2);
+      expect(rows[1]).toBe(editing());
+      expect((editing('select') as HTMLSelectElement).value).toBe('Training');
+      expect(document.activeElement).toBe(editing('l8c-time-picker input'));
+      expect(query('.edit-message-row')).toBeNull();
+      expect(confirmButton().disabled).toBe(true);
+      expect(app.events).toEqual([]);
+    });
+
+    it('should discard the row in editing without changes and start the new row at once', async () => {
+      await click(editButton(1));
+
+      await chooseTraining();
+
+      expect(query('l8c-confirm-dialog dialog').hasAttribute('open')).toBe(false);
+      expect(app.events).toEqual(['edit 1', 'discard 1']);
+      expect(app.draft()).toEqual({ ...EMPTY_ENTRY, id: 10, day: 'Wed', type: 'Training' });
+    });
+
+    it.each([
+      {
+        answer: 'Keep editing',
+        events: ['edit 1'],
+        draft: { ...WEEK[0], note: 'Changed' },
+        startValue: '',
+        focus: () => editing('select'),
+      },
+      {
+        answer: 'Discard changes',
+        events: ['edit 1', 'discard 1'],
+        draft: { ...EMPTY_ENTRY, id: 10, day: 'Wed', type: 'Training' },
+        startValue: 'Training',
+        focus: () => editing('l8c-time-picker input'),
+      },
+    ])(
+      'should ask before it replaces a row in editing with changes: $answer',
+      async ({ answer, events, draft, startValue, focus }) => {
+        await click(editButton(1));
+        await update(() => app.set({ note: 'Changed' }));
+
+        await chooseTraining();
+
+        const question = query('l8c-confirm-dialog dialog');
+        expect(question.hasAttribute('open')).toBe(true);
+        expect(app.events).toEqual(['edit 1']);
+        expect(app.draft()!.id).toBe(1);
+
+        await click(
+          Array.from(question.querySelectorAll<HTMLButtonElement>('.dialog-actions button')).find(
+            (button) => button.textContent!.trim() === answer,
+          )!,
+        );
+
+        expect(question.hasAttribute('open')).toBe(false);
+        expect(app.events).toEqual(events);
+        expect(app.draft()).toEqual(draft);
+        expect(startField().value).toBe(startValue);
+        expect(document.activeElement).toBe(focus());
+      },
+    );
   });
 
   it('should put the focus back on the plus when the new row is discarded', async () => {
