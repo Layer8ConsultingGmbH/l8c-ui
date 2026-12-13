@@ -1,11 +1,20 @@
 ﻿import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { FormsModule } from '@angular/forms';
+import { L8cInputComponent } from '@l8c/ui/forms/input';
+import { L8cSelectComponent } from '@l8c/ui/forms/select';
+import { L8cTimePickerComponent } from '@l8c/ui/forms/time-picker';
 import { L8cTableComponent } from './table.component';
+import { L8cTableEditDirective } from './table-edit.directive';
 import {
   ColumnSort,
+  TableAddRowRequest,
   TableColumn,
   TableColumnMenuLabels,
   TableColumnState,
+  TableEditLabels,
+  TableEditMessage,
+  TableEditRowRequest,
   PageableData,
 } from './table.model';
 import { spyOnConsoleWarn } from '../../testing/console-warn';
@@ -158,6 +167,194 @@ class ColumnMenuHostComponent {
       rows.sort((a, b) => String(a[key]).localeCompare(String(b[key])));
     }
     this.data.set(direction === 'desc' ? rows.reverse() : rows);
+  }
+}
+
+interface Entry {
+  id: number;
+  day: string;
+  type: string;
+  start: string;
+  end: string;
+  hours: number;
+  note: string;
+  status: string;
+}
+
+const WEEK: Entry[] = [
+  {
+    id: 1,
+    day: 'Mon',
+    type: 'Project',
+    start: '09:00',
+    end: '13:00',
+    hours: 4,
+    note: 'Review',
+    status: 'Open',
+  },
+  {
+    id: 2,
+    day: 'Mon',
+    type: 'Training',
+    start: '14:00',
+    end: '17:00',
+    hours: 3,
+    note: '',
+    status: 'Open',
+  },
+  {
+    id: 3,
+    day: 'Tue',
+    type: 'Project',
+    start: '08:00',
+    end: '16:00',
+    hours: 8,
+    note: 'Planning',
+    status: 'Done',
+  },
+];
+
+const EMPTY_ENTRY: Entry = {
+  id: 9,
+  day: '',
+  type: '',
+  start: '',
+  end: '',
+  hours: 0,
+  note: '',
+  status: '',
+};
+
+const WEEK_COLUMNS: TableColumn[] = [
+  { key: 'day', label: 'Day', width: '96px' },
+  { key: 'type', label: 'Type', width: '120px' },
+  { key: 'start', label: 'Time', width: '104px' },
+  { key: 'hours', label: 'Hours', width: '64px', cellType: 'number', sortable: true },
+  { key: 'note', label: 'Note' },
+  { key: 'status', label: 'Status', width: '104px' },
+  { key: 'actions', label: 'Edit or delete', cellType: 'action', width: '68px' },
+];
+
+@Component({
+  imports: [
+    FormsModule,
+    L8cTableComponent,
+    L8cTableEditDirective,
+    L8cSelectComponent,
+    L8cTimePickerComponent,
+    L8cInputComponent,
+  ],
+  template: `
+    <l8c-table
+      [columns]="columns()"
+      [data]="data()"
+      [groupBy]="groupBy()"
+      [canEditRow]="canEditRow()"
+      [canAddRow]="canAddRow()"
+      [editRow]="draft()"
+      [editMessage]="message()"
+      [confirmColumn]="confirmColumn()"
+      [rowName]="rowName"
+      [editLabels]="labels()"
+      [editMinWidth]="minWidth()"
+      [columnMenu]="columnMenu()"
+      [columnState]="columnState()"
+      (editRowRequested)="edit($event)"
+      (addRowRequested)="add($event)"
+      (editConfirmed)="confirm($event)"
+      (editDiscarded)="discard($event)"
+      (rowClicked)="events.push('click ' + $event.id)"
+      (sortChanged)="sort($event)"
+    >
+      <ng-template #cellTemplate let-row="row">
+        <button type="button" class="delete">Delete {{ row.id }}</button>
+      </ng-template>
+      <ng-template #groupActions let-value="value">
+        <button type="button" class="book">Book {{ value }}</button>
+      </ng-template>
+      <ng-template l8cTableEdit="type" let-row let-isNew="isNew">
+        <l8c-select
+          [ariaLabel]="'Type on ' + row.day"
+          [options]="isNew ? newTypes : types"
+          [ngModel]="row.type"
+          (ngModelChange)="set({ type: $event })"
+        />
+      </ng-template>
+      <ng-template l8cTableEdit="start" let-row>
+        <l8c-time-picker
+          [value]="row.start"
+          hourLabel="Start hours"
+          (valueChange)="set({ start: $event })"
+        />
+        <l8c-time-picker
+          [value]="row.end"
+          hourLabel="End hours"
+          (valueChange)="set({ end: $event })"
+        />
+      </ng-template>
+      <ng-template l8cTableEdit="note" let-row>
+        <l8c-input
+          [ariaLabel]="'Note on ' + row.day"
+          [ngModel]="row.note"
+          (ngModelChange)="set({ note: $event })"
+        />
+      </ng-template>
+    </l8c-table>
+  `,
+})
+class RowEditingHostComponent {
+  readonly columns = signal(WEEK_COLUMNS);
+  readonly data = signal(WEEK);
+  readonly groupBy = signal<string | undefined>('day');
+  readonly canEditRow = signal<boolean | ((row: Entry) => boolean)>(true);
+  readonly canAddRow = signal<boolean | ((rows: Entry[], value: unknown) => boolean)>(true);
+  readonly draft = signal<Entry | null>(null);
+  readonly message = signal<TableEditMessage | null>(null);
+  readonly confirmColumn = signal<string | undefined>('status');
+  readonly labels = signal<Partial<TableEditLabels> | null>(null);
+  readonly minWidth = signal(0);
+  readonly columnMenu = signal(false);
+  readonly columnState = signal<TableColumnState | null>(null);
+  readonly types = [
+    { value: 'Project', label: 'Project' },
+    { value: 'Training', label: 'Training' },
+  ];
+  readonly newTypes = [...this.types, { value: 'Vacation', label: 'Vacation' }];
+  readonly events: string[] = [];
+  readonly rowName = (row: Entry): string => `booking ${row.start} on ${row.day}`;
+
+  edit({ row, dialog }: TableEditRowRequest<Entry>): void {
+    this.events.push(`edit ${row.id}${dialog ? ' in a dialog' : ''}`);
+    if (!dialog) {
+      this.draft.set({ ...row });
+    }
+  }
+
+  add({ rows, value, dialog }: TableAddRowRequest<Entry>): void {
+    this.events.push(`add to ${value} with ${rows.length} rows${dialog ? ' in a dialog' : ''}`);
+    if (!dialog) {
+      this.draft.set({ ...EMPTY_ENTRY, day: String(value) });
+    }
+  }
+
+  confirm(row: Entry): void {
+    this.events.push(`confirm ${row.id}`);
+    this.draft.set(null);
+  }
+
+  discard(row: Entry): void {
+    this.events.push(`discard ${row.id}`);
+    this.draft.set(null);
+  }
+
+  set(patch: Partial<Entry>): void {
+    this.draft.update((row) => ({ ...row!, ...patch }));
+  }
+
+  sort({ column, direction }: { column: string; direction: ColumnSort }): void {
+    const key = column as keyof Entry;
+    const sorted = [...WEEK].sort((a, b) => Number(a[key]) - Number(b[key]));
+    this.data.set(direction === 'none' ? WEEK : direction === 'asc' ? sorted : sorted.reverse());
   }
 }
 
@@ -316,6 +513,21 @@ describe('L8cTableComponent', () => {
         cell.textContent!.trim(),
       ),
     ).toEqual(['Day', 'Project', 'Time', 'Hours', 'Role', 'Note', 'Edit or delete']);
+  });
+
+  it('should render as before without canEditRow, and without groupBy for canAddRow, whatever editRow says', () => {
+    render({ columns: WEEK_COLUMNS, data: WEEK, canAddRow: true, editRow: WEEK[0] });
+    const table: HTMLElement = fixture.nativeElement.querySelector('table');
+
+    expect(table.className).toBe('hoverable bordered');
+    expect(table.style.minWidth).toBe('');
+    expect(fixture.nativeElement.querySelectorAll('colgroup, .edit-slot, tr.editing').length).toBe(
+      0,
+    );
+    expect(fixture.nativeElement.querySelector('l8c-confirm-dialog, [role="status"]')).toBeNull();
+    expect(fixture.nativeElement.querySelectorAll('thead tr > *').length).toBe(7);
+    expect(fixture.nativeElement.querySelectorAll('tbody tr').length).toBe(3);
+    expect(fixture.nativeElement.querySelectorAll('.delete, tbody l8c-button').length).toBe(0);
   });
 
   describe('sorting', () => {
@@ -585,6 +797,86 @@ describe('L8cTableComponent', () => {
       expect(fixture.nativeElement.querySelector('.column-menu-button').textContent.trim()).toBe(
         'Columns',
       );
+      expect(warn).toHaveBeenCalledTimes(1);
+    });
+
+    it('reads unknown canEditRow and canAddRow values as off and warns', () => {
+      render({
+        columns: WEEK_COLUMNS,
+        data: WEEK,
+        groupBy: 'day',
+        canEditRow: 'maybe',
+        canAddRow: 'maybe',
+      });
+
+      expect(component.canEditRow()).toBe(false);
+      expect(component.canAddRow()).toBe(false);
+      expect(fixture.nativeElement.querySelector('.edit-slot')).toBeNull();
+      expect(warn).toHaveBeenCalledTimes(2);
+    });
+
+    it('edits no row for an editRow that is no object and warns', () => {
+      render({ columns: WEEK_COLUMNS, data: WEEK, canEditRow: true, editRow: 1 });
+
+      expect(component.editRow()).toBeNull();
+      expect(fixture.nativeElement.querySelector('tr.editing')).toBeNull();
+      expect(warn).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      { name: 'a text', editMessage: 'End is before start' },
+      { name: 'an unknown tone', editMessage: { tone: 'info', text: 'End is before start' } },
+      { name: 'a message without text', editMessage: { tone: 'error' } },
+    ])('shows no message for $name as editMessage and warns', ({ editMessage }) => {
+      render({
+        columns: WEEK_COLUMNS,
+        data: WEEK,
+        canEditRow: true,
+        editRow: WEEK[0],
+        editMessage,
+      });
+
+      expect(component.editMessage()).toBeNull();
+      expect(fixture.nativeElement.querySelector('.edit-message-row')).toBeNull();
+      expect(fixture.nativeElement.querySelector('.edit-confirm button').disabled).toBe(false);
+      expect(warn).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps the English texts for editLabels that are no object and warns', () => {
+      render({ columns: WEEK_COLUMNS, data: WEEK, canEditRow: true, editLabels: 'Bearbeiten' });
+
+      expect(fixture.nativeElement.querySelector('[data-edit="1"]').title).toBe('Edit Mon');
+      expect(warn).toHaveBeenCalledTimes(1);
+    });
+
+    it('names a row by its first column shown when rowName is not a function', () => {
+      render({ columns: WEEK_COLUMNS, data: WEEK, canEditRow: true, rowName: 'day' });
+
+      expect(fixture.nativeElement.querySelector('[data-edit="3"]').title).toBe('Edit Tue');
+      expect(warn).not.toHaveBeenCalled();
+    });
+
+    it('puts Confirm into the last column for a confirmColumn that is not a string and warns', () => {
+      render({
+        columns: WEEK_COLUMNS,
+        data: WEEK,
+        canEditRow: true,
+        editRow: WEEK[0],
+        confirmColumn: ['note'],
+      });
+      const cells = fixture.nativeElement.querySelectorAll('tr.editing > td');
+
+      expect(cells[5].querySelector('.edit-confirm')).not.toBeNull();
+      expect(warn).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      { name: 'a text', editMinWidth: 'wide' },
+      { name: 'a negative number', editMinWidth: -40 },
+    ])('reads $name as editMinWidth as 0 and warns', ({ editMinWidth }) => {
+      render({ columns: WEEK_COLUMNS, canEditRow: true, editMinWidth });
+
+      expect(component.editMinWidth()).toBe(0);
       expect(warn).toHaveBeenCalledTimes(1);
     });
   });
@@ -1056,5 +1348,476 @@ describe('L8cTableComponent column menu', () => {
     expect(texts('thead th').slice(0, 2)).toEqual(['Day', 'Time']);
     expect(lined(query('thead tr'))).toEqual([false, true, true, true, true, true]);
     expect(query('tbody th[scope="rowgroup"]').classList).toContain('group-edge');
+  });
+});
+
+describe('L8cTableComponent row editing', () => {
+  let host: ComponentFixture<RowEditingHostComponent>;
+  let app: RowEditingHostComponent;
+  let resize: (tableWidth: number, containerWidth: number) => void;
+  const dialog = HTMLDialogElement.prototype as Partial<HTMLDialogElement>;
+
+  const query = <E extends Element = HTMLElement>(selector: string): E =>
+    host.nativeElement.querySelector(selector);
+  const all = (selector: string): HTMLElement[] =>
+    Array.from(host.nativeElement.querySelectorAll(selector));
+  const editButton = (id: number): HTMLButtonElement => query(`[data-edit="${id}"] button`);
+  const addButton = (day: string): HTMLButtonElement => query(`[data-add="${day}"] button`);
+  const editing = (selector = ''): HTMLElement => query(`tr.editing ${selector}`.trim());
+  const confirmButton = (): HTMLButtonElement => query('.edit-confirm button');
+  const liveRegion = (): HTMLElement => query('.l8c-table > [role="status"]');
+  const settle = async (): Promise<void> => {
+    host.detectChanges();
+    await host.whenStable();
+    host.detectChanges();
+  };
+  const click = async (element: HTMLElement): Promise<void> => {
+    element.click();
+    await settle();
+  };
+  const press = (target: Element, key: string, init: KeyboardEventInit = {}): KeyboardEvent => {
+    const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init });
+    target.dispatchEvent(event);
+    host.detectChanges();
+    return event;
+  };
+  const update = async (change: () => void): Promise<void> => {
+    change();
+    await settle();
+  };
+
+  beforeEach(async () => {
+    // jsdom has neither ResizeObserver nor modal dialogs
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(private readonly callback: () => void) {}
+        observe(): void {
+          resize = (tableWidth, containerWidth) => {
+            Object.defineProperty(query('table'), 'offsetWidth', {
+              configurable: true,
+              value: tableWidth,
+            });
+            Object.defineProperty(query('.table-container'), 'clientWidth', {
+              configurable: true,
+              value: containerWidth,
+            });
+            this.callback();
+            host.detectChanges();
+          };
+        }
+        disconnect(): void {}
+      },
+    );
+    dialog.showModal = function (this: HTMLDialogElement) {
+      this.setAttribute('open', '');
+    };
+    dialog.close = function (this: HTMLDialogElement) {
+      this.removeAttribute('open');
+    };
+    host = TestBed.createComponent(RowEditingHostComponent);
+    app = host.componentInstance;
+    document.body.appendChild(host.nativeElement);
+    await settle();
+  });
+
+  afterEach(() => {
+    host.nativeElement.remove();
+    delete dialog.showModal;
+    delete dialog.close;
+    vi.unstubAllGlobals();
+  });
+
+  it('should put Edit before the row actions and the plus after the group action, each with a title', () => {
+    expect(
+      all('tr[data-index="0"] .row-actions button').map(
+        (button) => button.getAttribute('aria-label') ?? button.textContent!.trim(),
+      ),
+    ).toEqual(['Edit booking 09:00 on Mon', 'Delete 1']);
+    expect(editButton(1).getAttribute('aria-label')).toBe('Edit booking 09:00 on Mon');
+    expect(query('[data-edit="1"]').title).toBe('Edit booking 09:00 on Mon');
+    expect(all('.group-actions').map((cell) => cell.textContent!.trim())).toEqual([
+      'Book Mon',
+      'Book Tue',
+    ]);
+    expect(addButton('Mon').getAttribute('aria-label')).toBe('Add a row to Mon');
+    expect(query('[data-add="Tue"]').title).toBe('Add a row to Tue');
+    expect(query('.group-actions .edit-slot').previousElementSibling!.textContent!.trim()).toBe(
+      'Book Mon',
+    );
+  });
+
+  it('should show the fields of the row with the values so far, its other values, the X and Confirm in place', async () => {
+    await click(editButton(1));
+
+    expect(app.events).toEqual(['edit 1']);
+    expect(editing().getAttribute('data-index')).toBe('0');
+    const [type, time, hours, note, status, actions] = all('tr.editing > td');
+    expect(editing('th').textContent!.trim()).toBe('Mon');
+    expect(type.querySelector('select')!.value).toBe('Project');
+    expect(
+      Array.from(time.querySelectorAll<HTMLInputElement>('.edit-stack input.segment')).map(
+        (segment) => segment.value,
+      ),
+    ).toEqual(['09', '00', '13', '00']);
+    expect(hours.textContent!.trim()).toBe('4');
+    expect(note.querySelector('input')!.value).toBe('Review');
+    expect(status.textContent!.trim()).toBe('Confirm');
+    expect(confirmButton().getAttribute('aria-label')).toBe('Confirm booking 09:00 on Mon');
+    expect(confirmButton().disabled).toBe(false);
+    expect(actions.textContent!.trim()).toBe('');
+    expect(actions.querySelector('l8c-button')!.getAttribute('title')).toBe(
+      'Discard changes to booking 09:00 on Mon',
+    );
+    expect(query('[data-edit="1"]')).toBeNull();
+    expect(query('[data-edit="2"]')).not.toBeNull();
+    expect(query('[data-add="Mon"]')).toBeNull();
+    expect(query('[data-add="Tue"]')).not.toBeNull();
+    expect(query('.book').textContent!.trim()).toBe('Book Mon');
+  });
+
+  it('should make the fields of the row compact and leave fields elsewhere as they are', async () => {
+    await click(editButton(1));
+
+    expect(
+      all('tr.editing l8c-select, tr.editing l8c-time-picker, tr.editing l8c-input').map((field) =>
+        field.classList.contains('compact'),
+      ),
+    ).toEqual([true, true, true, true]);
+  });
+
+  it('should pass the typed values on to the app, which keeps them in editRow', async () => {
+    await click(editButton(1));
+    const note = editing('l8c-input input') as HTMLInputElement;
+
+    note.value = 'Review and plan';
+    note.dispatchEvent(new Event('input'));
+    await settle();
+
+    expect(app.draft()!.note).toBe('Review and plan');
+    expect((editing('l8c-input input') as HTMLInputElement).value).toBe('Review and plan');
+    expect(WEEK[0].note).toBe('Review');
+  });
+
+  it.each([
+    { name: 'Enter in a field confirms', key: 'Enter', field: 'select', event: 'confirm 1' },
+    {
+      name: 'Enter in a time field confirms',
+      key: 'Enter',
+      field: 'l8c-time-picker input',
+      event: 'confirm 1',
+    },
+    {
+      name: 'Escape in a field discards',
+      key: 'Escape',
+      field: 'l8c-input input',
+      event: 'discard 1',
+    },
+    {
+      name: 'Escape on a button discards',
+      key: 'Escape',
+      field: '.clock-button',
+      event: 'discard 1',
+    },
+  ])('$name and puts the focus back on Edit', async ({ key, field, event }) => {
+    await click(editButton(1));
+    expect(document.activeElement).toBe(editing('select'));
+
+    const pressed = press(editing(field), key);
+
+    expect(pressed.defaultPrevented).toBe(true);
+    expect(app.events).toEqual(['edit 1', event]);
+    expect(editing()).toBeNull();
+    expect(document.activeElement).toBe(editButton(1));
+  });
+
+  it.each([
+    { name: 'Shift+Enter in a field', field: 'l8c-input input', init: { shiftKey: true } },
+    { name: 'Ctrl+Enter in a field', field: 'select', init: { ctrlKey: true } },
+    { name: 'Enter on a button', field: '.clock-button', init: {} },
+  ])('should do nothing on $name', async ({ field, init }) => {
+    await click(editButton(1));
+
+    press(editing(field), 'Enter', init);
+
+    expect(app.events).toEqual(['edit 1']);
+    expect(editing()).not.toBeNull();
+  });
+
+  it('should leave a key to a field that handles it itself', async () => {
+    await click(editButton(1));
+    const note = editing('l8c-input input');
+    note.addEventListener('keydown', (event) => event.preventDefault(), { once: true });
+
+    press(note, 'Enter');
+
+    expect(app.events).toEqual(['edit 1']);
+  });
+
+  it('should close only the open time list on Escape in it', async () => {
+    await click(editButton(1));
+    await click(editing('.clock-button'));
+    expect(query('.time-list')).not.toBeNull();
+
+    press(query('.time-option'), 'Escape');
+
+    expect(query('.time-list')).toBeNull();
+    expect(app.events).toEqual(['edit 1']);
+    expect(editing()).not.toBeNull();
+  });
+
+  it('should confirm with the button of the row', async () => {
+    await click(editButton(1));
+
+    await click(confirmButton());
+
+    expect(app.events).toEqual(['edit 1', 'confirm 1']);
+    expect(editing()).toBeNull();
+  });
+
+  it('should discard with the X and emit no row click', async () => {
+    await click(editButton(2));
+    await click(editing('td'));
+
+    await click(editing('.edit-slot button'));
+
+    expect(app.events).toEqual(['edit 2', 'discard 2']);
+    expect(document.activeElement).toBe(editButton(2));
+    await click(query('tr[data-index="2"] td'));
+    expect(app.events).toEqual(['edit 2', 'discard 2', 'click 3']);
+  });
+
+  it.each([
+    { tone: 'error' as const, prefix: 'Error', canConfirm: false },
+    { tone: 'warning' as const, prefix: 'Warning', canConfirm: true },
+  ])(
+    'should show the $tone under the row across the columns, announce it and set Confirm',
+    async ({ tone, prefix, canConfirm }) => {
+      await click(editButton(1));
+
+      await update(() => app.message.set({ tone, text: 'End is before start' }));
+
+      const line = query('tr.editing + tr.edit-message-row');
+      expect(line).not.toBeNull();
+      expect(Array.from(line.children).map((cell) => cell.getAttribute('colspan'))).toEqual(['6']);
+      expect(query('.edit-message').getAttribute('data-tone')).toBe(tone);
+      expect(query('.edit-message').textContent!.trim()).toBe(`${prefix}: End is before start`);
+      expect(liveRegion().getAttribute('aria-live')).toBe('polite');
+      expect(liveRegion().textContent!.trim()).toBe(`${prefix}: End is before start`);
+      expect(query('tbody th').getAttribute('rowspan')).toBe('3');
+      expect(query('.group-actions-cell').getAttribute('rowspan')).toBe('3');
+      expect(confirmButton().disabled).toBe(!canConfirm);
+
+      press(editing('select'), 'Enter');
+
+      expect(app.events).toEqual(canConfirm ? ['edit 1', 'confirm 1'] : ['edit 1']);
+    },
+  );
+
+  it('should add a new row at the end of its group, which the group cell and the group action span', async () => {
+    await click(addButton('Mon'));
+
+    expect(app.events).toEqual(['add to Mon with 2 rows']);
+    const rows = all('tbody:first-of-type tr');
+    expect(rows.length).toBe(3);
+    expect(rows[2].classList).toContain('editing');
+    expect(rows[2].hasAttribute('data-index')).toBe(false);
+    expect(query('tbody th').getAttribute('rowspan')).toBe('3');
+    expect(query('.group-actions-cell').getAttribute('rowspan')).toBe('3');
+    expect(editing('select').getAttribute('aria-label')).toBe('Type on Mon');
+    expect(editing('select').querySelectorAll('option').length).toBe(3);
+    expect(query('[data-add="Mon"]')).toBeNull();
+    expect(all('.group-actions .edit-slot').length).toBe(2);
+    expect(editing('.edit-slot l8c-button').title).toBe('Discard changes to new row in Mon');
+    expect(document.activeElement).toBe(editing('select'));
+  });
+
+  it('should show no message and keep Confirm off while the new row is empty', async () => {
+    await update(() => app.message.set({ tone: 'warning', text: 'No type yet' }));
+    await click(addButton('Mon'));
+
+    expect(query('.edit-message-row')).toBeNull();
+    expect(liveRegion().textContent!.trim()).toBe('');
+    expect(confirmButton().disabled).toBe(true);
+
+    await update(() => app.set({ note: 'Lunch' }));
+
+    expect(query('.edit-message-row')).not.toBeNull();
+    expect(confirmButton().disabled).toBe(false);
+  });
+
+  it('should put the focus back on the plus when the new row is discarded', async () => {
+    await click(addButton('Tue'));
+
+    press(editing('select'), 'Escape');
+
+    expect(app.events).toEqual(['add to Tue with 1 rows', 'discard 9']);
+    expect(document.activeElement).toBe(addButton('Tue'));
+  });
+
+  it('should start another row at once while the row in editing has no changes', async () => {
+    await click(editButton(1));
+
+    await click(editButton(2));
+
+    expect(app.events).toEqual(['edit 1', 'discard 1', 'edit 2']);
+    expect(query('dialog')!.hasAttribute('open')).toBe(false);
+    expect(editing().getAttribute('data-index')).toBe('1');
+  });
+
+  it.each([
+    {
+      answer: 'Keep editing',
+      events: ['edit 1'],
+      editingIndex: '0',
+      note: 'Changed',
+    },
+    {
+      answer: 'Discard changes',
+      events: ['edit 1', 'discard 1', 'edit 2'],
+      editingIndex: '1',
+      note: '',
+    },
+  ])(
+    'should ask before another row starts while the row in editing has changes: $answer',
+    async ({ answer, events, editingIndex, note }) => {
+      await click(editButton(1));
+      await update(() => app.set({ note: 'Changed' }));
+
+      await click(editButton(2));
+
+      const question = query('l8c-confirm-dialog dialog');
+      expect(question.hasAttribute('open')).toBe(true);
+      expect(question.querySelector('h2')!.textContent!.trim()).toBe('Discard changes?');
+      expect(question.querySelector('.confirm-message')!.textContent!.trim()).toBe(
+        'Your changes to booking 09:00 on Mon are not confirmed yet.',
+      );
+      expect(app.events).toEqual(['edit 1']);
+
+      await click(
+        Array.from(question.querySelectorAll<HTMLButtonElement>('.dialog-actions button')).find(
+          (button) => button.textContent!.trim() === answer,
+        )!,
+      );
+
+      expect(question.hasAttribute('open')).toBe(false);
+      expect(app.events).toEqual(events);
+      expect(editing().getAttribute('data-index')).toBe(editingIndex);
+      expect(app.draft()!.note).toBe(note);
+      expect(document.activeElement).toBe(editing('select'));
+    },
+  );
+
+  it('should keep every column width while a row starts and stops editing', async () => {
+    const widths = (): string[] => all('colgroup col').map((col) => col.style.width);
+    const before = widths();
+
+    expect(query('table').classList).toContain('fixed-layout');
+    expect(query('table').style.minWidth).toBe('748px');
+    expect(before).toEqual(['96px', '120px', '104px', '64px', '', '104px', '68px', '112px']);
+
+    await click(editButton(1));
+    expect(widths()).toEqual(before);
+    await update(() => app.message.set({ tone: 'error', text: 'End is before start' }));
+    expect(widths()).toEqual(before);
+    await click(editing('.edit-slot button'));
+    expect(widths()).toEqual(before);
+  });
+
+  it.each([
+    { name: 'the columns do not fit', minWidth: 0, table: 900, container: 800, dialog: true },
+    {
+      name: 'its box is narrower than editMinWidth',
+      minWidth: 900,
+      table: 800,
+      container: 800,
+      dialog: true,
+    },
+    { name: 'everything fits', minWidth: 600, table: 800, container: 800, dialog: false },
+  ])(
+    'should ask for a dialog when $name: $dialog',
+    async ({ minWidth, table, container, dialog }) => {
+      await update(() => app.minWidth.set(minWidth));
+      resize(table, container);
+
+      await click(editButton(3));
+
+      expect(app.events).toEqual([dialog ? 'edit 3 in a dialog' : 'edit 3']);
+      expect(editing() === null).toBe(dialog);
+    },
+  );
+
+  it('should ask for a dialog for a new row as well', async () => {
+    resize(900, 800);
+
+    await click(addButton('Tue'));
+
+    expect(app.events).toEqual(['add to Tue with 1 rows in a dialog']);
+    expect(editing()).toBeNull();
+  });
+
+  it('should put a new row right after the row with the group action while sorting dissolves the groups', async () => {
+    await click(query('[aria-label="Sort by Hours"]'));
+    expect(all('tbody tr').map((row) => row.getAttribute('data-index'))).toEqual(['0', '1', '2']);
+
+    await click(addButton('Mon'));
+
+    expect(app.events).toEqual(['add to Mon with 2 rows']);
+    const rows = all('tbody tr');
+    expect(rows.map((row) => row.getAttribute('data-index'))).toEqual(['0', null, '1', '2']);
+    expect(rows[1].classList).toContain('editing');
+    expect(rows[1].querySelector('th')!.textContent!.trim()).toBe('Mon');
+  });
+
+  it('should move Confirm to the last column shown while its column is hidden, and show no field of a hidden column', async () => {
+    await update(() => {
+      app.columnMenu.set(true);
+      app.columnState.set({ order: [], hidden: ['status'] });
+    });
+    await click(editButton(1));
+
+    expect(confirmButton().closest('td')!.querySelector('l8c-input')).not.toBeNull();
+
+    await update(() => app.columnState.set({ order: [], hidden: ['status', 'note'] }));
+
+    expect(editing('l8c-input')).toBeNull();
+    expect(confirmButton().closest('td')!.textContent!.trim()).toBe('Confirm');
+    expect(all('tr.editing > td').length).toBe(5);
+  });
+
+  it('should add a column of its own for Edit when the table has no action column', async () => {
+    await update(() => app.columns.set(WEEK_COLUMNS.slice(0, -1)));
+
+    expect(query('col.row-actions-column')).not.toBeNull();
+    expect(query('.row-actions-heading').getAttribute('colspan')).toBe('2');
+    expect(query('table').style.minWidth).toBe('716px');
+    expect(all('td.row-actions-cell [data-edit]').length).toBe(3);
+
+    await click(editButton(1));
+    await update(() => app.message.set({ tone: 'error', text: 'End is before start' }));
+
+    expect(confirmButton().closest('td')!.textContent!.trim()).toBe('Confirm');
+    expect(query('.edit-message-cell').getAttribute('colspan')).toBe('6');
+  });
+
+  it('should keep the place of Edit and the plus for the rows and groups the functions leave out', async () => {
+    await update(() => {
+      app.canEditRow.set((row) => row.status !== 'Done');
+      app.canAddRow.set((_rows, value) => value !== 'Tue');
+    });
+
+    expect(all('[data-edit]').map((button) => button.dataset['edit'])).toEqual(['1', '2']);
+    expect(all('[data-add]').map((button) => button.dataset['add'])).toEqual(['Mon']);
+    expect(all('.row-actions .edit-slot').length).toBe(3);
+    expect(all('.group-actions .edit-slot').length).toBe(2);
+  });
+
+  it('should take its texts from editLabels and keep the English ones that are missing', async () => {
+    await update(() => app.labels.set({ edit: 'Change {row}', confirm: 'Save' }));
+
+    expect(query('[data-edit="1"]').title).toBe('Change booking 09:00 on Mon');
+    await click(editButton(1));
+    expect(confirmButton().textContent!.trim()).toBe('Save');
+    expect(editing('.edit-slot l8c-button').title).toBe('Discard changes to booking 09:00 on Mon');
   });
 });

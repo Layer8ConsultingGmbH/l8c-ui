@@ -602,6 +602,104 @@ $grid-color: var(--border-grid, var(--border-strong, rgba(255, 255, 255, 0.36)))
   }
 }
 
+// Editing in place: the columns keep fixed widths, so editing a row changes none of them; text
+// wraps inside its cell, and the sort and filter icons wrap under a long label
+.l8c-table table.fixed-layout {
+  table-layout: fixed;
+
+  thead tr.heading-row .heading-cell .heading-content .heading-row-content {
+    flex-wrap: wrap;
+    column-gap: 4px;
+    row-gap: 2px;
+  }
+
+  col.row-actions-column {
+    width: 36px;
+  }
+
+  tbody tr.body-row {
+    td.body-cell,
+    th.body-cell {
+      overflow-wrap: anywhere;
+    }
+
+    td.row-actions-cell,
+    td.group-actions-cell {
+      padding: 4px;
+    }
+  }
+}
+
+// The row in editing: its cells keep 4px above and below and 2px at the sides around the fields
+.l8c-table table tbody tr.body-row {
+  &.editing,
+  &.edit-message-row {
+    cursor: default;
+  }
+
+  &.editing > td.edit-cell:not(.row-actions-cell) {
+    padding: 4px 2px;
+  }
+}
+
+// Two fields of one cell stand one above the other, 4px apart; Confirm below them
+.edit-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.edit-confirm {
+  display: flex;
+
+  .align-center > .edit-stack > & {
+    justify-content: center;
+  }
+
+  .align-right > .edit-stack > & {
+    justify-content: flex-end;
+  }
+}
+
+// Edit and the plus each keep a 28px slot, so the buttons line up in every row and group
+.row-actions,
+.group-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.group-actions {
+  justify-content: center;
+}
+
+.edit-slot {
+  display: inline-flex;
+  flex: none;
+  width: 28px;
+}
+
+// The message line: the icon in --error or --warning, the text in --text, never muted
+.edit-message {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--text, #e6e9f2);
+  font-size: var(--font-size-sm, 0.875rem);
+
+  .edit-message-icon {
+    display: inline-flex;
+    flex: none;
+    margin-top: 2px;
+    color: var(--error, #f44336);
+  }
+
+  &[data-tone='warning'] .edit-message-icon {
+    color: var(--warning, #ff9500);
+  }
+}
+
 // Keyboard focus on a checkbox of the panel
 :host ::ng-deep .column-menu-panel .checkbox-input:focus-visible + .checkbox-box {
   outline: 2px solid var(--primary, #2a7ab8);

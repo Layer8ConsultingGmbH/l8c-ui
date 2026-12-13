@@ -12,13 +12,20 @@
       [class.hoverable]="hoverable()"
       [class.bordered]="bordered()"
       [class.compact]="compact()"
+      [class.fixed-layout]="editOn()"
+      [style.min-width.px]="editTableMinWidth()"
     >
-      @if (hasGroupActions()) {
+      @if (hasGroupActions() || editOn()) {
         <colgroup>
           @for (column of shownColumns(); track column.key) {
-            <col [style.width]="column.width" />
+            <col [style.width]="fixedColumnWidth(column)" />
           }
-          <col [style.width]="groupActionsColumnWidth()" />
+          @if (rowActionsColumn() === 'added') {
+            <col class="row-actions-column" />
+          }
+          @if (hasGroupActions()) {
+            <col [style.width]="groupActionsColumnWidth()" />
+          }
         </colgroup>
       }
       <thead>
@@ -26,7 +33,7 @@
           @for (column of shownColumns(); track column.key; let first = $first; let last = $last) {
             <th
               [style.width]="column.width"
-              [attr.colspan]="last && groupActionsJoinRowActions() ? 2 : null"
+              [attr.colspan]="last && lastColumnJoinsGroupActions() ? 2 : null"
               [class.column-line]="columnLines() && !first"
               [style.top]="headerTop()"
               [class.align-left]="column.align === 'left'"
@@ -107,6 +114,19 @@
               }
             </th>
           }
+          @if (rowActionsColumn() === 'added') {
+            <td
+              class="heading-cell row-actions-heading"
+              [attr.colspan]="hasGroupActions() ? 2 : null"
+              [class.column-line]="columnLines()"
+              [class.column-menu-heading]="columnMenuPlace() === 'row-actions'"
+              [style.top]="headerTop()"
+            >
+              @if (columnMenuPlace() === 'row-actions') {
+                <ng-container *ngTemplateOutlet="columnMenuControl" />
+              }
+            </td>
+          }
           @if (hasGroupActions() && !groupActionsJoinRowActions()) {
             <td
               class="heading-cell group-actions-heading"
@@ -131,7 +151,7 @@
         </tr>
       </thead>
 
-      @if (displayData().length === 0) {
+      @if (bodyParts().length === 0) {
         <tbody>
           <tr class="no-data-row">
             <td [attr.colspan]="columnCount()">
@@ -140,13 +160,13 @@
           </tr>
         </tbody>
       } @else if (groupBy()) {
-        @for (group of rowGroups(); track trackGroup(group)) {
+        @for (part of bodyParts(); track trackPart(part)) {
           <tbody class="row-group">
-            @for (row of group.rows; track trackByFn($index, row)) {
+            @for (item of part.items; track trackItem(item, $index)) {
               <ng-container
                 *ngTemplateOutlet="
-                  bodyRow;
-                  context: { $implicit: row, index: group.start + $index, group, groupRow: $index }
+                  item.message ? messageRow : bodyRow;
+                  context: { $implicit: item, part, groupRow: $index }
                 "
               />
             }
@@ -154,13 +174,28 @@
         }
       } @else {
         <tbody>
-          @for (row of displayData(); track trackByFn($index, row); let i = $index) {
-            <ng-container *ngTemplateOutlet="bodyRow; context: { $implicit: row, index: i }" />
+          @for (item of bodyParts()[0].items; track trackItem(item, $index)) {
+            <ng-container
+              *ngTemplateOutlet="
+                item.message ? messageRow : bodyRow;
+                context: { $implicit: item, part: null, groupRow: $index }
+              "
+            />
           }
         </tbody>
       }
     </table>
   </div>
+
+  @if (editOn()) {
+    <span class="visually-hidden" role="status" aria-live="polite">{{ editAnnouncement() }}</span>
+    <l8c-confirm-dialog
+      [cancelLabel]="editText().keepButton"
+      [confirmLabel]="editText().discardButton"
+      (confirmed)="answerDiscardQuestion(true)"
+      (cancelled)="answerDiscardQuestion(false)"
+    />
+  }
 
   @if (showPagination() && pageableData(); as pageable) {
     <l8c-pagination
@@ -176,14 +211,20 @@
   }
 </div>
 
-<ng-template #bodyRow let-row let-index="index" let-group="group" let-groupRow="groupRow">
-  <tr class="body-row" (click)="onRowClick(row)" [attr.data-index]="index">
+<ng-template #bodyRow let-item let-part="part" let-groupRow="groupRow">
+  <tr
+    class="body-row"
+    [class.editing]="item.editing"
+    (click)="item.editing || onRowClick(item.row)"
+    (keydown)="item.editing && onEditKeydown($event)"
+    [attr.data-index]="item.index"
+  >
     @for (column of shownColumns(); track column.key; let last = $last; let first = $first) {
-      @if (group && column.key === groupBy()) {
+      @if (part && column.key === groupBy()) {
         @if (groupRow === 0) {
           <th
             scope="rowgroup"
-            [attr.rowspan]="group.rows.length > 1 ? group.rows.length : null"
+            [attr.rowspan]="part.items.length > 1 ? part.items.length : null"
             [class.align-left]="column.align === 'left'"
             [class.align-center]="column.align === 'center'"
             [class.align-right]="column.align === 'right'"
@@ -192,7 +233,12 @@
             [attr.data-cell-type]="getCellType(column)"
             class="body-cell spans-group"
           >
-            <ng-container *ngTemplateOutlet="cellContent; context: { row, column }" />
+            <ng-container
+              *ngTemplateOutlet="
+                cellContent;
+                context: { row: item.editing ? activeEditRow() : item.row, column }
+              "
+            />
           </th>
         }
       } @else {
@@ -200,36 +246,160 @@
           [class.align-left]="column.align === 'left'"
           [class.align-center]="column.align === 'center'"
           [class.align-right]="column.align === 'right'"
-          [class.group-edge]="group && first"
+          [class.group-edge]="part && first"
           [class.column-line]="columnLines() && !first"
-          [class.joins-group-actions]="last && groupActionsJoinRowActions()"
+          [class.joins-group-actions]="last && lastColumnJoinsGroupActions()"
+          [class.row-actions-cell]="last && editOn() && rowActionsColumn() === 'column'"
+          [class.edit-cell]="item.editing"
           [attr.data-cell-type]="getCellType(column)"
           class="body-cell"
         >
-          <ng-container *ngTemplateOutlet="cellContent; context: { row, column }" />
+          @if (last && editOn() && rowActionsColumn() === 'column') {
+            <div class="row-actions">
+              <ng-container *ngTemplateOutlet="editSlot; context: { $implicit: item }" />
+              @if (!item.editing) {
+                <ng-container *ngTemplateOutlet="cellContent; context: { row: item.row, column }" />
+              }
+            </div>
+          } @else if (item.editing) {
+            @if (getCellType(column) !== 'action') {
+              <ng-container *ngTemplateOutlet="editCell; context: { $implicit: column }" />
+            }
+          } @else {
+            <ng-container *ngTemplateOutlet="cellContent; context: { row: item.row, column }" />
+          }
         </td>
       }
     }
-    @if (group && groupRow === 0 && hasGroupActions()) {
+    @if (rowActionsColumn() === 'added') {
       <td
-        [attr.rowspan]="group.rows.length > 1 ? group.rows.length : null"
+        class="body-cell row-actions-cell"
+        [class.joins-group-actions]="hasGroupActions()"
+        [class.column-line]="columnLines()"
+      >
+        <div class="row-actions">
+          <ng-container *ngTemplateOutlet="editSlot; context: { $implicit: item }" />
+        </div>
+      </td>
+    }
+    @if (part && groupRow === 0 && hasGroupActions()) {
+      <td
+        [attr.rowspan]="part.items.length > 1 ? part.items.length : null"
         [class.joins-row-actions]="groupActionsJoinRowActions()"
         [class.column-line]="columnLines() && !groupActionsJoinRowActions()"
+        [class.adds-rows]="addRowOn()"
         class="body-cell group-actions-cell spans-group"
         (click)="$event.stopPropagation()"
       >
-        @if (group.actionRows) {
-          <ng-container
-            *ngTemplateOutlet="
-              groupActionsTemplate()!;
-              context: { $implicit: group.actionRows, rows: group.actionRows, value: group.value }
-            "
-          />
+        @if (addRowOn()) {
+          <div class="group-actions">
+            <ng-container *ngTemplateOutlet="groupAction; context: { $implicit: part.group }" />
+            <span class="edit-slot">
+              @if (canAddTo(part.group)) {
+                <l8c-button
+                  icon="plus"
+                  size="mini"
+                  tone="primary"
+                  [ariaLabel]="addTitle(part.group)"
+                  [attr.title]="addTitle(part.group)"
+                  [attr.data-add]="groupKey(part.group.value)"
+                  (clicked)="startAdd(part.group)"
+                />
+              }
+            </span>
+          </div>
+        } @else {
+          <ng-container *ngTemplateOutlet="groupAction; context: { $implicit: part.group }" />
         }
       </td>
     }
     @if (columnMenuPlace() === 'own') {
       <td class="body-cell column-menu-cell" [class.column-line]="columnLines()"></td>
+    }
+  </tr>
+</ng-template>
+
+<ng-template #groupAction let-group>
+  @if (group.actionRows && groupActionsTemplate()) {
+    <ng-container
+      *ngTemplateOutlet="
+        groupActionsTemplate()!;
+        context: { $implicit: group.actionRows, rows: group.actionRows, value: group.value }
+      "
+    />
+  }
+</ng-template>
+
+<ng-template #editSlot let-item>
+  <span class="edit-slot" (click)="$event.stopPropagation()">
+    @if (item.editing) {
+      <l8c-button
+        icon="x"
+        size="mini"
+        [ariaLabel]="discardTitle()"
+        [attr.title]="discardTitle()"
+        (clicked)="discardEdit()"
+      />
+    } @else if (canEdit(item.row)) {
+      <l8c-button
+        icon="pencil"
+        size="mini"
+        tone="primary"
+        [ariaLabel]="editTitle(item.row)"
+        [attr.title]="editTitle(item.row)"
+        [attr.data-edit]="rowKey(item.row)"
+        (clicked)="startEdit(item.row)"
+      />
+    }
+  </span>
+</ng-template>
+
+<ng-template #editCell let-column>
+  <div class="edit-stack">
+    @if (editTemplateOf().get(column.key); as template) {
+      <ng-container
+        *ngTemplateOutlet="template; context: editContext(); injector: compactFieldInjector"
+      />
+    } @else if (column.key !== confirmColumnKey()) {
+      <ng-container *ngTemplateOutlet="cellContent; context: { row: activeEditRow(), column }" />
+    }
+    @if (column.key === confirmColumnKey()) {
+      <span class="edit-confirm">
+        <l8c-button
+          action="primary"
+          size="mini"
+          icon="check"
+          [disabled]="!canConfirm()"
+          [ariaLabel]="confirmName()"
+          (clicked)="confirmEdit()"
+        >
+          {{ editText().confirm }}
+        </l8c-button>
+      </span>
+    }
+  </div>
+</ng-template>
+
+<ng-template #messageRow let-part="part">
+  <tr class="body-row edit-message-row">
+    @for (run of messageRuns(); track run.first; let firstRun = $first; let lastRun = $last) {
+      <td
+        class="body-cell edit-message-cell"
+        [attr.colspan]="run.span > 1 ? run.span : null"
+        [class.group-edge]="part && run.first === 0"
+        [class.column-line]="columnLines() && run.first > 0"
+        [class.joins-group-actions]="lastRun && groupActionsJoinRowActions()"
+      >
+        @if (firstRun && shownMessage(); as message) {
+          <span class="edit-message" [attr.data-tone]="message.tone">
+            <l8c-icon class="edit-message-icon" name="circle-alert" [size]="16" />
+            <span>
+              <span class="visually-hidden">{{ editMessageTone() }}:</span>
+              {{ message.text }}
+            </span>
+          </span>
+        }
+      </td>
     }
   </tr>
 </ng-template>

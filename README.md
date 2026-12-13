@@ -67,7 +67,7 @@ The groups are folders, not entry points: there is no `@l8c/ui/forms`.
 | `feedback` | `@l8c/ui/feedback/dialog`, `confirm-dialog`, `toast` (`l8c-toast`, `l8c-toast-container`, `L8cToastService`), `tooltip` (`l8cTooltip`), `spinner`, `status` (`StatusTone`, `WorkflowStatus`) |
 | `notifications` | `@l8c/ui/notifications/notification-badge` (`NotificationBadgeTone`), `notification-list` (`NotificationItem`, `NotificationTone`, `NotificationListLang`, `formatNotificationDate`), `notification-settings` (`NotificationSettingsEvent`, `NotificationSettingsChannel`, `NotificationSettingsValue`, `NotificationSettingChange`), `notification-center` |
 | `navigation` | `@l8c/ui/navigation/side-nav` (`SideNavItem`, `SideNavSubItem`), `navigation-bar` (`NavigationBarType`), `tabs` (`TabItem`, `TabsSize`), `account-menu` (`AccountMenuOption`, `AccountMenuButton`), `product-switcher` (`PlatformProduct`) |
-| `data` | `@l8c/ui/data/table` (`TableColumn`, `PageableData`, `CellType`, `ColumnSort`, `CellBadge`, `TableGroupActionsContext`, `TableColumnState`, `TableColumnMenuLabels`), `pagination` (`PageChangeEvent`), `timeline` (`TimelineLevel`, `TimelineState`, `TimelineEntry`, `TimelineRow`, `TimelineClosedDay`), `copy-field` |
+| `data` | `@l8c/ui/data/table` (with the `l8cTableEdit` directive; `TableColumn`, `PageableData`, `CellType`, `ColumnSort`, `CellBadge`, `TableGroupActionsContext`, `TableColumnState`, `TableColumnMenuLabels`, `TableEditContext`, `TableEditLabels`, `TableEditMessage`, `TableEditRowRequest`, `TableAddRowRequest`), `pagination` (`PageChangeEvent`), `timeline` (`TimelineLevel`, `TimelineState`, `TimelineEntry`, `TimelineRow`, `TimelineClosedDay`), `copy-field` |
 | `display` | `@l8c/ui/display/card`, `carousel` (`l8c-carousel`, `l8c-carousel-slide`), `icon` (`IconName`, `isIconName`) |
 | `brand` | `@l8c/ui/brand/brand-model` (`BrandConfig`, `applyBrand`, `readBrandDefaults`, `mergeBrandConfig`, `compactBrandConfig`, `hexToRgb`, token lists), `@l8c/ui/brand/brand-editor` (`BRAND_EDITOR_LABELS`, `mergeBrandEditorLabels`) |
 | `internal` | `@l8c/ui/internal` (input validation) and `@l8c/ui/internal/picker` (helpers of the pickers). Not part of the public API and may change in any release |
@@ -91,7 +91,7 @@ import { L8cDatePickerComponent } from '@l8c/ui/forms/date-picker';
 | `l8c-radio-group` | A required choice between a few options as one form field: label, radios, hint or error |
 | `l8c-select` / `l8c-dropdown` | Option pickers |
 | `l8c-search-field` | Search input |
-| `l8c-table` | Data table with sorting and pageable data; rows can share a group cell and a group action, column lines, a sticky header and a column menu in which people show, hide and order the columns on request |
+| `l8c-table` | Data table with sorting and pageable data; rows can share a group cell and a group action, column lines, a sticky header, a column menu in which people show, hide and order the columns, and rows edited in place on request |
 | `l8c-pagination` | Pagination controls |
 | `l8c-timeline` | Availability of a team over a period, one row per person: present, absent and requested on half days |
 | `l8c-carousel` / `l8c-carousel-slide` | Slide carousel |
@@ -428,6 +428,61 @@ columnState = signal<TableColumnState | null>(null);
 
 saveColumns(state: TableColumnState | null): void {
   this.columnState.set(state);
+}
+```
+
+**Editing in place** (`canEditRow`, `canAddRow`, `editRow`): Edit turns a row into fields, a plus adds a row to a group, and Confirm in the row saves it. Off by default: without `canEditRow`, and without `canAddRow` together with `groupBy`, the table renders as before. Import `L8cTableEditDirective` next to `L8cTableComponent`.
+
+- **The app keeps the row in editing.** `editRow` is that row with the values typed so far, `null` while no row is edited. Its `id` tells which row it is: an id that is in `data` edits that row, any other id is a new row. The fields call the app's setters, and the app passes the new `editRow`; the table keeps no copy. The app checks the row and passes the result as `editMessage`, saves it on `editConfirmed`, and ends editing by passing `null`, after Confirm as after `editDiscarded`.
+- The table knows whether the row has changes: it compares `editRow` with the row in `data`, a new row with its values when editing started. A new row the app fills in beforehand (the group value, a default type) counts as empty until the person changes a value: Confirm stays off and no message shows, so an empty row is never saved.
+- **Edit** (`pencil`, mini, tone primary) is the first row action, in a 28px slot in front of the app's actions in the last column of type `action`; a table without one gets a 36px column for it. `canEditRow` is `true` for every row or a function that picks the rows; a row without Edit keeps the slot empty, so the actions stand at the same place in every row. While a row is edited, the X takes the place of its pencil and the app's actions of that row are hidden. Edit emits `editRowRequested` with `{ row, dialog }`.
+- **The plus** (`canAddRow`, with `groupBy`) stands right of the group action in a 28px slot and emits `addRowRequested` with the `rows` and the `value` of its group and `dialog`; `canAddRow` is `true` for every group or a function of the rows and the value. The new row is the last row of its group, and the group cell and the group action span it. While a row of the group is edited, the plus is hidden and its place kept.
+- **Fields:** an `ng-template l8cTableEdit="<column key>"` gives the field of a column, with the row in editing as context (`let-row`, `let-isNew="isNew"`), so the options may depend on the row. Two fields in one template stand one above the other, 4px apart. A column without a template shows its value with the values typed so far, so cells the app computes follow the fields. `l8c-input`, `l8c-select`, `l8c-number-input` and `l8c-time-picker` in an edit template are compact by themselves: 32px high with 14px text. The cells of the row keep 4px above and below and 2px at the sides.
+- **Column widths:** with editing on, the table lays out its columns with fixed widths (`table-layout: fixed`). Each column has its `width`, an action column without one 68px, the group action its `groupActionsWidth` (without it 112px with a `#groupActions` template, else 36px). Columns without a width share the rest, at least 80px each, which sets the least width of the table. So no column changes its width when a row starts or stops editing; text wraps inside its cell, and the sort and filter icons wrap under a long label.
+- **Confirm** (primary, mini, `check`) stands in the column `confirmColumn` names, below its field if it has one; while that column is hidden, or without `confirmColumn`, in the last column shown (never the group column). It is off while a new row is empty or the message is an error, and named "Confirm {row}". Enter in a field (an input or a select) confirms, without Shift, Ctrl, Alt or Meta; a field that uses Enter itself keeps it.
+- **The X and Escape** discard: the table emits `editDiscarded`. A field that uses Escape itself keeps it: Escape first closes the open time list. When editing starts, the focus goes to the first field of the row; when it ends, back to the pencil or the plus that started it, unless the app moved the focus out of the table.
+- **One row at a time:** starting another row while the row in editing has changes asks "Discard changes?" with "Your changes to {row} are not confirmed yet." (`l8c-confirm-dialog`). *Keep editing* returns to the first field of the row; *Discard changes* discards and starts the other row. Without changes the other row starts at once.
+- **Message line** (`editMessage`, `{ tone: 'error' | 'warning', text }`): one line under the row in editing, across all columns but the group cell and the group action, which span it already. The `circle-alert` icon is in `--error` or `--warning`, the text in `--text`. Screen readers hear it with its tone ("Error: …"). An error turns Confirm off, a warning leaves it on.
+- **Narrow widths** (`editMinWidth`, px, default `0`): when the columns do not fit into the table's box, or the box is narrower than `editMinWidth`, Edit and the plus emit with `dialog: true`, and the app opens its dialog instead. A row already in editing stays in the row.
+- Sorting and filtering stay the app's. Sorting by another column dissolves the groups as before; a new row then follows the row with the group action of its value. While it filters, the app keeps the row in editing in `data`, as a row that is not in `data` counts as new. A column hidden in the column menu shows no field. `rowClicked` is not emitted for the row in editing. Editing together with pagination is not designed.
+- `editLabels` passes the texts in another language; a text left out keeps its English default: `edit`, `discard` (with `{row}`), `add`, `newRow` (with `{group}`), `confirm`, `confirmName`, `question`, `questionText` (with `{row}`), `discardButton`, `keepButton`, `error` and `warning`. `rowName` names a row in them; by default a row is named by the value of its first column shown.
+
+```html
+<l8c-table
+  [columns]="columns"
+  [data]="bookings()"
+  groupBy="day"
+  [canEditRow]="isBooking"
+  canAddRow
+  [editRow]="draft()"
+  [editMessage]="check(draft())"
+  confirmColumn="status"
+  (editRowRequested)="$event.dialog ? openDialog($event.row) : draft.set({ ...$event.row })"
+  (addRowRequested)="$event.dialog ? openDialog() : draft.set(newBooking($event.value))"
+  (editConfirmed)="save($event); draft.set(null)"
+  (editDiscarded)="draft.set(null)"
+>
+  <ng-template #groupActions let-value="value">…</ng-template>
+  <ng-template l8cTableEdit="type" let-row let-isNew="isNew">
+    <l8c-select
+      ariaLabel="Type"
+      [options]="isNew ? newTypes : types"
+      [ngModel]="row.type"
+      (ngModelChange)="change({ type: $event })"
+    />
+  </ng-template>
+  <ng-template l8cTableEdit="time" let-row>
+    <l8c-time-picker hourLabel="Start hours" [value]="row.start" (valueChange)="change({ start: $event })" />
+    <l8c-time-picker hourLabel="End hours" [value]="row.end" (valueChange)="change({ end: $event })" />
+  </ng-template>
+</l8c-table>
+```
+
+```ts
+draft = signal<Booking | null>(null);
+
+change(patch: Partial<Booking>): void {
+  this.draft.update((row) => row && { ...row, ...patch });
 }
 ```
 
