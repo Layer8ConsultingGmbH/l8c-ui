@@ -362,9 +362,9 @@ Notifications inside an app use three components; the app owns the data and the 
 
 **Sticky header** (`stickyHeader`, `stickyTop`): the header row with its filter inputs stays at the top of the page's scroll area while the page scrolls. It keeps its opaque `--surface`, so the rows pass under it, and lies below menus, dropdown panels, the notification panel, dialogs and toasts (`z-index: 2`).
 
-- While the table fits its width, no wrapper of the table is a scroll container: its outer box uses `overflow: clip` instead of `hidden`, which keeps the border and the rounded corners. An ancestor between the table and the scroll area with `overflow: hidden` or `auto` would hold the header too.
+- No wrapper of the table is a scroll container: its outer box uses `overflow: clip` instead of `hidden`, which keeps the border and the rounded corners. An ancestor between the table and the scroll area with `overflow: hidden` or `auto` would hold the header too.
 - `stickyTop` (px number or CSS length, default `0`) is the distance from the top of the scroll area, measured inside its padding. An app that scrolls the window passes the height of its top bar. A scroll area with padding on top passes the negative padding, for example `calc(-1 * var(--space-lg))`, so that no rows show above the header.
-- When the table is wider than its container, it scrolls sideways inside its border as before, and its header does not stick: a box that scrolls sideways scrolls up and down as well, so the header could only stick inside the table, not to the page. The table switches by itself when its width changes.
+- When the table is wider than its container, the header still sticks. The bordered box grows with the table past the right edge of its container, so the border and the rounded corners enclose every column, and the page's scroll area scrolls sideways and down. The table does not scroll sideways on its own: a box that scrolls sideways scrolls up and down as well and would hold the header inside the table. Without `stickyHeader` a wider table scrolls sideways inside its border as before.
 
 ```html
 <l8c-table

@@ -403,40 +403,10 @@ describe('L8cTableComponent', () => {
   });
 
   describe('sticky header', () => {
-    let resize: (tableWidth: number, containerWidth: number) => void;
     const root = (): HTMLElement => fixture.nativeElement.querySelector('.l8c-table');
-    const headerTops = (): string[] =>
-      Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('thead tr > *')).map(
-        (cell) => cell.style.top,
-      );
-
-    beforeEach(() => {
-      vi.stubGlobal(
-        'ResizeObserver',
-        class {
-          constructor(private readonly callback: () => void) {}
-          observe(): void {
-            resize = (tableWidth, containerWidth) => {
-              const table = fixture.nativeElement.querySelector('table');
-              const container = fixture.nativeElement.querySelector('.table-container');
-              Object.defineProperty(table, 'offsetWidth', {
-                configurable: true,
-                value: tableWidth,
-              });
-              Object.defineProperty(container, 'clientWidth', {
-                configurable: true,
-                value: containerWidth,
-              });
-              this.callback();
-              fixture.detectChanges();
-            };
-          }
-          disconnect(): void {}
-        },
-      );
-    });
-
-    afterEach(() => vi.unstubAllGlobals());
+    const container = (): HTMLElement => fixture.nativeElement.querySelector('.table-container');
+    const headerCells = (): HTMLElement[] =>
+      Array.from(fixture.nativeElement.querySelectorAll('thead tr > *'));
 
     it.each([
       { name: '0 by default', stickyTop: undefined, top: '0px' },
@@ -444,29 +414,36 @@ describe('L8cTableComponent', () => {
       { name: 'a CSS length', stickyTop: '4rem', top: '4rem' },
     ])('should let the header stick at stickyTop as $name', ({ stickyTop, top }) => {
       render({ columns: BOOKING_COLUMNS, data: BOOKINGS, stickyHeader: true, stickyTop });
-      resize(800, 800);
 
       expect(root().classList).toContain('sticky-header');
-      expect(headerTops()).toEqual([top, top, top, top]);
+      expect(headerCells().map((cell) => cell.style.top)).toEqual([top, top, top, top]);
     });
 
-    it('should scroll sideways without a stuck header while the table is wider than its container', () => {
-      render({ columns: BOOKING_COLUMNS, data: BOOKINGS, stickyHeader: true, stickyTop: 48 });
+    it('should let a wider table grow past its container with its border, without a scroll container', () => {
+      render({ columns: BOOKING_COLUMNS, data: BOOKINGS, stickyHeader: true });
 
-      resize(1200, 800);
-      expect(root().classList).not.toContain('sticky-header');
-      expect(headerTops()).toEqual(['', '', '', '']);
-
-      resize(800, 800);
-      expect(root().classList).toContain('sticky-header');
-      expect(headerTops()).toEqual(['48px', '48px', '48px', '48px']);
+      expect(getComputedStyle(root())).toMatchObject({
+        width: 'fit-content',
+        minWidth: '100%',
+        overflow: 'clip',
+      });
+      expect(getComputedStyle(container()).overflowX).toBe('visible');
+      expect(headerCells().map((cell) => getComputedStyle(cell).position)).toEqual([
+        'sticky',
+        'sticky',
+        'sticky',
+        'sticky',
+      ]);
     });
 
-    it('should leave the header as before without stickyHeader', () => {
+    it('should scroll a wider table sideways inside its border without stickyHeader', () => {
       render({ columns: BOOKING_COLUMNS, data: BOOKINGS, stickyTop: 48 });
 
       expect(root().classList).not.toContain('sticky-header');
-      expect(headerTops()).toEqual(['', '', '', '']);
+      expect(getComputedStyle(root())).toMatchObject({ width: '100%', overflow: 'hidden' });
+      expect(getComputedStyle(container()).overflowX).toBe('auto');
+      expect(headerCells().map((cell) => cell.style.top)).toEqual(['', '', '', '']);
+      expect(headerCells().map((cell) => getComputedStyle(cell).position)).not.toContain('sticky');
     });
   });
 

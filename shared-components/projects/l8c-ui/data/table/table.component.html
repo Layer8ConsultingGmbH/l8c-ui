@@ -3,9 +3,9 @@
   [class.grouped]="!!groupBy()"
   [class.grid-lines]="gridLines()"
   [class.column-lines]="columnLines()"
-  [class.sticky-header]="headerSticks()"
+  [class.sticky-header]="stickyHeader()"
 >
-  <div class="table-container" #tableContainer>
+  <div class="table-container">
     <table
       #tableElement
       [class.striped]="striped()"
