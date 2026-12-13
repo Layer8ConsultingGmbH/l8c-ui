@@ -83,7 +83,7 @@ import { L8cDatePickerComponent } from '@l8c/ui/forms/date-picker';
 
 | Component | Description |
 | --- | --- |
-| `l8c-button` | Button with actions (`primary`, `secondary`, `ghost`, `danger`, …), sizes, tones, optional icon and `pill` shape; projected content is a row of centred items 0.5rem apart, so an `l8c-icon` in the button text sits like the `icon` input |
+| `l8c-button` | Button with actions (`primary`, `secondary`, `ghost`, `danger`, …), sizes, tones, optional icon, `pill` shape and `raised` shadow; projected content is a row of centred items 0.5rem apart, so an `l8c-icon` in the button text sits like the `icon` input |
 | `l8c-card` | Content card container; header content next to the title, header actions, optional eyebrow and glass surface |
 | `l8c-input` / `l8c-number-input` | Text and number form fields |
 | `l8c-checkbox` / `l8c-radio` | Selection controls |
@@ -152,6 +152,14 @@ Content with `slot="title-addon"` sits next to the card title, left-aligned, and
 <l8c-button icon="search" size="mini" pill ariaLabel="Search" />
 <l8c-button action="ghost" size="mini" pill>DE</l8c-button>
 <l8c-button action="primary" size="mini" pill>Sign in</l8c-button>
+```
+
+### Raised buttons for page and section actions
+
+`raised` lays a soft shadow in the accent color under `l8c-button`: `0 4px 14px` at 0.36 and `0 1px 3px` at 0.24 of `--primary-rgb`. The shadow stays on hover and takes the place of the glow of `active`; keyboard focus on an icon-only button shows its focus ring together with it. A disabled button has no shadow. The one main action of a page, right of the page title, and the action of a table section, right of its heading, are primary pill buttons with an icon and `raised`.
+
+```html
+<l8c-button action="primary" icon="plus" pill raised>Add item</l8c-button>
 ```
 
 ### Section tabs
