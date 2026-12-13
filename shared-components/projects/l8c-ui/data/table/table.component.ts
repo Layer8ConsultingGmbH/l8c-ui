@@ -2,12 +2,15 @@ import {
   ChangeDetectionStrategy,
   Component,
   ContentChild,
+  ElementRef,
   TemplateRef,
   computed,
   contentChild,
+  effect,
   input,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { L8cPaginationComponent, PageChangeEvent } from '@l8c/ui/data/pagination';
@@ -115,6 +118,14 @@ export class L8cTableComponent<T = any> {
   });
   /** A line in `--border-grid` between all columns, in the header and the rows */
   columnLines = input<boolean, BooleanInput>(false, { transform: booleanInput(C, 'columnLines') });
+  /** The header row stays at the top of the page's scroll area; not while the table scrolls sideways */
+  stickyHeader = input<boolean, BooleanInput>(false, {
+    transform: booleanInput(C, 'stickyHeader'),
+  });
+  /** Offset of the stuck header from the top of the scroll area, px number or CSS length */
+  stickyTop = input<number | string, CssLengthInput>(0, {
+    transform: cssLengthInput(C, 'stickyTop', 0),
+  });
 
   rowClicked = output<T>();
   pageChanged = output<PageChangeEvent>();
@@ -125,6 +136,9 @@ export class L8cTableComponent<T = any> {
   @ContentChild('headerTemplate') headerTemplate?: TemplateRef<any>;
   protected readonly groupActionsTemplate =
     contentChild<TemplateRef<TableGroupActionsContext<T>>>('groupActions');
+
+  private readonly tableContainer = viewChild<ElementRef<HTMLElement>>('tableContainer');
+  private readonly tableElement = viewChild<ElementRef<HTMLElement>>('tableElement');
 
   protected sortState = signal<Record<string, ColumnSort>>({});
   protected filterValues = signal<Record<string, string>>({});
@@ -171,6 +185,31 @@ export class L8cTableComponent<T = any> {
   protected readonly groupActionsColumnWidth = computed(
     () => toCssLength(this.groupActionsWidth()) ?? '1px',
   );
+
+  private readonly wide = signal(false);
+
+  protected readonly headerSticks = computed(() => this.stickyHeader() && !this.wide());
+
+  protected readonly headerTop = computed(() =>
+    this.headerSticks() ? toCssLength(this.stickyTop()) : undefined,
+  );
+
+  constructor() {
+    effect((onCleanup) => {
+      const container = this.tableContainer()?.nativeElement;
+      const table = this.tableElement()?.nativeElement;
+      // jsdom has no ResizeObserver; the table then counts as fitting its width
+      if (!this.stickyHeader() || !container || !table || typeof ResizeObserver === 'undefined') {
+        return;
+      }
+      const observer = new ResizeObserver(() =>
+        this.wide.set(table.offsetWidth > container.clientWidth + 1),
+      );
+      observer.observe(container);
+      observer.observe(table);
+      onCleanup(() => observer.disconnect());
+    });
+  }
 
   onRowClick(row: T): void {
     this.rowClicked.emit(row);

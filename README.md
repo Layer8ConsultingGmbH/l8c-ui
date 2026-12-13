@@ -91,7 +91,7 @@ import { L8cDatePickerComponent } from '@l8c/ui/forms/date-picker';
 | `l8c-radio-group` | A required choice between a few options as one form field: label, radios, hint or error |
 | `l8c-select` / `l8c-dropdown` | Option pickers |
 | `l8c-search-field` | Search input |
-| `l8c-table` | Data table with sorting and pageable data; rows can share a group cell and a group action, column lines on request |
+| `l8c-table` | Data table with sorting and pageable data; rows can share a group cell and a group action, column lines and a sticky header on request |
 | `l8c-pagination` | Pagination controls |
 | `l8c-timeline` | Availability of a team over a period, one row per person: present, absent and requested on half days |
 | `l8c-carousel` / `l8c-carousel-slide` | Slide carousel |
@@ -352,6 +352,12 @@ Notifications inside an app use three components; the app owns the data and the 
 
 **Column lines** (`columnLines`): a 1px line in `--border-grid` between all columns, in the header and in the rows, also next to a merged group cell; none between the row actions and the group action. A table with column lines draws all its lines as single 1px lines in `--border-grid`, the lines between the rows, the line below the header and the outer border too. Without the option the cell borders stay as they are.
 
+**Sticky header** (`stickyHeader`, `stickyTop`): the header row with its filter inputs stays at the top of the page's scroll area while the page scrolls. It keeps its opaque `--surface`, so the rows pass under it, and lies below menus, dropdown panels, the notification panel, dialogs and toasts (`z-index: 2`).
+
+- While the table fits its width, no wrapper of the table is a scroll container: its outer box uses `overflow: clip` instead of `hidden`, which keeps the border and the rounded corners. An ancestor between the table and the scroll area with `overflow: hidden` or `auto` would hold the header too.
+- `stickyTop` (px number or CSS length, default `0`) is the distance from the top of the scroll area, measured inside its padding. An app that scrolls the window passes the height of its top bar. A scroll area with padding on top passes the negative padding, for example `calc(-1 * var(--space-lg))`, so that no rows show above the header.
+- When the table is wider than its container, it scrolls sideways inside its border as before, and its header does not stick: a box that scrolls sideways scrolls up and down as well, so the header could only stick inside the table, not to the page. The table switches by itself when its width changes.
+
 ```html
 <l8c-table
   [columns]="columns"
@@ -359,6 +365,7 @@ Notifications inside an app use three components; the app owns the data and the 
   groupBy="day"
   [groupActionsWidth]="96"
   columnLines
+  stickyHeader
   compact
 >
   <ng-template #cellTemplate let-row="row">…</ng-template>

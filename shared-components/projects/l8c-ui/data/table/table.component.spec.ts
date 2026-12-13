@@ -292,6 +292,74 @@ describe('L8cTableComponent', () => {
     });
   });
 
+  describe('sticky header', () => {
+    let resize: (tableWidth: number, containerWidth: number) => void;
+    const root = (): HTMLElement => fixture.nativeElement.querySelector('.l8c-table');
+    const headerTops = (): string[] =>
+      Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('thead tr > *')).map(
+        (cell) => cell.style.top,
+      );
+
+    beforeEach(() => {
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          constructor(private readonly callback: () => void) {}
+          observe(): void {
+            resize = (tableWidth, containerWidth) => {
+              const table = fixture.nativeElement.querySelector('table');
+              const container = fixture.nativeElement.querySelector('.table-container');
+              Object.defineProperty(table, 'offsetWidth', {
+                configurable: true,
+                value: tableWidth,
+              });
+              Object.defineProperty(container, 'clientWidth', {
+                configurable: true,
+                value: containerWidth,
+              });
+              this.callback();
+              fixture.detectChanges();
+            };
+          }
+          disconnect(): void {}
+        },
+      );
+    });
+
+    afterEach(() => vi.unstubAllGlobals());
+
+    it.each([
+      { name: '0 by default', stickyTop: undefined, top: '0px' },
+      { name: 'a px number', stickyTop: 48, top: '48px' },
+      { name: 'a CSS length', stickyTop: '4rem', top: '4rem' },
+    ])('should let the header stick at stickyTop as $name', ({ stickyTop, top }) => {
+      render({ columns: BOOKING_COLUMNS, data: BOOKINGS, stickyHeader: true, stickyTop });
+      resize(800, 800);
+
+      expect(root().classList).toContain('sticky-header');
+      expect(headerTops()).toEqual([top, top, top, top]);
+    });
+
+    it('should scroll sideways without a stuck header while the table is wider than its container', () => {
+      render({ columns: BOOKING_COLUMNS, data: BOOKINGS, stickyHeader: true, stickyTop: 48 });
+
+      resize(1200, 800);
+      expect(root().classList).not.toContain('sticky-header');
+      expect(headerTops()).toEqual(['', '', '', '']);
+
+      resize(800, 800);
+      expect(root().classList).toContain('sticky-header');
+      expect(headerTops()).toEqual(['48px', '48px', '48px', '48px']);
+    });
+
+    it('should leave the header as before without stickyHeader', () => {
+      render({ columns: BOOKING_COLUMNS, data: BOOKINGS, stickyTop: 48 });
+
+      expect(root().classList).not.toContain('sticky-header');
+      expect(headerTops()).toEqual(['', '', '', '']);
+    });
+  });
+
   describe('pagination', () => {
     const pageable: PageableData<{ name: string }> = {
       items: [{ name: 'John' }, { name: 'Jane' }],
@@ -372,6 +440,14 @@ describe('L8cTableComponent', () => {
 
       expect(component.columnLines()).toBe(false);
       expect(warn).toHaveBeenCalledTimes(1);
+    });
+
+    it('reads an unknown stickyHeader value as off and an invalid stickyTop as 0, and warns', () => {
+      render({ columns: [], stickyHeader: 'maybe', stickyTop: 'high' });
+
+      expect(component.stickyHeader()).toBe(false);
+      expect(component.stickyTop()).toBe(0);
+      expect(warn).toHaveBeenCalledTimes(2);
     });
 
     it('ignores an invalid groupActionsWidth and warns', () => {

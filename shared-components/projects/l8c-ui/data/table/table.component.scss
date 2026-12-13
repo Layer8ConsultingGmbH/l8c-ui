@@ -371,6 +371,25 @@ $grid-color: var(--border-grid, var(--border-strong, rgba(255, 255, 255, 0.36)))
   }
 }
 
+// Sticky header: the header cells stick to the page's scroll area with their opaque --surface,
+// below the overlays of the library. clip keeps the border and the rounded corners without
+// making the table a scroll container, which would hold the header inside it.
+.l8c-table.sticky-header {
+  overflow: clip;
+
+  .table-container {
+    overflow-x: visible;
+  }
+
+  table thead tr.heading-row {
+    th.heading-cell,
+    td.heading-cell {
+      position: sticky;
+      z-index: 2;
+    }
+  }
+}
+
 // Row groups: a dashed line between the rows of a group, the background per group, so striped
 // alternates per group, and hover marks all cells of the group with a bar in --primary at its
 // left edge

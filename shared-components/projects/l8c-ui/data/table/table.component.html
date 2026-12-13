@@ -3,9 +3,11 @@
   [class.grouped]="!!groupBy()"
   [class.grid-lines]="gridLines()"
   [class.column-lines]="columnLines()"
+  [class.sticky-header]="headerSticks()"
 >
-  <div class="table-container">
+  <div class="table-container" #tableContainer>
     <table
+      #tableElement
       [class.striped]="striped()"
       [class.hoverable]="hoverable()"
       [class.bordered]="bordered()"
@@ -26,6 +28,7 @@
               [style.width]="column.width"
               [attr.colspan]="last && groupActionsJoinRowActions() ? 2 : null"
               [class.column-line]="columnLines() && !first"
+              [style.top]="headerTop()"
               [class.align-left]="column.align === 'left'"
               [class.align-center]="column.align === 'center'"
               [class.align-right]="column.align === 'right'"
@@ -96,7 +99,11 @@
             </th>
           }
           @if (hasGroupActions() && !groupActionsJoinRowActions()) {
-            <td class="heading-cell group-actions-heading" [class.column-line]="columnLines()"></td>
+            <td
+              class="heading-cell group-actions-heading"
+              [class.column-line]="columnLines()"
+              [style.top]="headerTop()"
+            ></td>
           }
         </tr>
       </thead>
