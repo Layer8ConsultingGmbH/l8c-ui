@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - `l8c-button`: new `raised` input (default off) from the Design System v0.5.32 Button: a soft shadow in the accent color under the button, `0 4px 14px` at 0.36 and `0 1px 3px` at 0.24 of `--primary-rgb`, for the one main action of a page or of a table section (`action="primary"`, `pill`, `raised`, with an icon). The shadow stays on hover and takes the place of the glow of `active`; keyboard focus on an icon-only button shows its focus ring together with it. A disabled button has no shadow.
+- `l8c-toast-container`: new `position` input (`top-right`, `top-center`; default `top-right`, as before) from the Design System v0.5.32 ToastContainer. `top-center` centres the container below the top navigation and stacks the toasts in the middle, so a message appears in the upper third in the middle of the screen. Centred toasts are as wide as at the top right: up to 420px, on a narrow screen the viewport less `--spacing-lg` on each side. Exports `ToastPosition`.
 
 ## [2.1.0] - 2026-12-11
 

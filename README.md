@@ -418,7 +418,7 @@ closed: TimelineClosedDay[] = [{ date: '2027-03-19', label: 'Office closed' }];
 
 ### Toasts
 
-`L8cToastService` (provided in root) holds the toasts; `l8c-toast-container` renders them fixed top right below the top navigation, oldest first. Place the container once in the app shell, outside any layout switch, so toasts show on every page and survive navigation.
+`L8cToastService` (provided in root) holds the toasts; `l8c-toast-container` renders them fixed below the top navigation, top right by default, oldest first. Place the container once in the app shell, outside any layout switch, so toasts show on every page and survive navigation.
 
 ```ts
 import { L8cToastContainerComponent, L8cToastService } from '@l8c/ui';
@@ -445,6 +445,7 @@ export class SaveBarComponent {
 - `info(message, duration?)` and `success(message, duration?)` close after `DEFAULT_TOAST_DURATION` (2600 ms); `setDuration(ms)` changes the default for the app, e.g. from its runtime configuration.
 - `error(message)` stays until the user dismisses it, so it cannot vanish unread; only error toasts have a dismiss button, whose accessible name and tooltip is the container's `dismissLabel`.
 - `role="status"` for info and success, `role="alert"` for errors. Toasts let clicks through to the page; only the dismiss button takes them.
+- `position="top-center"` centres the container below the top navigation instead and stacks the toasts in the middle, so a message appears in the upper third in the middle of the screen. Centred toasts are as wide as at the top right: up to 420px, on a narrow screen the viewport less `--spacing-lg` on each side.
 - Messages are finished strings: pass translated values from the host app.
 
 ## Theming
