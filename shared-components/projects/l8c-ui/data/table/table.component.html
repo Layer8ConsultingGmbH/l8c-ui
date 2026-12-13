@@ -83,94 +83,21 @@
         </tr>
       </thead>
 
-      <tbody>
-        @if (displayData().length === 0) {
+      @if (displayData().length === 0) {
+        <tbody>
           <tr class="no-data-row">
             <td [attr.colspan]="columns().length">
               <ng-content select="[empty]"></ng-content>
             </td>
           </tr>
-        } @else {
+        </tbody>
+      } @else {
+        <tbody>
           @for (row of displayData(); track trackByFn($index, row); let i = $index) {
-            <tr class="body-row" (click)="onRowClick(row)" [attr.data-index]="i">
-              @for (column of columns(); track column.key) {
-                <td
-                  [class.align-left]="column.align === 'left'"
-                  [class.align-center]="column.align === 'center'"
-                  [class.align-right]="column.align === 'right'"
-                  [attr.data-cell-type]="getCellType(column)"
-                  class="body-cell"
-                >
-                  @if (getCellType(column) === 'text') {
-                    @if (getCellIcon(row, column) || getCellBadge(row, column)) {
-                      <span class="icon-text-cell">
-                        @if (getCellIcon(row, column); as cellIcon) {
-                          <span class="cell-icon" [title]="getCellIconLabel(row, column)">
-                            <l8c-icon [name]="cellIcon" [size]="14" />
-                          </span>
-                        }
-                        <ng-container *ngTemplateOutlet="textValue; context: { row, column }" />
-                        @if (getCellBadge(row, column); as cellBadge) {
-                          <span
-                            class="badge cell-badge"
-                            [attr.data-tone]="cellBadge.tone || 'neutral'"
-                            [title]="cellBadge.title || ''"
-                          >
-                            @if (cellBadge.icon) {
-                              <l8c-icon [name]="cellBadge.icon" [size]="12" />
-                            }
-                            {{ cellBadge.label }}
-                          </span>
-                        }
-                      </span>
-                    } @else {
-                      <ng-container *ngTemplateOutlet="textValue; context: { row, column }" />
-                    }
-                  }
-
-                  @if (getCellType(column) === 'number') {
-                    {{ getValue(row, column) }}
-                  }
-
-                  @if (getCellType(column) === 'status') {
-                    <span
-                      class="badge status-badge"
-                      [attr.data-tone]="getStatusTone(getValue(row, column))"
-                    >
-                      <span class="status-dot"></span>
-                      {{ getValue(row, column) }}
-                    </span>
-                  }
-
-                  @if (getCellType(column) === 'textCopy') {
-                    <div class="text-copy-cell">
-                      <span>{{ getValue(row, column) }}</span>
-                      <div (click)="$event.stopPropagation()">
-                        <l8c-button
-                          [action]="'nav'"
-                          [icon]="'copy'"
-                          [size]="'default'"
-                          [attr.aria-label]="'Copy ' + getValue(row, column)"
-                        >
-                        </l8c-button>
-                      </div>
-                    </div>
-                  }
-
-                  @if (getCellType(column) === 'action' && cellTemplate) {
-                    <ng-container
-                      *ngTemplateOutlet="
-                        cellTemplate;
-                        context: { row: row, column: column, value: getValue(row, column) }
-                      "
-                    ></ng-container>
-                  }
-                </td>
-              }
-            </tr>
+            <ng-container *ngTemplateOutlet="bodyRow; context: { $implicit: row, index: i }" />
           }
-        }
-      </tbody>
+        </tbody>
+      }
     </table>
   </div>
 
@@ -187,6 +114,86 @@
     </l8c-pagination>
   }
 </div>
+
+<ng-template #bodyRow let-row let-index="index">
+  <tr class="body-row" (click)="onRowClick(row)" [attr.data-index]="index">
+    @for (column of columns(); track column.key) {
+      <td
+        [class.align-left]="column.align === 'left'"
+        [class.align-center]="column.align === 'center'"
+        [class.align-right]="column.align === 'right'"
+        [attr.data-cell-type]="getCellType(column)"
+        class="body-cell"
+      >
+        <ng-container *ngTemplateOutlet="cellContent; context: { row, column }" />
+      </td>
+    }
+  </tr>
+</ng-template>
+
+<ng-template #cellContent let-row="row" let-column="column">
+  @if (getCellType(column) === 'text') {
+    @if (getCellIcon(row, column) || getCellBadge(row, column)) {
+      <span class="icon-text-cell">
+        @if (getCellIcon(row, column); as cellIcon) {
+          <span class="cell-icon" [title]="getCellIconLabel(row, column)">
+            <l8c-icon [name]="cellIcon" [size]="14" />
+          </span>
+        }
+        <ng-container *ngTemplateOutlet="textValue; context: { row, column }" />
+        @if (getCellBadge(row, column); as cellBadge) {
+          <span
+            class="badge cell-badge"
+            [attr.data-tone]="cellBadge.tone || 'neutral'"
+            [title]="cellBadge.title || ''"
+          >
+            @if (cellBadge.icon) {
+              <l8c-icon [name]="cellBadge.icon" [size]="12" />
+            }
+            {{ cellBadge.label }}
+          </span>
+        }
+      </span>
+    } @else {
+      <ng-container *ngTemplateOutlet="textValue; context: { row, column }" />
+    }
+  }
+
+  @if (getCellType(column) === 'number') {
+    {{ getValue(row, column) }}
+  }
+
+  @if (getCellType(column) === 'status') {
+    <span class="badge status-badge" [attr.data-tone]="getStatusTone(getValue(row, column))">
+      <span class="status-dot"></span>
+      {{ getValue(row, column) }}
+    </span>
+  }
+
+  @if (getCellType(column) === 'textCopy') {
+    <div class="text-copy-cell">
+      <span>{{ getValue(row, column) }}</span>
+      <div (click)="$event.stopPropagation()">
+        <l8c-button
+          [action]="'nav'"
+          [icon]="'copy'"
+          [size]="'default'"
+          [attr.aria-label]="'Copy ' + getValue(row, column)"
+        >
+        </l8c-button>
+      </div>
+    </div>
+  }
+
+  @if (getCellType(column) === 'action' && cellTemplate) {
+    <ng-container
+      *ngTemplateOutlet="
+        cellTemplate;
+        context: { row: row, column: column, value: getValue(row, column) }
+      "
+    ></ng-container>
+  }
+</ng-template>
 
 <ng-template #textValue let-row="row" let-column="column">
   @if (getValueTone(row, column); as tone) {
