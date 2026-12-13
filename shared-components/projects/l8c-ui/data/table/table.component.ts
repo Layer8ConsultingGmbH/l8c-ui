@@ -755,7 +755,7 @@ export class L8cTableComponent<T = any> {
     return (row as any)?.id ?? index;
   }
 
-  /** For a row the app starts itself: emits `editDiscarded` for the row in editing and runs `start`, with changes only after "Discard changes?" (`keep` after "Keep editing") */
+  /** For a row the app starts itself or its dialog for a choice in the row: emits `editDiscarded` for the row in editing and runs `start`, with changes only after "Discard changes?" (`keep` after "Keep editing") */
   startEditing(start: () => void, keep?: () => void): void {
     if (this.editChanged()) {
       this.afterQuestion = { start, keep };

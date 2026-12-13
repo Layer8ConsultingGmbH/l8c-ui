@@ -337,10 +337,11 @@ const NOTE_TEMPLATE_COLUMN: TableColumn = { key: 'note', label: 'Note', cellType
       </ng-template>
       <ng-template l8cTableEdit="type" let-row let-isNew="isNew">
         <l8c-select
+          #typeField
           [ariaLabel]="'Type on ' + row.day"
           [options]="isNew ? newTypes : types"
           [ngModel]="row.type"
-          (ngModelChange)="pickType($event, isNew)"
+          (ngModelChange)="pickType($event, isNew, typeField)"
         />
       </ng-template>
       <ng-template l8cTableEdit="start" let-row>
@@ -420,9 +421,15 @@ class RowEditingHostComponent {
     this.draft.update((row) => ({ ...row!, ...patch }));
   }
 
-  pickType(type: string, isNew: boolean): void {
-    if (isNew) {
-      this.draft.update((row) => ({ ...row!, id: this.nextId++, type }));
+  pickType(type: string, isNew: boolean, field: L8cSelectComponent): void {
+    const row = this.draft()!;
+    if (type === 'Vacation') {
+      this.table().startEditing(
+        () => this.events.push(`dialog for ${row.day}`),
+        () => field.writeValue(row.type),
+      );
+    } else if (isNew) {
+      this.draft.set({ ...row, id: this.nextId++, type });
     } else {
       this.set({ type });
     }
@@ -2167,6 +2174,67 @@ describe('L8cTableComponent row editing', () => {
         expect(app.events).toEqual(events);
         expect(app.draft()).toEqual(draft);
         expect(startField().value).toBe(startValue);
+        expect(document.activeElement).toBe(focus());
+      },
+    );
+  });
+
+  describe('a choice in a new row that opens a dialog of the app', () => {
+    const choose = async (type: string): Promise<void> => {
+      const field = editing('select') as HTMLSelectElement;
+      field.value = type;
+      field.dispatchEvent(new Event('change'));
+      await settle();
+    };
+
+    beforeEach(async () => {
+      await click(addButton('Mon'));
+      await choose('Training');
+    });
+
+    it('should drop the row without changes and run the callback of the app at once', async () => {
+      await choose('Vacation');
+
+      expect(query('l8c-confirm-dialog dialog').hasAttribute('open')).toBe(false);
+      expect(app.events).toEqual(['add to Mon with 2 rows', 'discard 10', 'dialog for Mon']);
+      expect(editing()).toBeNull();
+    });
+
+    it.each([
+      {
+        answer: 'Keep editing',
+        events: ['add to Mon with 2 rows'],
+        draft: { ...EMPTY_ENTRY, id: 10, day: 'Mon', type: 'Training', note: 'Lunch' },
+        type: 'Training',
+        focus: () => editing('select'),
+      },
+      {
+        answer: 'Discard changes',
+        events: ['add to Mon with 2 rows', 'discard 10', 'dialog for Mon'],
+        draft: null,
+        type: undefined,
+        focus: () => addButton('Mon'),
+      },
+    ])(
+      'should ask first while the row has changes: $answer',
+      async ({ answer, events, draft, type, focus }) => {
+        await update(() => app.set({ note: 'Lunch' }));
+
+        await choose('Vacation');
+
+        const question = query('l8c-confirm-dialog dialog');
+        expect(question.hasAttribute('open')).toBe(true);
+        expect(app.events).toEqual(['add to Mon with 2 rows']);
+
+        await click(
+          Array.from(question.querySelectorAll<HTMLButtonElement>('.dialog-actions button')).find(
+            (button) => button.textContent!.trim() === answer,
+          )!,
+        );
+
+        expect(app.events).toEqual(events);
+        expect(app.draft()).toEqual(draft);
+        expect((editing('select') as HTMLSelectElement | null)?.value).toBe(type);
         expect(document.activeElement).toBe(focus());
       },
     );

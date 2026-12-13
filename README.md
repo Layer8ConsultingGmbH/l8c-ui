@@ -450,6 +450,7 @@ saveColumns(state: TableColumnState | null): void {
 - **Confirm** (primary, mini, `check`) stands in the column `confirmColumn` names, below its field if it has one; while that column is hidden, or without `confirmColumn`, in the last column shown (never the group column or the row actions). It is off while a new row is empty or the message is an error, and named "Confirm {row}". Enter in a field (an input or a select) confirms, without Shift, Ctrl, Alt or Meta; a field that uses Enter itself keeps it.
 - **The X and Escape** discard: the table emits `editDiscarded`. A field that uses Escape itself keeps it: Escape first closes the open time list. When Edit or the plus starts editing, the focus goes to the first field of the row; a row the app starts itself gets the focus from the app, for example in its next field. When editing ends, the focus goes back to the pencil or the plus that started it, unless the app moved the focus out of the table.
 - **One row at a time:** starting another row while the row in editing has changes asks "Discard changes?" with "Your changes to {row} are not confirmed yet." (`l8c-confirm-dialog`). *Keep editing* returns to the first field of the row; *Discard changes* discards and starts the other row. Without changes the other row starts at once. A row the app starts itself, for example from a field in a cell template, follows the same rule when the app passes its start to `startEditing(start, keep?)` of the table (a `viewChild` of `L8cTableComponent`) instead of setting `editRow` itself: the table emits `editDiscarded` for the row in editing and runs `start`, with changes only after *Discard changes*; after *Keep editing* it runs `keep`, so the app can reset its field. An `editRow` the app sets to another row directly replaces the row in editing without the question.
+- **A choice that opens a dialog:** a value chosen in the row in editing may need the app's own dialog instead of the row, for example a type that is booked as a period. The app then does not end the row itself but passes the opening of its dialog to `startEditing(start, keep?)`, and leaves `editRow` as it is for that choice. Without changes the table emits `editDiscarded` for the row and runs `start` at once. With changes it asks "Discard changes?" first: *Discard changes* emits `editDiscarded` and runs `start`; *Keep editing* keeps the row with its values and runs `keep`, in which the app puts its field back to the value of the row, and the focus returns to the first field of the row. A field bound to `editRow` with `ngModel` keeps the chosen value on screen until then, as its binding has not changed; `writeValue` of the field puts the value back.
 - **Message line** (`editMessage`, `{ tone: 'error' | 'warning', text }`): one line under the row in editing, across all columns but the group cell and the group action, which span it already. The `circle-alert` icon is in `--error` or `--warning`, the text in `--text`. Screen readers hear it with its tone ("Error: …"). An error turns Confirm off, a warning leaves it on.
 - **Narrow widths** (`editMinWidth`, px, default `0`): when the columns do not fit into the width the table has, or that width is narrower than `editMinWidth`, Edit and the plus emit with `dialog: true`, and the app opens its dialog instead. The width is that of the table's box, with `stickyHeader` that of its container, which the box then reaches past. A row already in editing stays in the row.
 - **`editDialogChange`** tells the app this `dialog` before anyone clicks: once the table has measured its width, and again whenever it changes (the window, a side navigation, the columns shown, `editMinWidth`). The first value comes with the first rendering of the table, so the app can match its own controls before anything is painted, for example show a button that opens its dialog instead of a field that starts a row. Only with editing on.
@@ -475,10 +476,11 @@ saveColumns(state: TableColumnState | null): void {
   <ng-template #groupActions let-value="value">…</ng-template>
   <ng-template l8cTableEdit="type" let-row let-isNew="isNew">
     <l8c-select
+      #typeField
       ariaLabel="Type"
       [options]="isNew ? newTypes : types"
       [ngModel]="row.type"
-      (ngModelChange)="change({ type: $event })"
+      (ngModelChange)="pickType(row, $event, typeField)"
     />
   </ng-template>
   <ng-template l8cTableEdit="time" let-row>
@@ -499,6 +501,17 @@ change(patch: Partial<Booking>): void {
 
 startOn(day: string, type: string): void {
   this.table().startEditing(() => this.draft.set({ ...newBooking(day), type }));
+}
+
+pickType(row: Booking, type: string, field: L8cSelectComponent): void {
+  if (opensDialog(type)) {
+    this.table().startEditing(
+      () => this.openTypeDialog(row.day, type),
+      () => field.writeValue(row.type),
+    );
+  } else {
+    this.change({ type });
+  }
 }
 ```
 
