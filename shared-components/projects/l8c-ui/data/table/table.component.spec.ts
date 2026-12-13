@@ -257,6 +257,8 @@ const WEEK_COLUMNS: TableColumn[] = [
   { key: 'actions', label: '', cellType: 'action', width: '68px' },
 ];
 
+const SPAN_COLUMN: TableColumn = { key: 'span', label: 'Span', cellType: 'action' };
+
 @Component({
   imports: [
     FormsModule,
@@ -289,8 +291,12 @@ const WEEK_COLUMNS: TableColumn[] = [
       (rowClicked)="events.push('click ' + $event.id)"
       (sortChanged)="sort($event)"
     >
-      <ng-template #cellTemplate let-row="row">
-        <button type="button" class="delete">Delete {{ row.id }}</button>
+      <ng-template #cellTemplate let-row="row" let-column="column">
+        @if (column.key === 'span') {
+          {{ row.start }} to {{ row.end }}
+        } @else {
+          <button type="button" class="delete">Delete {{ row.id }}</button>
+        }
       </ng-template>
       <ng-template #groupActions let-value="value">
         <button type="button" class="book">Book {{ value }}</button>
@@ -1995,6 +2001,38 @@ describe('L8cTableComponent row editing', () => {
     expect(all('tr.editing > td').length).toBe(5);
   });
 
+  it('should edit the columns shown in their order, a moved template column with a title among them', async () => {
+    await update(() => {
+      app.columns.set([...WEEK_COLUMNS.slice(0, 4), SPAN_COLUMN, ...WEEK_COLUMNS.slice(4)]);
+      app.columnMenu.set(true);
+      app.columnState.set({
+        order: ['span', 'type', 'start', 'hours', 'note', 'status'],
+        hidden: ['hours'],
+      });
+    });
+    await click(editButton(1));
+    const cells = all('tr.editing > td');
+
+    expect(all('thead th').map((cell) => cell.textContent!.trim())).toEqual([
+      'Day',
+      'Span',
+      'Type',
+      'Time',
+      'Note',
+      'Status',
+      'Columns',
+    ]);
+    expect(query('tr[data-index="1"] > td').textContent!.trim()).toBe('14:00 to 17:00');
+    expect(cells.length).toBe(7);
+    expect(cells[0].dataset['cellType']).toBe('action');
+    expect(cells[1].querySelector('l8c-select')).not.toBeNull();
+    expect(cells[2].querySelectorAll('l8c-time-picker').length).toBe(2);
+    expect(cells[3].querySelector('l8c-input')).not.toBeNull();
+    expect(cells[4].querySelector('.edit-confirm')).not.toBeNull();
+    expect(cells[5].classList).toContain('row-actions-cell');
+    expect(cells[6].classList).toContain('group-actions-cell');
+  });
+
   it('should add a column of its own for Edit when the table has no action column', async () => {
     await update(() => app.columns.set(WEEK_COLUMNS.slice(0, -1)));
 
@@ -2008,6 +2046,19 @@ describe('L8cTableComponent row editing', () => {
 
     expect(confirmButton().closest('td')!.textContent!.trim()).toBe('Confirm');
     expect(query('.edit-message-cell').getAttribute('colspan')).toBe('6');
+  });
+
+  it('should add a column of its own for Edit when the column menu shows a template column with a title last', async () => {
+    await update(() => {
+      app.columns.set([...WEEK_COLUMNS.slice(0, -1), SPAN_COLUMN]);
+      app.columnMenu.set(true);
+    });
+
+    expect(all('td.row-actions-cell [data-edit]').length).toBe(3);
+    expect(query('.row-actions-heading .column-menu-button')).not.toBeNull();
+    expect(
+      query('tr[data-index="0"] td.row-actions-cell').previousElementSibling!.textContent!.trim(),
+    ).toBe('09:00 to 13:00');
   });
 
   it('should keep the place of Edit and the plus for the rows and groups the functions leave out', async () => {
