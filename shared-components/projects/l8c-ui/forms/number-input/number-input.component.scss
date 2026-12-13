@@ -5,8 +5,18 @@
 .number-input-container {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 0.5rem;
   width: 100%;
+}
+
+// Set like the label of l8c-input and l8c-time-picker, so the labels of fields in one row line up
+.number-label {
+  font-size: var(--font-size-sm, 0.875rem);
+  font-weight: 600;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
 }
 
 .number-input-row {
@@ -20,11 +30,17 @@
   align-items: center;
   flex: 1;
   min-width: 0;
-  height: 44px;
+  height: 36px;
+  box-sizing: border-box;
   background-color: var(--surface-2);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm, 6px);
   transition: border-color 0.15s ease;
+
+  // A field that may stay empty has the fill of l8c-input, so its placeholder has the same contrast
+  &.allow-empty:not(.disabled) {
+    background-color: var(--surface);
+  }
 
   &.focused {
     border-color: var(--primary);
@@ -42,8 +58,13 @@
     color: var(--text-muted);
     font-family: var(--font-family, inherit);
     font-size: var(--font-size-base, 1rem);
-    padding: 10px 12px;
+    padding: 0 12px;
     outline: none;
+
+    &::placeholder {
+      color: var(--text-muted);
+      opacity: 0.7;
+    }
 
     &:disabled {
       cursor: default;
@@ -92,5 +113,6 @@
   font-family: var(--font-family, inherit);
   font-size: var(--font-size-xs, 0.75rem);
   color: var(--text-muted);
-  margin: 0;
+  // The label sits 0.5rem above the field, the hint 12px below it
+  margin: calc(12px - 0.5rem) 0 0;
 }

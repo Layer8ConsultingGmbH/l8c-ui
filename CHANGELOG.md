@@ -29,6 +29,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - `l8c-navigation-bar`: when the window of numbers shifts, the highlight moves at once. Before, every number button faded all its colors over 0.2s, so the button that handed the highlight over briefly looked like the active one. Only hovering fades in now.
 - Releases can be verified: the GitHub release of a version carries the tarball the publish workflow built and a file with its checksums, and a daily workflow compares the version on npm with them and checks its provenance. `SECURITY.md` has the commands to check an installed version.
+- `l8c-number-input` can stay empty (Design System v0.5.33 NumberInput): with the new `allowEmpty` input (default off) a form value `null` shows no number but the new `placeholder` (default empty, drawn like the placeholder of `l8c-input`), and the field has no `aria-valuenow`. An `allowEmpty` field has the fill of `l8c-input` (`--surface`, `--surface-2` when disabled), so its placeholder has the same contrast as in `l8c-input`. Clearing the field, or leaving no number in it such as a lone minus, sets the form value to `null`; `valueChange` is not emitted then and keeps its type `number`. The stepper and ArrowUp/ArrowDown start an empty field from `min`, or from 0 without `min`, and keep the result within `min` and `max`: with `min` 0 and `step` 5, up gives 5 and down 0. The `value` signal of the component is `null` while the field is empty. Without `allowEmpty` nothing changes: a form value `null` shows 0 and clearing the field gives 0.
+- `l8c-number-input`: new `label` input, set above the field like the label of `l8c-input` and `l8c-time-picker` (`--font-size-sm`, semibold) and tied to the field, so a screen reader names the field by it. Without `label` no label element is rendered.
+
+### Changed
+
+- `l8c-number-input` is 36px high like `l8c-date-picker` and `l8c-time-picker` (was 44px), so it lines up with the other fields in a row. The value keeps 12px space left and right and stays centred; the hint stays 12px below the field.
 
 ## [2.0.0] - 2026-12-10
 
