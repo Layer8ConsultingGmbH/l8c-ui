@@ -300,6 +300,11 @@ export class L8cTableComponent<T = any> {
     ((rows: T[], value: unknown) => boolean) | boolean,
     ((rows: T[], value: unknown) => boolean) | BooleanInput
   >(false, { transform: rowsChoiceInput<(rows: T[], value: unknown) => boolean>('canAddRow') });
+  /** With `groupBy`, the rows that stand for a group without entries; a new row of the group hides them while it is edited and takes the place of the first */
+  placeholderRow = input<
+    ((row: T) => boolean) | undefined,
+    ((row: T) => boolean) | null | undefined
+  >(undefined, { transform: optionalFunctionInput(C, 'placeholderRow') });
   /** The line under the row in editing; an error disables Confirm, a warning leaves it enabled */
   editMessage = input<TableEditMessage | null, TableEditMessage | null | undefined>(null, {
     transform: editMessageInput,
@@ -541,6 +546,7 @@ export class L8cTableComponent<T = any> {
       this.groupBy() ? this.rowGroups() : null,
       editing,
       this.groupsMerged(),
+      this.placeholderRow(),
     );
   });
 
@@ -774,9 +780,10 @@ export class L8cTableComponent<T = any> {
   }
 
   protected trackPart(part: TableBodyPart<T>): any {
-    return part.group?.rows.length === 0
+    const group = part.group;
+    return !group || group.rows.length === 0
       ? NEW_ROW_KEY
-      : this.trackByFn(part.group?.start ?? 0, part.items[0].row);
+      : this.trackByFn(group.start, group.rows[0]);
   }
 
   protected trackItem(item: TableBodyItem<T>, index: number): any {
@@ -1114,8 +1121,9 @@ export class L8cTableComponent<T = any> {
     }
   }
 
-  private focusFirstField(): void {
-    const row = this.tableElement()?.nativeElement.querySelector('tr.editing');
+  private focusFirstField(
+    row = this.tableElement()?.nativeElement.querySelector('tr.editing'),
+  ): void {
     const candidates = row?.querySelectorAll<HTMLElement>(
       'input, select, textarea, button, [tabindex]',
     );
@@ -1137,10 +1145,25 @@ export class L8cTableComponent<T = any> {
     }
     const name = before.isNew ? 'add' : 'edit';
     const value = before.isNew ? before.group : before.key;
-    Array.from(table.querySelectorAll<HTMLElement>(`[data-${name}]`))
-      .find((start) => start.dataset[name] === value)
-      ?.querySelector('button')
-      ?.focus();
+    const start = Array.from(table.querySelectorAll<HTMLElement>(`[data-${name}]`))
+      .find((element) => element.dataset[name] === value)
+      ?.querySelector('button');
+    if (start) {
+      start.focus();
+    } else if (before.isNew) {
+      this.focusFirstField(this.placeholderRowElement(table, before.group));
+    }
+  }
+
+  private placeholderRowElement(table: HTMLElement, group: string): HTMLElement | null {
+    const isPlaceholder = this.placeholderRow();
+    if (!this.groupBy() || !isPlaceholder) {
+      return null;
+    }
+    const index = this.displayData().findIndex(
+      (row) => isPlaceholder(row) && this.groupKey(this.groupValueOf()(row)) === group,
+    );
+    return index < 0 ? null : table.querySelector<HTMLElement>(`tr[data-index="${index}"]`);
   }
 
   private sameRow(row: T, other: T): boolean {

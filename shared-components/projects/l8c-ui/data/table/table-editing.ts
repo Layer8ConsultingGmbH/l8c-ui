@@ -75,12 +75,17 @@ export function newTableRowPlace<T>(
   return { index: groups.length, joinsGroup: false };
 }
 
-/** The body by `tbody`: the rows, the new row in editing and the message line under the row in editing */
+/**
+ * The body by `tbody`: the rows, the new row in editing and the message line under the row in
+ * editing. A new row hides the rows of its group value that `isPlaceholder` picks and stands in
+ * the place of the first of them.
+ */
 export function tableBodyParts<T>(
   rows: readonly T[],
   groups: readonly TableRowGroup<T>[] | null,
   editing: TableRowInEditing<T> | null,
   merged: boolean,
+  isPlaceholder?: (row: T) => boolean,
 ): TableBodyPart<T>[] {
   const item = (row: T, index: number): TableBodyItem<T> => ({
     row,
@@ -110,7 +115,10 @@ export function tableBodyParts<T>(
       parts[0].items.push(added);
     } else if (!groups) {
       parts.push({ group: null, items: [added] });
-    } else {
+    } else if (
+      !isPlaceholder ||
+      !replacePlaceholders(parts, added, editing.groupValue, isPlaceholder)
+    ) {
       const place = newTableRowPlace(groups, editing.groupValue, merged);
       if (place.joinsGroup) {
         parts[place.index].items.push(added);
@@ -130,6 +138,34 @@ export function tableBodyParts<T>(
     }
   }
   return parts;
+}
+
+function replacePlaceholders<T>(
+  parts: TableBodyPart<T>[],
+  added: TableBodyItem<T>,
+  value: unknown,
+  isPlaceholder: (row: T) => boolean,
+): boolean {
+  let replaced = false;
+  for (const part of parts) {
+    if (part.group?.value !== value) {
+      continue;
+    }
+    part.items = part.items.flatMap((item) => {
+      if (!isPlaceholder(item.row)) {
+        return [item];
+      }
+      const items = replaced ? [] : [added];
+      replaced = true;
+      return items;
+    });
+  }
+  for (let index = parts.length - 1; index >= 0; index -= 1) {
+    if (parts[index].items.length === 0) {
+      parts.splice(index, 1);
+    }
+  }
+  return replaced;
 }
 
 /** The cells of the message line: one per run of columns that no cell of the group spans already */

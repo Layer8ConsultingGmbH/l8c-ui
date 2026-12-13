@@ -109,6 +109,97 @@ describe('table editing', () => {
       expect(parts[2].group).toEqual({ value: 'Mon', rows: [], start: 3, actionRows: null });
     });
 
+    describe('with placeholder rows', () => {
+      const placeholderIds = new Set([4, 5, 6]);
+      const isPlaceholder = (row: Row) => placeholderIds.has(row.id);
+      const WITH_PLACEHOLDERS: Row[] = [
+        ...ROWS,
+        { id: 4, day: 'Wed' },
+        { id: 5, day: 'Thu' },
+        { id: 6, day: 'Thu' },
+      ];
+      const NEW_ON_WED: Row = { id: 9, day: 'Wed' };
+
+      it('puts a new row with its message line in the place of the placeholder row of its group', () => {
+        const parts = tableBodyParts(
+          WITH_PLACEHOLDERS,
+          groupTableRows(WITH_PLACEHOLDERS, byDay, true),
+          editing(undefined, NEW_ON_WED, true),
+          true,
+          isPlaceholder,
+        );
+
+        expect(shape(parts)).toEqual([['1', '2'], ['3'], ['9 editing', 'message'], ['5', '6']]);
+        expect(parts[2].group!.rows).toEqual([{ id: 4, day: 'Wed' }]);
+      });
+
+      it('hides every placeholder row of the group and puts a new row in the place of the first', () => {
+        const parts = tableBodyParts(
+          WITH_PLACEHOLDERS,
+          groupTableRows(WITH_PLACEHOLDERS, byDay, true),
+          editing(undefined, { id: 9, day: 'Thu' }),
+          true,
+          isPlaceholder,
+        );
+
+        expect(shape(parts)).toEqual([['1', '2'], ['3'], ['4'], ['9 editing']]);
+      });
+
+      it('leaves the real rows of a group and puts a new row in the place of its placeholder row', () => {
+        const rows = [...ROWS, { id: 4, day: 'Tue' }];
+        const parts = tableBodyParts(
+          rows,
+          groupTableRows(rows, byDay, true),
+          editing(undefined, { id: 9, day: 'Tue' }),
+          true,
+          isPlaceholder,
+        );
+
+        expect(shape(parts)).toEqual([
+          ['1', '2'],
+          ['3', '9 editing'],
+        ]);
+      });
+
+      it('adds a new row to a group without placeholder rows as before', () => {
+        const parts = tableBodyParts(
+          WITH_PLACEHOLDERS,
+          groupTableRows(WITH_PLACEHOLDERS, byDay, true),
+          editing(undefined, NEW_ROW),
+          true,
+          isPlaceholder,
+        );
+
+        expect(shape(parts)).toEqual([['1', '2', '9 editing'], ['3'], ['4'], ['5', '6']]);
+      });
+
+      it('puts a new row in the place of the first placeholder row and drops the groups of the others while the groups are dissolved', () => {
+        const sorted = [WITH_PLACEHOLDERS[5], ROWS[0], WITH_PLACEHOLDERS[4], ROWS[2]];
+        const parts = tableBodyParts(
+          sorted,
+          groupTableRows(sorted, byDay, false),
+          editing(undefined, { id: 9, day: 'Thu' }),
+          false,
+          isPlaceholder,
+        );
+
+        expect(shape(parts)).toEqual([['9 editing'], ['1'], ['3']]);
+        expect(parts[0].group!.actionRows).toEqual([WITH_PLACEHOLDERS[5], WITH_PLACEHOLDERS[4]]);
+      });
+
+      it('keeps the placeholder rows while an existing row is in editing', () => {
+        const parts = tableBodyParts(
+          WITH_PLACEHOLDERS,
+          groupTableRows(WITH_PLACEHOLDERS, byDay, true),
+          editing(ROWS[2], { ...ROWS[2] }),
+          true,
+          isPlaceholder,
+        );
+
+        expect(shape(parts)).toEqual([['1', '2'], ['3 editing'], ['4'], ['5', '6']]);
+      });
+    });
+
     it('adds a new row to the end of a table without groups, also when it has no rows', () => {
       expect(shape(tableBodyParts(ROWS, null, editing(undefined, NEW_ROW), true))).toEqual([
         ['1', '2', '3', '9 editing'],

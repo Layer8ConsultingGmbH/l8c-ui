@@ -288,6 +288,7 @@ const UNTITLED_ACTION_COLUMN: TableColumn = { key: 'more', label: '', cellType: 
       [groupBy]="groupBy()"
       [canEditRow]="canEditRow()"
       [canAddRow]="canAddRow()"
+      [placeholderRow]="placeholderRow()"
       [editRow]="draft()"
       [editMessage]="message()"
       [confirmColumn]="confirmColumn()"
@@ -374,6 +375,7 @@ class RowEditingHostComponent {
   readonly groupBy = signal<string | undefined>('day');
   readonly canEditRow = signal<boolean | ((row: Entry) => boolean)>(true);
   readonly canAddRow = signal<boolean | ((rows: Entry[], value: unknown) => boolean)>(true);
+  readonly placeholderRow = signal<((row: Entry) => boolean) | undefined>(undefined);
   readonly draft = signal<Entry | null>(null);
   readonly message = signal<TableEditMessage | null>(null);
   readonly confirmColumn = signal<string | undefined>('status');
@@ -998,6 +1000,24 @@ describe('L8cTableComponent', () => {
 
       expect(component.rowName()).toBeUndefined();
       expect(fixture.nativeElement.querySelector('[data-edit="3"]').title).toBe('Edit Tue');
+      expect(warn).toHaveBeenCalledTimes(1);
+    });
+
+    it('adds a new row after the rows of its group for a placeholderRow that is not a function and warns', () => {
+      const placeholder = { ...EMPTY_ENTRY, id: 4, day: 'Tue' };
+      render({
+        columns: WEEK_COLUMNS,
+        data: [...WEEK, placeholder],
+        groupBy: 'day',
+        canAddRow: true,
+        editRow: { ...EMPTY_ENTRY, day: 'Tue' },
+        placeholderRow: 'type',
+      });
+      const rows = fixture.nativeElement.querySelectorAll('tbody:last-of-type tr');
+
+      expect(component.placeholderRow()).toBeUndefined();
+      expect(rows.length).toBe(3);
+      expect(rows[2].classList).toContain('editing');
       expect(warn).toHaveBeenCalledTimes(1);
     });
 
@@ -2179,6 +2199,189 @@ describe('L8cTableComponent row editing', () => {
         expect(document.activeElement).toBe(focus());
       },
     );
+  });
+
+  describe('a new row in the place of a placeholder row', () => {
+    const PLACEHOLDER: Entry = { ...EMPTY_ENTRY, id: 4, day: 'Wed' };
+    const startField = (): HTMLSelectElement | null =>
+      query<HTMLSelectElement>('tr[data-index="3"] .start-type');
+    const lastGroupRows = (): HTMLElement[] => all('tbody:last-of-type tr');
+    const chooseTraining = async (): Promise<void> => {
+      startField()!.focus();
+      startField()!.value = 'Training';
+      startField()!.dispatchEvent(new Event('change'));
+      await settle();
+    };
+    const answer = async (text: string): Promise<void> => {
+      const question = query('l8c-confirm-dialog dialog');
+      expect(question.hasAttribute('open')).toBe(true);
+      await click(
+        Array.from(question.querySelectorAll<HTMLButtonElement>('.dialog-actions button')).find(
+          (button) => button.textContent!.trim() === text,
+        )!,
+      );
+    };
+
+    beforeEach(async () => {
+      await update(() => {
+        app.columns.set(
+          WEEK_COLUMNS.map((column) =>
+            column.key === 'type' ? { ...column, cellType: 'action' as const } : column,
+          ),
+        );
+        app.data.set([...WEEK, PLACEHOLDER]);
+        app.canAddRow.set((_rows, value) => value !== 'Wed');
+        app.placeholderRow.set((row) => !row.type);
+        app.message.set({ tone: 'warning', text: 'No time yet' });
+      });
+    });
+
+    it('should show the placeholder row while no new row of its group is in editing', async () => {
+      expect(lastGroupRows().length).toBe(1);
+      expect(startField()).not.toBeNull();
+
+      await click(editButton(3));
+
+      expect(startField()).not.toBeNull();
+    });
+
+    it('should show the new row alone in the place of the placeholder row, with the rules of a new row', async () => {
+      const group = query('tbody:last-of-type');
+
+      await chooseTraining();
+
+      expect(query('tbody:last-of-type')).toBe(group);
+      expect(lastGroupRows()).toEqual([editing()]);
+      expect(editing().hasAttribute('data-index')).toBe(false);
+      expect(editing('th').textContent!.trim()).toBe('Wed');
+      expect(editing('th').hasAttribute('rowspan')).toBe(false);
+      expect(editing('.group-actions-cell').textContent!.trim()).toBe('Book Wed');
+      expect(startField()).toBeNull();
+      expect((editing('select') as HTMLSelectElement).value).toBe('Training');
+      expect(editing('.edit-slot l8c-button').title).toBe('Discard changes to new row in Wed');
+      expect(query('.edit-message-row')).toBeNull();
+      expect(confirmButton().disabled).toBe(true);
+      expect(document.activeElement).toBe(editing('l8c-time-picker input'));
+
+      await update(() => app.set({ note: 'Lunch' }));
+
+      expect(lastGroupRows()).toEqual([editing(), query('.edit-message-row')]);
+      expect(editing('th').getAttribute('rowspan')).toBe('2');
+      expect(confirmButton().disabled).toBe(false);
+    });
+
+    it.each([
+      {
+        how: 'Escape',
+        end: () => press(editing('l8c-input input'), 'Escape'),
+      },
+      {
+        how: 'the X',
+        end: () => editing('.edit-slot button').click(),
+      },
+    ])(
+      'should bring the placeholder row back after $how and put the focus into its field',
+      async ({ end }) => {
+        await chooseTraining();
+
+        end();
+        await settle();
+
+        expect(app.events).toEqual(['discard 10']);
+        expect(editing()).toBeNull();
+        expect(lastGroupRows().length).toBe(1);
+        expect(startField()!.value).toBe('');
+        expect(document.activeElement).toBe(startField());
+      },
+    );
+
+    it.each([
+      { text: 'Keep editing', events: [], placeholderShown: false },
+      { text: 'Discard changes', events: ['discard 10', 'edit 1'], placeholderShown: true },
+    ])(
+      'should ask before another row starts while the new row has changes: $text',
+      async ({ text, events, placeholderShown }) => {
+        await chooseTraining();
+        await update(() => app.set({ note: 'Lunch' }));
+
+        await click(editButton(1));
+        await answer(text);
+
+        expect(app.events).toEqual(events);
+        expect(startField() !== null).toBe(placeholderShown);
+        expect(lastGroupRows().length).toBe(placeholderShown ? 1 : 2);
+      },
+    );
+
+    it('should show the confirmed row from the data in the place of the placeholder row', async () => {
+      await chooseTraining();
+      await update(() => app.set({ start: '09:00', end: '12:00', hours: 3, note: 'Lunch' }));
+      const saved = { ...app.draft()!, id: 11 };
+
+      await click(confirmButton());
+      await update(() => app.data.set([...WEEK, saved]));
+
+      expect(app.events).toEqual(['confirm 10']);
+      expect(lastGroupRows().length).toBe(1);
+      expect(lastGroupRows()[0].getAttribute('data-index')).toBe('3');
+      expect(lastGroupRows()[0].textContent).toContain('Training');
+      expect(query('[data-edit="11"]')).not.toBeNull();
+      expect(startField()).toBeNull();
+    });
+
+    it('should put a row started with the plus in the place of the placeholder row and the focus back on the plus', async () => {
+      await update(() => app.canAddRow.set(true));
+
+      await click(addButton('Wed'));
+
+      expect(app.events).toEqual(['add to Wed with 1 rows']);
+      expect(lastGroupRows()).toEqual([editing()]);
+      expect(document.activeElement).toBe(editing('select'));
+
+      press(editing('select'), 'Escape');
+      await settle();
+
+      expect(startField()).not.toBeNull();
+      expect(document.activeElement).toBe(addButton('Wed'));
+    });
+
+    it('should leave the groups with real rows and the placeholder rows of other groups as they are', async () => {
+      await update(() =>
+        app.data.set([...WEEK, PLACEHOLDER, { ...EMPTY_ENTRY, id: 5, day: 'Thu' }]),
+      );
+
+      await click(addButton('Mon'));
+
+      expect(all('tbody:first-of-type tr').length).toBe(3);
+      expect(all('tbody:first-of-type tr')[2]).toBe(editing());
+      expect(startField()).not.toBeNull();
+      expect(query('tr[data-index="4"] .start-type')).not.toBeNull();
+
+      press(editing('select'), 'Escape');
+      await settle();
+      await chooseTraining();
+
+      expect(all('tbody').map((group) => group.querySelectorAll('tr').length)).toEqual([
+        2, 1, 1, 1,
+      ]);
+      expect(all('tbody')[2].querySelector('tr')).toBe(editing());
+      expect(query('tr[data-index="4"] .start-type')).not.toBeNull();
+    });
+
+    it('should put the new row in the place of the placeholder row while sorting dissolves the groups', async () => {
+      await click(query('[aria-label="Sort by Hours"]'));
+      await update(() => app.data.set([PLACEHOLDER, WEEK[1], WEEK[0], WEEK[2]]));
+      const startInFirstRow = query<HTMLSelectElement>('tr[data-index="0"] .start-type');
+
+      startInFirstRow.value = 'Training';
+      startInFirstRow.dispatchEvent(new Event('change'));
+      await settle();
+
+      const rows = all('tbody tr');
+      expect(rows.map((row) => row.getAttribute('data-index'))).toEqual([null, '1', '2', '3']);
+      expect(rows[0]).toBe(editing());
+      expect(editing('th').textContent!.trim()).toBe('Wed');
+    });
   });
 
   describe('a choice in a new row that opens a dialog of the app', () => {
