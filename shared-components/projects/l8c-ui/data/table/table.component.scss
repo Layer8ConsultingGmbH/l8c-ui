@@ -373,6 +373,11 @@ $grid-color: var(--border-grid, var(--border-strong, rgba(255, 255, 255, 0.36)))
   }
 }
 
+// A table with a sticky header is a block, as wide as its container, which its box may reach past
+:host(.sticky-header) {
+  display: block;
+}
+
 // Sticky header: the header cells stick to the page's scroll area with their opaque --surface,
 // below the overlays of the library. No wrapper scrolls, which would hold the header inside it:
 // clip keeps the rounded corners, and the bordered box grows with a wider table past the right

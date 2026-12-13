@@ -228,6 +228,7 @@ const STATUS_TONES: Record<string, StatusTone> = {
   templateUrl: './table.component.html',
   styleUrls: ['./table.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[class.sticky-header]': 'stickyHeader()' },
 })
 export class L8cTableComponent<T = any> {
   columns = input.required<TableColumn[], readonly TableColumn[] | null | undefined>({
@@ -347,6 +348,7 @@ export class L8cTableComponent<T = any> {
   private readonly discardQuestion = viewChild(L8cConfirmDialogComponent);
   private readonly injector = inject(Injector);
   private readonly document = inject(DOCUMENT);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   protected sortState = signal<Record<string, ColumnSort>>({});
   protected filterValues = signal<Record<string, string>>({});
@@ -633,16 +635,15 @@ export class L8cTableComponent<T = any> {
       const container = this.tableContainer()?.nativeElement;
       const table = this.tableElement()?.nativeElement;
       const minWidth = this.editMinWidth();
+      const room = this.stickyHeader() ? this.host.nativeElement : container;
       // jsdom has no ResizeObserver; the fields then count as fitting
-      if (!this.editOn() || !container || !table || typeof ResizeObserver === 'undefined') {
+      if (!this.editOn() || !room || !table || typeof ResizeObserver === 'undefined') {
         return;
       }
       const observer = new ResizeObserver(() =>
-        this.narrow.set(
-          container.clientWidth < minWidth || table.offsetWidth > container.clientWidth + 1,
-        ),
+        this.narrow.set(room.clientWidth < minWidth || room.scrollWidth > room.clientWidth + 1),
       );
-      observer.observe(container);
+      observer.observe(room);
       observer.observe(table);
       onCleanup(() => observer.disconnect());
     });

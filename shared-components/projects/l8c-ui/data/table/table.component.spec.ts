@@ -264,6 +264,7 @@ const WEEK_COLUMNS: TableColumn[] = [
       [rowName]="rowName"
       [editLabels]="labels()"
       [editMinWidth]="minWidth()"
+      [stickyHeader]="stickyHeader()"
       [columnMenu]="columnMenu()"
       [columnState]="columnState()"
       (editRowRequested)="edit($event)"
@@ -320,6 +321,7 @@ class RowEditingHostComponent {
   readonly confirmColumn = signal<string | undefined>('status');
   readonly labels = signal<Partial<TableEditLabels> | null>(null);
   readonly minWidth = signal(0);
+  readonly stickyHeader = signal(false);
   readonly columnMenu = signal(false);
   readonly columnState = signal<TableColumnState | null>(null);
   readonly types = [
@@ -1433,7 +1435,7 @@ describe('L8cTableComponent column menu', () => {
 describe('L8cTableComponent row editing', () => {
   let host: ComponentFixture<RowEditingHostComponent>;
   let app: RowEditingHostComponent;
-  let resize: (tableWidth: number, containerWidth: number) => void;
+  let resized: () => void;
   const dialog = HTMLDialogElement.prototype as Partial<HTMLDialogElement>;
 
   const query = <E extends Element = HTMLElement>(selector: string): E =>
@@ -1464,27 +1466,31 @@ describe('L8cTableComponent row editing', () => {
     change();
     await settle();
   };
+  const setWidths = (selector: string, clientWidth: number, scrollWidth: number): void => {
+    Object.defineProperty(query(selector), 'clientWidth', {
+      configurable: true,
+      value: clientWidth,
+    });
+    Object.defineProperty(query(selector), 'scrollWidth', {
+      configurable: true,
+      value: scrollWidth,
+    });
+  };
+  const resize = (tableWidth: number, containerWidth: number): void => {
+    setWidths('.table-container', containerWidth, Math.max(tableWidth, containerWidth));
+    resized();
+    host.detectChanges();
+  };
 
   beforeEach(async () => {
     // jsdom has neither ResizeObserver nor modal dialogs
     vi.stubGlobal(
       'ResizeObserver',
       class {
-        constructor(private readonly callback: () => void) {}
-        observe(): void {
-          resize = (tableWidth, containerWidth) => {
-            Object.defineProperty(query('table'), 'offsetWidth', {
-              configurable: true,
-              value: tableWidth,
-            });
-            Object.defineProperty(query('.table-container'), 'clientWidth', {
-              configurable: true,
-              value: containerWidth,
-            });
-            this.callback();
-            host.detectChanges();
-          };
+        constructor(callback: () => void) {
+          resized = callback;
         }
+        observe(): void {}
         disconnect(): void {}
       },
     );
@@ -1818,6 +1824,33 @@ describe('L8cTableComponent row editing', () => {
     async ({ minWidth, table, container, dialog }) => {
       await update(() => app.minWidth.set(minWidth));
       resize(table, container);
+
+      await click(editButton(3));
+
+      expect(app.events).toEqual([dialog ? 'edit 3 in a dialog' : 'edit 3']);
+      expect(editing() === null).toBe(dialog);
+    },
+  );
+
+  it('should make the host of a table with stickyHeader a block, the room its fields must fit', async () => {
+    expect(getComputedStyle(query('l8c-table')).display).not.toBe('block');
+
+    await update(() => app.stickyHeader.set(true));
+
+    expect(query('l8c-table').classList).toContain('sticky-header');
+    expect(getComputedStyle(query('l8c-table')).display).toBe('block');
+  });
+
+  it.each([
+    { name: 'reaches past its container', container: 800, dialog: true },
+    { name: 'fits its container', container: 1000, dialog: false },
+  ])(
+    'should ask for a dialog with stickyHeader when the table $name: $dialog',
+    async ({ container, dialog }) => {
+      await update(() => app.stickyHeader.set(true));
+      setWidths('.table-container', 900, 900);
+      setWidths('l8c-table', container, Math.max(container, 902));
+      resized();
 
       await click(editButton(3));
 
