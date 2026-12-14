@@ -2662,7 +2662,7 @@ describe('L8cTableComponent row editing', () => {
     },
   );
 
-  it('should ask again in the open question with the texts of now, without opening it a second time', async () => {
+  it('should ask again in the open question with the current texts, without opening it a second time', async () => {
     await click(editButton(1));
     await update(() => app.set({ note: 'Changed' }));
     await update(() => app.requestStart('first'));
