@@ -1,8 +1,7 @@
 import { TableColumn, TableColumnMenuLabels, TableColumnState } from './table.model';
 
 export const TABLE_COLUMN_MENU_LABELS: TableColumnMenuLabels = {
-  button: 'Columns',
-  buttonTitle: 'Show, hide and order columns',
+  button: 'Table settings',
   title: 'Columns',
   hint: 'Tick a column to show it. Drag a row by its handle or use the arrows to change the order.',
   moveUp: 'Move {column} up',

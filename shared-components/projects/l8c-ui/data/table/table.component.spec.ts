@@ -583,9 +583,9 @@ describe('L8cTableComponent', () => {
     it('keeps the English texts for columnMenuLabels that are no object and warns', () => {
       render({ columns: TIMESHEET_COLUMNS, columnMenu: true, columnMenuLabels: 'Spalten' });
 
-      expect(fixture.nativeElement.querySelector('.column-menu-button').textContent.trim()).toBe(
-        'Columns',
-      );
+      expect(
+        fixture.nativeElement.querySelector('.column-menu-button').getAttribute('aria-label'),
+      ).toBe('Table settings');
       expect(warn).toHaveBeenCalledTimes(1);
     });
   });
@@ -784,6 +784,7 @@ describe('L8cTableComponent column menu', () => {
   const texts = (selector: string): string[] =>
     all(selector).map((cell) => cell.textContent!.trim());
   const trigger = (): HTMLButtonElement => query('.column-menu-button');
+  const tooltip = (): HTMLElement | null => document.body.querySelector('.l8c-tooltip');
   const panel = (): HTMLElement | null => query('.column-menu-panel');
   const item = (label: string): HTMLElement =>
     all('.column-menu-item').find((row) => row.textContent!.includes(label))!;
@@ -833,28 +834,65 @@ describe('L8cTableComponent column menu', () => {
 
   afterEach(() => {
     host.nativeElement.remove();
+    vi.useRealTimers();
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
 
-  it('should show the default columns without a column state, with the button in the header field of the row actions', () => {
-    expect(texts('thead th')).toEqual([
-      'Day',
-      'Project',
-      'Time',
-      'Hours',
-      'Role',
-      'Note',
-      'Columns',
-    ]);
+  it('should show the default columns without a column state, with the gear in the header field of the row actions', () => {
+    expect(texts('thead th')).toEqual(['Day', 'Project', 'Time', 'Hours', 'Role', 'Note', '']);
     expect(query('thead th:last-child .heading-label').classList).toContain('visually-hidden');
     expect(query('thead th:last-child').classList).toContain('column-menu-heading');
+  });
+
+  it('should show a small gear without text in the top right corner, named "Table settings"', () => {
+    expect(trigger().getAttribute('aria-label')).toBe('Table settings');
+    expect(trigger().textContent!.trim()).toBe('');
+    expect(trigger().hasAttribute('title')).toBe(false);
+    expect(trigger().querySelector('l8c-icon')!.getAttribute('name')).toBe('settings');
+    expect(getComputedStyle(trigger())).toMatchObject({ width: '28px', height: '28px' });
+    expect(getComputedStyle(query('thead th:last-child .heading-row-content')).justifyContent).toBe(
+      'flex-end',
+    );
+  });
+
+  it.each([
+    { name: 'hover', enter: (): Event => new MouseEvent('mouseenter') },
+    { name: 'keyboard focus', enter: (): Event => new FocusEvent('focusin', { bubbles: true }) },
+  ])('should show the name of the gear as its tooltip on $name', ({ enter }) => {
+    vi.useFakeTimers();
+
+    trigger().dispatchEvent(enter());
+    vi.advanceTimersByTime(300);
+
+    expect(tooltip()!.textContent).toBe('Table settings');
+    expect(trigger().hasAttribute('aria-describedby')).toBe(false);
+  });
+
+  it('should show no tooltip over the gear while the panel is open', () => {
+    openMenu();
+    vi.useFakeTimers();
+
+    trigger().dispatchEvent(new MouseEvent('mouseenter'));
+    vi.advanceTimersByTime(300);
+
+    expect(tooltip()).toBeNull();
+  });
+
+  it('should take the gear into the tab order with the focus ring of the icon-only buttons', () => {
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab' }));
+    trigger().focus();
+
+    expect(trigger().type).toBe('button');
+    expect(trigger().tabIndex).toBe(0);
+    expect(getComputedStyle(trigger()).boxShadow).toBe(
+      'var(--shadow-focus, 0 0 0 3px rgba(var(--primary-rgb, 42, 122, 184), 0.25))',
+    );
   });
 
   it('should open a labelled dialog from a button that says whether it is open', () => {
     expect(trigger().getAttribute('aria-haspopup')).toBe('dialog');
     expect(trigger().getAttribute('aria-expanded')).toBe('false');
-    expect(trigger().title).toBe('Show, hide and order columns');
 
     openMenu();
 
@@ -1058,7 +1096,7 @@ describe('L8cTableComponent column menu', () => {
     });
     host.detectChanges();
 
-    expect(texts('thead th').slice(-2)).toEqual(['Request', 'Columns']);
+    expect(texts('thead th').slice(-2)).toEqual(['Request', '']);
     expect(query('thead tr > :last-child').matches('th.column-menu-heading')).toBe(true);
     expect(all('tbody tr').every((row) => row.lastElementChild!.querySelector('.edit'))).toBe(true);
     openMenu();
@@ -1151,17 +1189,18 @@ describe('L8cTableComponent column menu', () => {
     expect(setItem).not.toHaveBeenCalled();
   });
 
-  it('should show the texts the app passes and name the move buttons with them', () => {
+  it('should show the texts the app passes and name the gear and the move buttons with them', () => {
     host.componentInstance.labels.set({
-      button: 'Spalten',
+      button: 'Tabelleneinstellungen',
       title: 'Spalten anpassen',
       moveUp: '{column} nach oben',
       reset: 'Spalten zurücksetzen',
     });
     host.detectChanges();
-    openMenu();
 
-    expect(trigger().textContent!.trim()).toBe('Spalten');
+    expect(trigger().getAttribute('aria-label')).toBe('Tabelleneinstellungen');
+    expect(trigger().textContent!.trim()).toBe('');
+    openMenu();
     expect(query('.column-menu-title').textContent!.trim()).toBe('Spalten anpassen');
     expect(moveButton('hours', 'up').getAttribute('aria-label')).toBe('Hours nach oben');
     expect(moveButton('hours', 'down').getAttribute('aria-label')).toBe('Move Hours down');

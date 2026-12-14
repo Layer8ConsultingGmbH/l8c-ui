@@ -23,6 +23,7 @@ import { L8cPaginationComponent, PageChangeEvent } from '@l8c/ui/data/pagination
 import { L8cButtonComponent } from '@l8c/ui/actions/button';
 import { L8cCheckboxComponent } from '@l8c/ui/forms/checkbox';
 import { L8cIconComponent, IconName } from '@l8c/ui/display/icon';
+import { L8cTooltipDirective } from '@l8c/ui/feedback/tooltip';
 import {
   arrayInput,
   booleanInput,
@@ -149,6 +150,7 @@ const STATUS_TONES: Record<string, StatusTone> = {
     L8cButtonComponent,
     L8cCheckboxComponent,
     L8cIconComponent,
+    L8cTooltipDirective,
   ],
   templateUrl: './table.component.html',
   styleUrls: ['./table.component.scss'],
@@ -198,7 +200,7 @@ export class L8cTableComponent<T = any> {
   stickyTop = input<number | string, CssLengthInput>(0, {
     transform: cssLengthInput(C, 'stickyTop', 0),
   });
-  /** The button "Columns" at the right end of the header row: people show, hide and order the columns */
+  /** A gear in the top right corner of the header: people show, hide and order the columns */
   columnMenu = input<boolean, BooleanInput>(false, { transform: booleanInput(C, 'columnMenu') });
   /** The person's choice as the app keeps it; null: the default columns. Only with `columnMenu` */
   columnState = input<TableColumnState | null, TableColumnState | null | undefined>(null, {

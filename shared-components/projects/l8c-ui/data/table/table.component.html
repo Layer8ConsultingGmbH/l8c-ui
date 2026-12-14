@@ -249,11 +249,12 @@
       aria-haspopup="dialog"
       [attr.aria-expanded]="columnMenuOpen()"
       [attr.aria-controls]="columnMenuOpen() ? columnMenuId : null"
-      [title]="columnMenuText().buttonTitle"
+      [attr.aria-label]="columnMenuText().button"
+      [l8cTooltip]="columnMenuOpen() ? '' : columnMenuText().button"
+      tooltipPlacement="bottom"
       (click)="toggleColumnMenu()"
     >
-      <l8c-icon name="settings" [size]="14" />
-      {{ columnMenuText().button }}
+      <l8c-icon name="settings" [size]="16" />
     </button>
     @if (columnMenuOpen()) {
       <div
