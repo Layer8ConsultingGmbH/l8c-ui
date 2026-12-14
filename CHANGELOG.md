@@ -21,6 +21,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- `l8c-table`: the box inside the border of every table, with or without `columnMenu`, is positioned (`position: relative`), so an element in a cell template with `position: absolute` and no positioned ancestor of its own is now placed against that box instead of an ancestor outside the table, scrolls with the table and is clipped at its border.
 - `l8c-select` with `resetAfterSelect` returns to its placeholder after `valueChosen`. A value the arrow keys or a typed letter stepped to stays until Enter chooses it, or until the focus leaves it, which returns to the placeholder without a choice; before, every step was reported and returned to the placeholder at once, so the arrow keys never got past the first option. A click in the list returns to the placeholder as before.
 
 ### Fixed

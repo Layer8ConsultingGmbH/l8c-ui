@@ -360,7 +360,7 @@ Notifications inside an app use three components; the app owns the data and the 
 
 ### Table
 
-`l8c-table` shows `data`, or the `items` of `pageableData`, in `columns`. Sorting and filtering are the app's: the table keeps the sort direction for its icons, reports `sortChanged` and `filterChanged`, and shows the rows the app passes back.
+`l8c-table` shows `data`, or the `items` of `pageableData`, in `columns`. Sorting and filtering are the app's: the table keeps the sort direction for its icons, reports `sortChanged` and `filterChanged`, and shows the rows the app passes back. The box inside the border of the table is positioned: an element in a cell template with `position: absolute` and no positioned ancestor of its own is placed against that box, scrolls with the table and is clipped at its border.
 
 **Fields in cells** (`compact`): an app may put fields into the cells of an action column (`#cellTemplate`) and into the group action, for example a select that starts a row on a day without entries. In a table with `compact`, `l8c-input`, `l8c-select`, `l8c-number-input` and `l8c-time-picker` there take the size of the fields in the row in editing, 32px high with 14px text, so a row with a field stays close to the height of the other rows. A cell that holds only such fields, with no element around them, keeps 4px above and below and 2px at the sides, like the cells of the row in editing, so the field gets nearly the full width of its column; a field inside another element keeps the padding of the cell. A table without `compact` leaves them at their normal size, except in the row in editing.
 
