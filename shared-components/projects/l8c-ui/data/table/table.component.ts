@@ -774,10 +774,7 @@ export class L8cTableComponent<T = any> {
     waiting?.keep?.();
     if (this.editChanged()) {
       this.afterQuestion = { start, keep };
-      this.discardQuestion()?.open(
-        this.editText().question,
-        fillTableLabel(this.editText().questionText, { row: this.editRowName() }),
-      );
+      this.askDiscardQuestion(waiting !== null);
       return;
     }
     if (waiting) {
@@ -1111,6 +1108,18 @@ export class L8cTableComponent<T = any> {
       enabled(moves.find((move) => move.dataset['move'] === direction)) ??
       moves.map(enabled).find((button) => button !== null);
     (target ?? panel).focus({ preventScroll: true });
+  }
+
+  private askDiscardQuestion(isOpen: boolean): void {
+    const question = this.discardQuestion();
+    const title = this.editText().question;
+    const text = fillTableLabel(this.editText().questionText, { row: this.editRowName() });
+    if (isOpen) {
+      question?.title.set(title);
+      question?.message.set(text);
+    } else {
+      question?.open(title, text);
+    }
   }
 
   private isFromGroupCell(event: KeyboardEvent): boolean {

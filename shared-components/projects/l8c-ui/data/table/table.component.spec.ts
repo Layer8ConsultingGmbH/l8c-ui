@@ -1863,9 +1863,9 @@ describe('L8cTableComponent row editing', () => {
         disconnect(): void {}
       },
     );
-    dialog.showModal = function (this: HTMLDialogElement) {
+    dialog.showModal = vi.fn(function (this: HTMLDialogElement) {
       this.setAttribute('open', '');
-    };
+    });
     dialog.close = function (this: HTMLDialogElement) {
       this.removeAttribute('open');
     };
@@ -2608,6 +2608,27 @@ describe('L8cTableComponent row editing', () => {
       expect(app.events).toEqual(events);
     },
   );
+
+  it('should ask again in the open question with the texts of now, without opening it a second time', async () => {
+    await click(editButton(1));
+    await update(() => app.set({ note: 'Changed' }));
+    await update(() => app.requestStart('first'));
+    await update(() =>
+      app.labels.set({
+        question: 'Drop the changes?',
+        questionText: 'The changes to {row} are lost then.',
+      }),
+    );
+
+    await update(() => app.requestStart('second'));
+
+    expect(dialog.showModal).toHaveBeenCalledTimes(1);
+    expect(question().hasAttribute('open')).toBe(true);
+    expect(question().querySelector('h2')!.textContent!.trim()).toBe('Drop the changes?');
+    expect(question().querySelector('.confirm-message')!.textContent!.trim()).toBe(
+      'The changes to booking 09:00 on Mon are lost then.',
+    );
+  });
 
   it('should close the question, end the start waiting for it with its keep and run the next at once, the focus left where it is, when the row has no changes any more', async () => {
     await click(editButton(1));
