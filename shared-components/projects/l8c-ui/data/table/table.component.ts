@@ -876,7 +876,7 @@ export class L8cTableComponent<T = any> {
   }
 
   protected onRowKeydown(item: TableBodyItem<T>, event: KeyboardEvent): void {
-    if (!item.editing || event.defaultPrevented) {
+    if (!item.editing || event.defaultPrevented || this.isFromGroupCell(event)) {
       return;
     }
     if (event.key === 'Escape') {
@@ -1108,6 +1108,12 @@ export class L8cTableComponent<T = any> {
       enabled(moves.find((move) => move.dataset['move'] === direction)) ??
       moves.map(enabled).find((button) => button !== null);
     (target ?? panel).focus({ preventScroll: true });
+  }
+
+  private isFromGroupCell(event: KeyboardEvent): boolean {
+    const row = event.currentTarget as HTMLElement;
+    const cell = Array.from(row.children).find((child) => child.contains(event.target as Node));
+    return cell?.classList.contains('spans-group') ?? false;
   }
 
   private setEditDialog(dialog: boolean): void {

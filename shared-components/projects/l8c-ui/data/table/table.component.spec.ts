@@ -336,6 +336,7 @@ const UNTITLED_ACTION_COLUMN: TableColumn = { key: 'more', label: '', cellType: 
         }
       </ng-template>
       <ng-template #groupActions let-value="value">
+        <input class="book-hours" [attr.aria-label]="'Hours to book on ' + value" />
         <button type="button" class="book">Book {{ value }}</button>
       </ng-template>
       <ng-template l8cTableEdit="type" let-row let-isNew="isNew">
@@ -2023,6 +2024,23 @@ describe('L8cTableComponent row editing', () => {
     expect(confirming.defaultPrevented).toBe(true);
     expect(app.events).toEqual(['edit 1', 'confirm 1']);
   });
+
+  it.each([
+    { name: 'Escape on its button', key: 'Escape', control: '.book' },
+    { name: 'Escape in its field', key: 'Escape', control: '.book-hours' },
+    { name: 'Enter in its field', key: 'Enter', control: '.book-hours' },
+  ])(
+    'should leave $name to the group action in the row in editing that comes first in its group',
+    async ({ key, control }) => {
+      await click(editButton(1));
+
+      const pressed = press(editing(control), key);
+
+      expect(pressed.defaultPrevented).toBe(false);
+      expect(app.events).toEqual(['edit 1']);
+      expect(editing()).not.toBeNull();
+    },
+  );
 
   it('should close only the open time list on Escape in it', async () => {
     await click(editButton(1));
