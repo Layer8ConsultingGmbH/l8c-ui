@@ -237,6 +237,31 @@ describe('L8cSelectComponent', () => {
       expect(next.defaultPrevented).toBe(false);
     });
 
+    it('chooses nothing with Enter after the keys stepped back to the placeholder, and lets that Enter go on', () => {
+      fixture.componentRef.setInput('placeholder', 'Choose...');
+      fixture.detectChanges();
+
+      step('ArrowDown', 'de');
+      step('ArrowUp', '');
+
+      const enter = press('Enter');
+
+      expect(changed).toEqual(['de', '']);
+      expect(chosen).toEqual([]);
+      expect(enter.defaultPrevented).toBe(false);
+    });
+
+    it('reports no choice of the placeholder in the open list', () => {
+      fixture.componentRef.setInput('placeholder', 'Choose...');
+      fixture.detectChanges();
+
+      selectValue('en');
+      selectValue('');
+
+      expect(changed).toEqual(['en', '']);
+      expect(chosen).toEqual(['en']);
+    });
+
     it.each([
       { name: 'Shift+Enter', init: { shiftKey: true } },
       { name: 'Ctrl+Enter', init: { ctrlKey: true } },

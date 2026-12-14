@@ -292,7 +292,7 @@ With `allowEmpty` the field can stay empty, so "nothing entered" and `0` look di
 `l8c-select` is a native select. On Windows and Linux the arrow keys, Home, End, Page Up, Page Down and a typed letter step the closed select to another option at once, and the browser reports every step as a change; on macOS the arrow keys open the list instead. Two outputs tell the two apart:
 
 - `(valueChange)` and the form get every new value, each step of the keys included, as before.
-- `(valueChosen)` gets a value the person chose: with a click or Enter in the open list, or with Enter on the closed select after the keys stepped to it. A step alone is no choice, and a value the keys stepped to and the focus left is none either. A value the app writes into the field (`writeValue`, the form) in the meantime drops the step.
+- `(valueChosen)` gets a value the person chose: with a click or Enter in the open list, or with Enter on the closed select after the keys stepped to it. A step alone is no choice, and a value the keys stepped to and the focus left is none either. A value the app writes into the field (`writeValue`, the form) in the meantime drops the step. The placeholder is never chosen: a click on it reports nothing, and after the keys stepped back to it, Enter goes on as without a step.
 - The Enter that chooses a stepped value goes no further (`preventDefault`), so it does not also confirm a row of `l8c-table` in editing; the next Enter does.
 
 An app that starts something with a choice, such as a dialog, listens to `(valueChosen)`, so stepping through the options with the keys does not start it:

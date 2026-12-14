@@ -75,7 +75,7 @@ export class L8cSelectComponent implements ControlValueAccessor {
   });
   /** Every new value, also each step of the arrow keys or of a typed letter on the closed select */
   valueChange = output<string>();
-  /** A value chosen with a click or Enter; a step of the keys on the closed select counts only after Enter */
+  /** A value chosen with a click or Enter, never the placeholder; a step of the keys on the closed select counts only after Enter */
   valueChosen = output<string>();
 
   // Selected per option in the template: a value set on the select before its option exists does not apply
@@ -113,9 +113,10 @@ export class L8cSelectComponent implements ControlValueAccessor {
     this.onChange(this.value());
     this.valueChange.emit(this.value());
 
-    this.unchosenStep = this.stepKeyPressed;
+    const stepped = this.stepKeyPressed;
     this.stepKeyPressed = false;
-    if (!this.unchosenStep) {
+    this.unchosenStep = stepped && !this.showsPlaceholder();
+    if (!stepped) {
       this.choose();
     }
   }
@@ -154,9 +155,16 @@ export class L8cSelectComponent implements ControlValueAccessor {
     this.onTouched();
   }
 
+  private showsPlaceholder(): boolean {
+    return !!this.placeholder() && !this.value();
+  }
+
   private choose(): void {
+    if (this.showsPlaceholder()) {
+      return;
+    }
     this.valueChosen.emit(this.value());
-    if (this.resetAfterSelect() && this.placeholder() && this.value()) {
+    if (this.resetAfterSelect() && this.placeholder()) {
       setTimeout(() => this.backToPlaceholder(), 0);
     }
   }
