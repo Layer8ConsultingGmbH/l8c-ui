@@ -411,7 +411,7 @@ $grid-color: var(--border-grid, var(--border-strong, rgba(255, 255, 255, 0.36)))
     th.heading-cell,
     td.heading-cell {
       position: sticky;
-      z-index: 3;
+      z-index: 5;
     }
   }
 }
@@ -457,15 +457,17 @@ $grid-color: var(--border-grid, var(--border-strong, rgba(255, 255, 255, 0.36)))
 // the group action and the header cell of the gear stick to the right edge of the box, with a
 // sticky header to the right edge of the page's scroll area, over its padding; the other columns
 // scroll below them. The cells keep the opaque color of their row, a hovered group tints them over
-// it. The header cell lies above the stuck header, and a cell with the focus inside lies above the
-// actions of the rows below, so a menu open in it stays on top. A table that fits stays as it is.
+// it. The header cell lies above the stuck header. An action cell lies above those of the other rows
+// while the focus is inside it, higher while the pointer is over it, as a browser may not focus a
+// clicked button, and highest while a menu in it is open, so the menu stays on top. A table that
+// fits stays as it is.
 .l8c-table.wider-than-box table {
   thead tr.heading-row {
     th.heading-cell.sticky-actions,
     td.heading-cell.sticky-actions {
       position: sticky;
       right: calc(-1 * var(--l8c-table-area-padding, 0px));
-      z-index: 4;
+      z-index: 6;
     }
   }
 
@@ -486,6 +488,14 @@ $grid-color: var(--border-grid, var(--border-strong, rgba(255, 255, 255, 0.36)))
 
     &:focus-within {
       z-index: 2;
+    }
+
+    &:hover {
+      z-index: 3;
+    }
+
+    &:has([aria-expanded='true']) {
+      z-index: 4;
     }
   }
 

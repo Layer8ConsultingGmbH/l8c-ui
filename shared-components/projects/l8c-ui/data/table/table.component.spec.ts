@@ -3117,6 +3117,9 @@ describe('L8cTableComponent actions at the right edge', () => {
     Array.from(row.children).map((cell) => cell.classList.contains('sticky-actions'));
   const placeAt = (element: Element, box: Partial<DOMRect>) =>
     vi.spyOn(element, 'getBoundingClientRect').mockReturnValue(box as DOMRect);
+  const point = (element: Element): void => {
+    element.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+  };
   const scroll = (area: Element): void => {
     area.dispatchEvent(new Event('scroll'));
   };
@@ -3227,7 +3230,7 @@ describe('L8cTableComponent actions at the right edge', () => {
     expect(getComputedStyle(corner())).toMatchObject({
       position: 'sticky',
       right: 'calc(-1 * var(--l8c-table-area-padding, 0px))',
-      zIndex: '4',
+      zIndex: '6',
     });
     expect(getComputedStyle(groupAction)).toMatchObject({
       position: 'sticky',
@@ -3250,9 +3253,48 @@ describe('L8cTableComponent actions at the right edge', () => {
     expect(getComputedStyle(corner())).toMatchObject({
       position: 'sticky',
       right: 'calc(-1 * var(--l8c-table-area-padding, 0px))',
-      zIndex: '4',
+      zIndex: '6',
     });
-    expect(getComputedStyle(query('thead th')).zIndex).toBe('3');
+    expect(getComputedStyle(query('thead th')).zIndex).toBe('5');
+  });
+
+  it.each<{ name: string; act: (buttons: HTMLElement[]) => void; zIndex: string[] }>([
+    {
+      name: 'no action cell while nothing happens in the actions',
+      act: () => {},
+      zIndex: ['1', '1', '1'],
+    },
+    {
+      name: 'the action cell with the focus inside over the other rows',
+      act: ([, second]) => second.focus(),
+      zIndex: ['1', '2', '1'],
+    },
+    {
+      name: 'the action cell under the pointer over the one with the focus',
+      act: ([first, second]) => {
+        second.focus();
+        point(first);
+      },
+      zIndex: ['3', '2', '1'],
+    },
+    {
+      name: 'the action cell with an open menu over the one under the pointer',
+      act: ([first, , third]) => {
+        first.setAttribute('aria-expanded', 'true');
+        point(third);
+      },
+      zIndex: ['4', '1', '3'],
+    },
+  ])('should lift $name', ({ act, zIndex }) => {
+    widen(query('.table-container'));
+
+    act(all('tbody .sticky-actions .delete'));
+
+    expect(
+      all('tbody .sticky-actions')
+        .slice(0, 3)
+        .map((cell) => getComputedStyle(cell).zIndex),
+    ).toEqual(zIndex);
   });
 
   it('should leave the actions in place while the table fits its box', () => {
