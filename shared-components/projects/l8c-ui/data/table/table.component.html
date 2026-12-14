@@ -185,10 +185,12 @@
         </tbody>
       }
     </table>
+    @if (editOn()) {
+      <span class="visually-hidden" role="status" aria-live="polite">{{ editAnnouncement() }}</span>
+    }
   </div>
 
   @if (editOn()) {
-    <span class="visually-hidden" role="status" aria-live="polite">{{ editAnnouncement() }}</span>
     <l8c-confirm-dialog
       [cancelLabel]="editText().keepButton"
       [confirmLabel]="editText().discardButton"

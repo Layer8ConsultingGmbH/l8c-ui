@@ -1848,7 +1848,7 @@ describe('L8cTableComponent row editing', () => {
   const addButton = (day: string): HTMLButtonElement => query(`[data-add="${day}"] button`);
   const editing = (selector = ''): HTMLElement => query(`tr.editing ${selector}`.trim());
   const confirmButton = (): HTMLButtonElement => query('.edit-confirm button');
-  const liveRegion = (): HTMLElement => query('.l8c-table > [role="status"]');
+  const liveRegion = (): HTMLElement => query('.table-container > [role="status"]');
   const question = (): HTMLDialogElement => query('l8c-confirm-dialog dialog');
   const settle = async (): Promise<void> => {
     host.detectChanges();
@@ -2154,6 +2154,17 @@ describe('L8cTableComponent row editing', () => {
       expect(app.events).toEqual(canConfirm ? ['edit 1', 'confirm 1'] : ['edit 1']);
     },
   );
+
+  it('should keep the live region inside the box that scrolls the table, so it cannot make the page taller', () => {
+    const positioned = ['relative', 'absolute', 'fixed', 'sticky'];
+    let containingBlock = liveRegion().parentElement;
+    while (containingBlock && !positioned.includes(getComputedStyle(containingBlock).position)) {
+      containingBlock = containingBlock.parentElement;
+    }
+
+    expect(getComputedStyle(liveRegion()).position).toBe('absolute');
+    expect(containingBlock).toBe(query('.table-container'));
+  });
 
   it('should add a new row at the end of its group, which the group cell and the group action span', async () => {
     await click(addButton('Mon'));
