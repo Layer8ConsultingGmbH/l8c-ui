@@ -127,14 +127,21 @@ describe('L8cSelectComponent', () => {
   });
 
   describe('resetAfterSelect', () => {
-    it('reports the selection, then returns to the placeholder', async () => {
-      const emitted: string[] = [];
+    function addPicker(): { changed: string[]; chosen: string[]; cvaValues: string[] } {
+      const changed: string[] = [];
+      const chosen: string[] = [];
       const cvaValues: string[] = [];
-      component.valueChange.subscribe((value) => emitted.push(value));
+      component.valueChange.subscribe((value) => changed.push(value));
+      component.valueChosen.subscribe((value) => chosen.push(value));
       component.registerOnChange((value: string) => cvaValues.push(value));
       fixture.componentRef.setInput('placeholder', 'Add language...');
       fixture.componentRef.setInput('resetAfterSelect', true);
       fixture.detectChanges();
+      return { changed, chosen, cvaValues };
+    }
+
+    it('reports the selection, then returns to the placeholder', async () => {
+      const { changed, cvaValues } = addPicker();
 
       selectValue('en');
       expect(component.value()).toBe('en');
@@ -142,20 +149,14 @@ describe('L8cSelectComponent', () => {
       await nextTask();
       fixture.detectChanges();
 
-      expect(emitted).toEqual(['en']);
+      expect(changed).toEqual(['en']);
       expect(cvaValues).toEqual(['en', '']);
       expect(component.value()).toBe('');
       expect(selectElement().value).toBe('');
     });
 
     it('keeps a value the keys stepped to until Enter chooses it, then returns to the placeholder', async () => {
-      const chosen: string[] = [];
-      const cvaValues: string[] = [];
-      component.valueChosen.subscribe((value) => chosen.push(value));
-      component.registerOnChange((value: string) => cvaValues.push(value));
-      fixture.componentRef.setInput('placeholder', 'Add language...');
-      fixture.componentRef.setInput('resetAfterSelect', true);
-      fixture.detectChanges();
+      const { chosen, cvaValues } = addPicker();
 
       step('ArrowDown', 'de');
       step('ArrowDown', 'en');
@@ -174,13 +175,7 @@ describe('L8cSelectComponent', () => {
     });
 
     it('returns to the placeholder without a choice when the focus leaves a value the keys stepped to', () => {
-      const chosen: string[] = [];
-      const cvaValues: string[] = [];
-      component.valueChosen.subscribe((value) => chosen.push(value));
-      component.registerOnChange((value: string) => cvaValues.push(value));
-      fixture.componentRef.setInput('placeholder', 'Add language...');
-      fixture.componentRef.setInput('resetAfterSelect', true);
-      fixture.detectChanges();
+      const { chosen, cvaValues } = addPicker();
 
       step('ArrowDown', 'de');
       leave();
