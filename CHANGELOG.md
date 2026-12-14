@@ -28,6 +28,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - `l8c-time-picker` and `l8c-duration-input` take digits typed over a value (Layer8 Design System v0.5.36 TimePicker and DurationInput). A segment now selects its text when it gets the focus, by a click, Tab, `:` or the jump from the segment before, so the digits typed replace it: a click into the hours of 09:00 and 1, 0, 3, 0 give 10:30. Before, the caret sat behind the full segment and its length limit dropped every further digit. A second click puts the caret into the segment, and a digit typed into a full segment then starts it anew.
+- `l8c-dropdown`: the toggle has `aria-expanded`, `true` while its menu is open, so screen readers announce whether the menu is open. Before, nothing told them.
 
 ## [2.1.0] - 2026-12-11
 
