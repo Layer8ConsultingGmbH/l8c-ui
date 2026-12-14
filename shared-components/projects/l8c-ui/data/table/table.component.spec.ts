@@ -2004,6 +2004,26 @@ describe('L8cTableComponent row editing', () => {
     expect(app.events).toEqual(['edit 1']);
   });
 
+  it('should leave the Enter with which l8c-select chooses a value the keys stepped to and confirm on the next Enter', async () => {
+    await click(editButton(1));
+    const type = editing('select') as HTMLSelectElement;
+    press(type, 'ArrowDown');
+    type.value = 'Training';
+    type.dispatchEvent(new Event('change'));
+    await settle();
+
+    const choosing = press(editing('select'), 'Enter');
+
+    expect(choosing.defaultPrevented).toBe(true);
+    expect(app.events).toEqual(['edit 1']);
+    expect(app.draft()!.type).toBe('Training');
+
+    const confirming = press(editing('select'), 'Enter');
+
+    expect(confirming.defaultPrevented).toBe(true);
+    expect(app.events).toEqual(['edit 1', 'confirm 1']);
+  });
+
   it('should close only the open time list on Escape in it', async () => {
     await click(editButton(1));
     await click(editing('.clock-button'));
