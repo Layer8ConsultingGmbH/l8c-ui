@@ -1788,6 +1788,7 @@ describe('L8cTableComponent row editing', () => {
   const editing = (selector = ''): HTMLElement => query(`tr.editing ${selector}`.trim());
   const confirmButton = (): HTMLButtonElement => query('.edit-confirm button');
   const liveRegion = (): HTMLElement => query('.l8c-table > [role="status"]');
+  const question = (): HTMLDialogElement => query('l8c-confirm-dialog dialog');
   const settle = async (): Promise<void> => {
     host.detectChanges();
     await host.whenStable();
@@ -1797,6 +1798,12 @@ describe('L8cTableComponent row editing', () => {
     element.click();
     await settle();
   };
+  const answerQuestion = (text: string): Promise<void> =>
+    click(
+      all('l8c-confirm-dialog .dialog-actions button').find(
+        (button) => button.textContent!.trim() === text,
+      )!,
+    );
   const press = (target: Element, key: string, init: KeyboardEventInit = {}): KeyboardEvent => {
     const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init });
     target.dispatchEvent(event);
@@ -2088,7 +2095,7 @@ describe('L8cTableComponent row editing', () => {
 
     await click(editButton(3));
 
-    expect(query('l8c-confirm-dialog dialog').hasAttribute('open')).toBe(false);
+    expect(question().hasAttribute('open')).toBe(false);
     expect(app.events).toEqual(['add to Mon with 2 rows', 'discard 9', 'edit 3']);
   });
 
@@ -2106,7 +2113,7 @@ describe('L8cTableComponent row editing', () => {
     press(editing('select'), 'Enter');
     await click(editButton(3));
 
-    expect(query('l8c-confirm-dialog dialog').hasAttribute('open')).toBe(false);
+    expect(question().hasAttribute('open')).toBe(false);
     expect(app.events).toEqual(['add to Mon with 2 rows', 'discard 9', 'edit 3']);
   });
 
@@ -2205,7 +2212,7 @@ describe('L8cTableComponent row editing', () => {
 
       await chooseTraining();
 
-      expect(query('l8c-confirm-dialog dialog').hasAttribute('open')).toBe(false);
+      expect(question().hasAttribute('open')).toBe(false);
       expect(app.events).toEqual(['edit 1', 'discard 1']);
       expect(app.draft()).toEqual({ ...EMPTY_ENTRY, id: 10, day: 'Wed', type: 'Training' });
     });
@@ -2233,18 +2240,13 @@ describe('L8cTableComponent row editing', () => {
 
         await chooseTraining();
 
-        const question = query('l8c-confirm-dialog dialog');
-        expect(question.hasAttribute('open')).toBe(true);
+        expect(question().hasAttribute('open')).toBe(true);
         expect(app.events).toEqual(['edit 1']);
         expect(app.draft()!.id).toBe(1);
 
-        await click(
-          Array.from(question.querySelectorAll<HTMLButtonElement>('.dialog-actions button')).find(
-            (button) => button.textContent!.trim() === answer,
-          )!,
-        );
+        await answerQuestion(answer);
 
-        expect(question.hasAttribute('open')).toBe(false);
+        expect(question().hasAttribute('open')).toBe(false);
         expect(app.events).toEqual(events);
         expect(app.draft()).toEqual(draft);
         expect(startField().value).toBe(startValue);
@@ -2264,16 +2266,6 @@ describe('L8cTableComponent row editing', () => {
       startField()!.dispatchEvent(new Event('change'));
       await settle();
     };
-    const answer = async (text: string): Promise<void> => {
-      const question = query('l8c-confirm-dialog dialog');
-      expect(question.hasAttribute('open')).toBe(true);
-      await click(
-        Array.from(question.querySelectorAll<HTMLButtonElement>('.dialog-actions button')).find(
-          (button) => button.textContent!.trim() === text,
-        )!,
-      );
-    };
-
     beforeEach(async () => {
       await update(() => {
         app.columns.set(
@@ -2357,7 +2349,8 @@ describe('L8cTableComponent row editing', () => {
         await update(() => app.set({ note: 'Lunch' }));
 
         await click(editButton(1));
-        await answer(text);
+        expect(question().hasAttribute('open')).toBe(true);
+        await answerQuestion(text);
 
         expect(app.events).toEqual(events);
         expect(startField() !== null).toBe(placeholderShown);
@@ -2452,7 +2445,7 @@ describe('L8cTableComponent row editing', () => {
     it('should drop the row without changes and run the callback of the app at once', async () => {
       await choose('Vacation');
 
-      expect(query('l8c-confirm-dialog dialog').hasAttribute('open')).toBe(false);
+      expect(question().hasAttribute('open')).toBe(false);
       expect(app.events).toEqual(['add to Mon with 2 rows', 'discard 10', 'dialog for Mon']);
       expect(editing()).toBeNull();
     });
@@ -2479,15 +2472,10 @@ describe('L8cTableComponent row editing', () => {
 
         await choose('Vacation');
 
-        const question = query('l8c-confirm-dialog dialog');
-        expect(question.hasAttribute('open')).toBe(true);
+        expect(question().hasAttribute('open')).toBe(true);
         expect(app.events).toEqual(['add to Mon with 2 rows']);
 
-        await click(
-          Array.from(question.querySelectorAll<HTMLButtonElement>('.dialog-actions button')).find(
-            (button) => button.textContent!.trim() === answer,
-          )!,
-        );
+        await answerQuestion(answer);
 
         expect(app.events).toEqual(events);
         expect(app.draft()).toEqual(draft);
@@ -2512,7 +2500,7 @@ describe('L8cTableComponent row editing', () => {
     await click(editButton(2));
 
     expect(app.events).toEqual(['edit 1', 'discard 1', 'edit 2']);
-    expect(query('dialog')!.hasAttribute('open')).toBe(false);
+    expect(question().hasAttribute('open')).toBe(false);
     expect(editing().getAttribute('data-index')).toBe('1');
   });
 
@@ -2537,21 +2525,16 @@ describe('L8cTableComponent row editing', () => {
 
       await click(editButton(2));
 
-      const question = query('l8c-confirm-dialog dialog');
-      expect(question.hasAttribute('open')).toBe(true);
-      expect(question.querySelector('h2')!.textContent!.trim()).toBe('Discard changes?');
-      expect(question.querySelector('.confirm-message')!.textContent!.trim()).toBe(
+      expect(question().hasAttribute('open')).toBe(true);
+      expect(question().querySelector('h2')!.textContent!.trim()).toBe('Discard changes?');
+      expect(question().querySelector('.confirm-message')!.textContent!.trim()).toBe(
         'Your changes to booking 09:00 on Mon are not confirmed yet.',
       );
       expect(app.events).toEqual(['edit 1']);
 
-      await click(
-        Array.from(question.querySelectorAll<HTMLButtonElement>('.dialog-actions button')).find(
-          (button) => button.textContent!.trim() === answer,
-        )!,
-      );
+      await answerQuestion(answer);
 
-      expect(question.hasAttribute('open')).toBe(false);
+      expect(question().hasAttribute('open')).toBe(false);
       expect(app.events).toEqual(events);
       expect(editing().getAttribute('data-index')).toBe(editingIndex);
       expect(app.draft()!.note).toBe(note);
