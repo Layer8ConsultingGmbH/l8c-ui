@@ -2609,16 +2609,19 @@ describe('L8cTableComponent row editing', () => {
     },
   );
 
-  it('should close the question, end the start waiting for it with its keep and run the next at once when the row has no changes any more', async () => {
+  it('should close the question, end the start waiting for it with its keep and run the next at once, the focus left where it is, when the row has no changes any more', async () => {
     await click(editButton(1));
     await update(() => app.set({ note: 'Changed' }));
     await update(() => app.requestStart('first'));
     await update(() => app.set({ note: 'Review' }));
+    const inQuestion = question().querySelector('button')!;
+    inQuestion.focus();
 
     await update(() => app.requestStart('second'));
 
     expect(question().hasAttribute('open')).toBe(false);
     expect(app.events).toEqual(['edit 1', 'keep first', 'discard 1', 'start second']);
+    expect(document.activeElement).toBe(inQuestion);
   });
 
   it('should keep every column width while a row starts and stops editing', async () => {

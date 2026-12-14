@@ -897,13 +897,16 @@ export class L8cTableComponent<T = any> {
 
   protected answerDiscardQuestion(discard: boolean): void {
     const waiting = this.afterQuestion;
+    if (waiting === null) {
+      return;
+    }
     this.afterQuestion = null;
-    if (discard && waiting) {
+    if (discard) {
       this.discardEdit();
       waiting.start();
       return;
     }
-    waiting?.keep?.();
+    waiting.keep?.();
     this.focusFirstField();
   }
 
