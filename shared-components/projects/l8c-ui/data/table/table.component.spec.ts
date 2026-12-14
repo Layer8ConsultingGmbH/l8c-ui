@@ -845,6 +845,18 @@ describe('L8cTableComponent column menu', () => {
     expect(query('thead th:last-child').classList).toContain('column-menu-heading');
   });
 
+  it('should keep the hidden title of the row actions inside the box that scrolls the table, so it cannot widen the page', () => {
+    const label = query('thead th:last-child .heading-label');
+    const positioned = ['relative', 'absolute', 'fixed', 'sticky'];
+    let containingBlock = label.parentElement;
+    while (containingBlock && !positioned.includes(getComputedStyle(containingBlock).position)) {
+      containingBlock = containingBlock.parentElement;
+    }
+
+    expect(getComputedStyle(label).position).toBe('absolute');
+    expect(query('.table-container').contains(containingBlock)).toBe(true);
+  });
+
   it('should show a small gear without text in the top right corner, named "Table settings"', () => {
     expect(trigger().getAttribute('aria-label')).toBe('Table settings');
     expect(trigger().textContent!.trim()).toBe('');

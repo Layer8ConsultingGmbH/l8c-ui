@@ -5,7 +5,9 @@
   background-color: var(--surface, #121b2d);
   overflow: hidden;
 
+  // Holds the visually hidden texts of the table, so they scroll with it and never widen the page
   .table-container {
+    position: relative;
     width: 100%;
     overflow-x: auto;
     border-radius: var(--radius-md, 8px);
