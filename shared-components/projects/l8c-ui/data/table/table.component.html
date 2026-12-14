@@ -216,7 +216,7 @@
     class="body-row"
     [class.editing]="item.editing"
     (click)="item.editing || onRowClick(item.row)"
-    (keydown)="item.editing && onEditKeydown($event)"
+    (keydown)="onRowKeydown(item, $event)"
     [attr.data-index]="item.index"
   >
     @for (column of shownColumns(); track column.key; let last = $last; let first = $first) {

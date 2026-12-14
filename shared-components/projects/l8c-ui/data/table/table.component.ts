@@ -869,8 +869,8 @@ export class L8cTableComponent<T = any> {
     }
   }
 
-  protected onEditKeydown(event: KeyboardEvent): void {
-    if (event.defaultPrevented) {
+  protected onRowKeydown(item: TableBodyItem<T>, event: KeyboardEvent): void {
+    if (!item.editing || event.defaultPrevented) {
       return;
     }
     if (event.key === 'Escape') {

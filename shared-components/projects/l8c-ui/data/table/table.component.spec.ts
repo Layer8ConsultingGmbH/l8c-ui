@@ -2157,6 +2157,36 @@ describe('L8cTableComponent row editing', () => {
       });
     });
 
+    it.each([
+      { name: 'Tab', key: 'Tab', inRowInEditing: null },
+      { name: 'Enter', key: 'Enter', inRowInEditing: 'confirm 2' },
+      { name: 'ArrowDown', key: 'ArrowDown', inRowInEditing: null },
+      { name: 'Space', key: ' ', inRowInEditing: null },
+      { name: 'Escape', key: 'Escape', inRowInEditing: 'discard 2' },
+    ])(
+      'should leave $name to the controls of the other rows, and to the row in editing unless it confirms or discards',
+      async ({ key, inRowInEditing }) => {
+        const pressInOtherRows = (): boolean[] =>
+          [
+            startField(),
+            editButton(1),
+            query('tr[data-index="0"] .book'),
+            addButton('Tue'),
+            query('tr[data-index="2"] .delete'),
+          ].map((control) => press(control, key).defaultPrevented);
+
+        expect(pressInOtherRows()).toEqual([false, false, false, false, false]);
+        await click(editButton(2));
+        expect(pressInOtherRows()).toEqual([false, false, false, false, false]);
+        expect(app.events).toEqual(['edit 2']);
+
+        const inRowInEditingEvent = press(editing('select'), key);
+
+        expect(inRowInEditingEvent.defaultPrevented).toBe(inRowInEditing !== null);
+        expect(app.events).toEqual(inRowInEditing ? ['edit 2', inRowInEditing] : ['edit 2']);
+      },
+    );
+
     it('should take the row, its Type a start value, and leave the focus to the app', async () => {
       await chooseTraining();
 
