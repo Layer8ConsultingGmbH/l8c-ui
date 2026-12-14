@@ -535,6 +535,41 @@ class FieldCellsHostComponent {
   readonly types = [{ value: 'Project', label: 'Project' }];
 }
 
+@Component({
+  imports: [L8cTableComponent],
+  styles: ['.scroll-area { overflow: auto; padding-right: 24px; }'],
+  template: `
+    <div class="scroll-area">
+      <l8c-table
+        [columns]="columns()"
+        [data]="data()"
+        [groupBy]="groupBy()"
+        [columnMenu]="columnMenu()"
+        [canEditRow]="canEditRow()"
+        [stickyHeader]="stickyHeader()"
+      >
+        <ng-template #cellTemplate>
+          <button type="button" class="delete">Delete</button>
+        </ng-template>
+        @if (groupActions()) {
+          <ng-template #groupActions let-value="value">
+            <button type="button" class="book">Book {{ value }}</button>
+          </ng-template>
+        }
+      </l8c-table>
+    </div>
+  `,
+})
+class ActionsEdgeHostComponent {
+  readonly columns = signal(BOOKING_COLUMNS);
+  readonly data = signal(BOOKINGS);
+  readonly groupBy = signal<string | undefined>(undefined);
+  readonly groupActions = signal(false);
+  readonly columnMenu = signal(false);
+  readonly canEditRow = signal(false);
+  readonly stickyHeader = signal(false);
+}
+
 describe('L8cTableComponent', () => {
   let component: L8cTableComponent;
   let fixture: ComponentFixture<L8cTableComponent>;
@@ -1837,7 +1872,8 @@ describe('L8cTableComponent fields in cells', () => {
 describe('L8cTableComponent row editing', () => {
   let host: ComponentFixture<RowEditingHostComponent>;
   let app: RowEditingHostComponent;
-  let resized: () => void;
+  const observers = new Set<() => void>();
+  const resized = (): void => observers.forEach((callback) => callback());
   const dialog = HTMLDialogElement.prototype as Partial<HTMLDialogElement>;
 
   const query = <E extends Element = HTMLElement>(selector: string): E =>
@@ -1909,11 +1945,13 @@ describe('L8cTableComponent row editing', () => {
     vi.stubGlobal(
       'ResizeObserver',
       class {
-        constructor(callback: () => void) {
-          resized = callback;
+        constructor(private readonly callback: () => void) {}
+        observe(): void {
+          observers.add(this.callback);
         }
-        observe(): void {}
-        disconnect(): void {}
+        disconnect(): void {
+          observers.delete(this.callback);
+        }
       },
     );
     dialog.showModal = vi.fn(function (this: HTMLDialogElement) {
@@ -1927,6 +1965,7 @@ describe('L8cTableComponent row editing', () => {
 
   afterEach(() => {
     host.nativeElement.remove();
+    observers.clear();
     delete dialog.showModal;
     delete dialog.close;
     vi.unstubAllGlobals();
@@ -2154,6 +2193,20 @@ describe('L8cTableComponent row editing', () => {
       expect(app.events).toEqual(canConfirm ? ['edit 1', 'confirm 1'] : ['edit 1']);
     },
   );
+
+  it('should keep the X of the row in editing and the group action at the right edge, and the message line across the row', async () => {
+    const sticks = (row: Element): boolean[] =>
+      Array.from(row.children).map((cell) => cell.classList.contains('sticky-actions'));
+    await click(editButton(1));
+
+    await update(() => app.message.set({ tone: 'error', text: 'End is before start' }));
+
+    expect(sticks(editing())).toEqual([false, false, false, false, false, false, true, true]);
+    expect(editing('.sticky-actions.joins-group-actions .edit-slot l8c-button').title).toBe(
+      'Discard changes to booking 09:00 on Mon',
+    );
+    expect(sticks(query('tr.edit-message-row'))).toEqual([false]);
+  });
 
   it('should keep the live region inside the box that scrolls the table, so it cannot make the page taller', () => {
     const positioned = ['relative', 'absolute', 'fixed', 'sticky'];
@@ -3044,5 +3097,273 @@ describe('L8cTableComponent row editing', () => {
     await click(editButton(1));
     expect(confirmButton().textContent!.trim()).toBe('Save');
     expect(editing('.edit-slot l8c-button').title).toBe('Discard changes to booking 09:00 on Mon');
+  });
+});
+
+describe('L8cTableComponent actions at the right edge', () => {
+  let host: ComponentFixture<ActionsEdgeHostComponent>;
+
+  const query = <E extends Element = HTMLElement>(selector: string): E =>
+    host.nativeElement.querySelector(selector);
+  const all = (selector: string): HTMLElement[] =>
+    Array.from(host.nativeElement.querySelectorAll(selector));
+  const root = (): HTMLElement => query('.l8c-table');
+  const corner = (): HTMLElement => query('thead .sticky-actions');
+  const update = (change: (app: ActionsEdgeHostComponent) => void): void => {
+    change(host.componentInstance);
+    host.detectChanges();
+  };
+  const sticks = (row: Element): boolean[] =>
+    Array.from(row.children).map((cell) => cell.classList.contains('sticky-actions'));
+  const placeAt = (element: Element, box: Partial<DOMRect>) =>
+    vi.spyOn(element, 'getBoundingClientRect').mockReturnValue(box as DOMRect);
+  const scroll = (area: Element): void => {
+    area.dispatchEvent(new Event('scroll'));
+  };
+  const setRoom = (room: Element, clientWidth: number, scrollWidth: number): void => {
+    Object.defineProperty(room, 'clientWidth', { configurable: true, value: clientWidth });
+    Object.defineProperty(room, 'scrollWidth', { configurable: true, value: scrollWidth });
+  };
+  const widen = (room: Element, area: Element = room): void => {
+    setRoom(room, 600, 900);
+    scroll(area);
+  };
+  const coverColumns = (room: Element, area: Element = room): void => {
+    setRoom(room, 600, 900);
+    placeAt(query('table'), { right: 900 });
+    placeAt(corner(), { left: 500, right: 600 });
+    scroll(area);
+  };
+
+  beforeEach(() => {
+    host = TestBed.createComponent(ActionsEdgeHostComponent);
+    host.detectChanges();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it.each<{
+    name: string;
+    setup: (app: ActionsEdgeHostComponent) => void;
+    heading: boolean[];
+    firstRow: boolean[];
+    secondRow: boolean[];
+  }>([
+    {
+      name: 'the last action column',
+      setup: () => {},
+      heading: [false, false, false, true],
+      firstRow: [false, false, false, true],
+      secondRow: [false, false, false, true],
+    },
+    {
+      name: 'the row actions and the group action, with the header cell they share',
+      setup: (app) => {
+        app.groupBy.set('day');
+        app.groupActions.set(true);
+      },
+      heading: [false, false, false, true],
+      firstRow: [false, false, false, true, true],
+      secondRow: [false, false, true],
+    },
+    {
+      name: 'the group action without row actions',
+      setup: (app) => {
+        app.columns.set(BOOKING_COLUMNS.slice(0, 3));
+        app.groupBy.set('day');
+        app.groupActions.set(true);
+      },
+      heading: [false, false, false, true],
+      firstRow: [false, false, false, true],
+      secondRow: [false, false],
+    },
+    {
+      name: 'the column of Edit',
+      setup: (app) => {
+        app.columns.set(BOOKING_COLUMNS.slice(0, 3));
+        app.canEditRow.set(true);
+      },
+      heading: [false, false, false, true],
+      firstRow: [false, false, false, true],
+      secondRow: [false, false, false, true],
+    },
+    {
+      name: 'the empty column of the gear without actions',
+      setup: (app) => {
+        app.columns.set(BOOKING_COLUMNS.slice(0, 3));
+        app.columnMenu.set(true);
+      },
+      heading: [false, false, false, true],
+      firstRow: [false, false, false, true],
+      secondRow: [false, false, false, true],
+    },
+    {
+      name: 'no cell without actions and without the column menu',
+      setup: (app) => app.columns.set(BOOKING_COLUMNS.slice(0, 3)),
+      heading: [false, false, false],
+      firstRow: [false, false, false],
+      secondRow: [false, false, false],
+    },
+  ])('should stick $name at the right edge', ({ setup, heading, firstRow, secondRow }) => {
+    update(setup);
+    const [first, second] = all('tbody tr');
+
+    expect(sticks(query('thead tr'))).toEqual(heading);
+    expect(sticks(first)).toEqual(firstRow);
+    expect(sticks(second)).toEqual(secondRow);
+  });
+
+  it('should keep the actions at the right edge of the box over the scrolled columns, on the opaque color of their row, the header cell on top', () => {
+    update((app) => {
+      app.groupBy.set('day');
+      app.groupActions.set(true);
+    });
+    const [rowActions, groupAction] = Array.from(query('tbody tr').children).slice(-2);
+    widen(query('.table-container'));
+
+    expect(root().classList).toContain('wider-than-box');
+    expect(getComputedStyle(corner())).toMatchObject({
+      position: 'sticky',
+      right: 'calc(-1 * var(--l8c-table-area-padding, 0px))',
+      zIndex: '4',
+    });
+    expect(getComputedStyle(groupAction)).toMatchObject({
+      position: 'sticky',
+      right: 'calc(-1 * var(--l8c-table-area-padding, 0px))',
+      zIndex: '1',
+      backgroundColor: 'var(--l8c-table-row-fill, var(--surface-2, #0f1726))',
+    });
+    expect(getComputedStyle(rowActions)).toMatchObject({
+      position: 'sticky',
+      right: 'calc(var(--l8c-table-group-actions-width, 0px) - var(--l8c-table-area-padding, 0px))',
+      zIndex: '1',
+    });
+  });
+
+  it('should keep the header cell of the actions stuck to the top and the right with stickyHeader', () => {
+    update((app) => app.stickyHeader.set(true));
+    widen(query('l8c-table'), query('.scroll-area'));
+
+    expect(corner().style.top).toBe('0px');
+    expect(getComputedStyle(corner())).toMatchObject({
+      position: 'sticky',
+      right: 'calc(-1 * var(--l8c-table-area-padding, 0px))',
+      zIndex: '4',
+    });
+    expect(getComputedStyle(query('thead th')).zIndex).toBe('3');
+  });
+
+  it('should leave the actions in place while the table fits its box', () => {
+    update((app) => {
+      app.groupBy.set('day');
+      app.groupActions.set(true);
+    });
+    coverColumns(query('.table-container'));
+
+    setRoom(query('.table-container'), 900, 900);
+    scroll(query('.table-container'));
+
+    expect(root().classList).not.toContain('wider-than-box');
+    expect(root().classList).not.toContain('columns-under-actions');
+    expect(all('.sticky-actions').map((cell) => getComputedStyle(cell).position)).not.toContain(
+      'sticky',
+    );
+  });
+
+  it('should mark the table while columns lie below the actions, and no longer once the box is scrolled to its end', () => {
+    coverColumns(query('.table-container'));
+
+    expect(root().classList).toContain('columns-under-actions');
+
+    placeAt(corner(), { left: 800, right: 900 });
+    scroll(query('.table-container'));
+
+    expect(root().classList).not.toContain('columns-under-actions');
+  });
+
+  it('should give the row actions the width of the group action, so they stand left of it', () => {
+    update((app) => {
+      app.groupBy.set('day');
+      app.groupActions.set(true);
+    });
+
+    placeAt(query('td.group-actions-cell'), { width: 96.5 });
+    scroll(query('.table-container'));
+
+    expect(root().style.getPropertyValue('--l8c-table-group-actions-width')).toBe('96.5px');
+  });
+
+  it('should stick the actions over the padding of the scroll area of the page with stickyHeader and follow its scrolling', () => {
+    update((app) => app.stickyHeader.set(true));
+
+    expect(root().style.getPropertyValue('--l8c-table-area-padding')).toBe('24px');
+
+    coverColumns(query('l8c-table'), query('.scroll-area'));
+
+    expect(root().classList).toContain('columns-under-actions');
+  });
+
+  it.each<{
+    name: string;
+    covered: boolean;
+    field: () => Element;
+    right: number;
+    by: number | null;
+  }>([
+    {
+      name: 'a field below the actions',
+      covered: true,
+      field: () => query('.filter-input'),
+      right: 520,
+      by: 28,
+    },
+    {
+      name: 'a field clear of the actions',
+      covered: true,
+      field: () => query('.filter-input'),
+      right: 490,
+      by: null,
+    },
+    {
+      name: 'a button in the actions',
+      covered: true,
+      field: () => query('.sticky-actions .delete'),
+      right: 560,
+      by: null,
+    },
+    {
+      name: 'a field while no column lies below the actions',
+      covered: false,
+      field: () => query('.filter-input'),
+      right: 520,
+      by: null,
+    },
+  ])('should scroll $name out from under them on focus: $by', ({ covered, field, right, by }) => {
+    const container = query('.table-container');
+    const scrollBy = vi.fn();
+    container.scrollBy = scrollBy;
+    if (covered) {
+      coverColumns(container);
+    }
+    placeAt(field(), { right });
+
+    field().dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+
+    expect(scrollBy.mock.calls).toEqual(by === null ? [] : [[{ left: by }]]);
+  });
+
+  it('should scroll the scroll area of the page for a field below the actions with stickyHeader', () => {
+    update((app) => app.stickyHeader.set(true));
+    const area = query('.scroll-area');
+    const scrollBy = vi.fn();
+    area.scrollBy = scrollBy;
+    coverColumns(query('l8c-table'), area);
+    placeAt(query('.filter-input'), { right: 520 });
+
+    query('.filter-input').dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+
+    expect(scrollBy).toHaveBeenCalledWith({ left: 28 });
   });
 });

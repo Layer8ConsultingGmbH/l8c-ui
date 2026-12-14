@@ -6,6 +6,7 @@ import {
   DestroyRef,
   ElementRef,
   Injector,
+  NgZone,
   TemplateRef,
   afterNextRender,
   afterRenderEffect,
@@ -49,6 +50,7 @@ let nextId = 0;
 const DEFAULT_SHOWING_ENTRIES_TEMPLATE = 'Showing {start} to {end} of {total} entries';
 const ADDED_ROW_ACTIONS_WIDTH = 36;
 const BOX_BORDERS_WIDTH = 2;
+const FOCUS_GAP_TO_ACTIONS = 8;
 const EDIT_MESSAGE_KEY = Symbol('edit message');
 const NEW_ROW_KEY = Symbol('new row');
 const NO_FIELD_INPUT_TYPES = ['button', 'submit', 'reset', 'file', 'image'];
@@ -95,9 +97,16 @@ import {
   tableColumnMenuEntries,
   toggleTableColumn,
 } from './table-columns';
+import { tableScrollArea } from './table-sticky-actions';
 
 function toCssLength(value: number | string | undefined): string | undefined {
   return typeof value === 'number' ? `${value}px` : value;
+}
+
+function setStyleProperty(element: HTMLElement, name: string, value: string): void {
+  if (element.style.getPropertyValue(name) !== value) {
+    element.style.setProperty(name, value);
+  }
 }
 
 function keyOfRow(row: unknown): string {
@@ -355,6 +364,7 @@ export class L8cTableComponent<T = any> {
     contentChild<TemplateRef<TableGroupActionsContext<T>>>('groupActions');
   private readonly editTemplates = contentChildren(L8cTableEditDirective);
 
+  private readonly tableRoot = viewChild<ElementRef<HTMLElement>>('tableRoot');
   private readonly tableContainer = viewChild<ElementRef<HTMLElement>>('tableContainer');
   private readonly tableElement = viewChild<ElementRef<HTMLElement>>('tableElement');
   private readonly columnMenuRoot = viewChild<ElementRef<HTMLElement>>('columnMenuRoot');
@@ -364,6 +374,7 @@ export class L8cTableComponent<T = any> {
   private readonly injector = inject(Injector);
   private readonly document = inject(DOCUMENT);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly zone = inject(NgZone);
 
   protected sortState = signal<Record<string, ColumnSort>>({});
   protected filterValues = signal<Record<string, string>>({});
@@ -447,6 +458,10 @@ export class L8cTableComponent<T = any> {
     }
     return this.hasGroupActions() ? 'group-actions' : 'own';
   });
+
+  private readonly hasStickyActions = computed(
+    () => this.columnMenu() || this.rowActionsColumn() !== null || this.hasGroupActions(),
+  );
 
   protected readonly columnCount = computed(
     () =>
@@ -686,6 +701,36 @@ export class L8cTableComponent<T = any> {
         onCleanup(() => observer.disconnect());
       },
     });
+    afterRenderEffect({
+      mixedReadWrite: (onCleanup) => {
+        const table = this.tableElement()?.nativeElement;
+        const container = this.tableContainer()?.nativeElement;
+        if (!this.hasStickyActions() || !table || !container) {
+          return;
+        }
+        const room = this.stickyHeader() ? this.host.nativeElement : container;
+        const area = this.stickyHeader() ? tableScrollArea(this.host.nativeElement) : container;
+        const groupActions =
+          this.groupActionsJoinRowActions() && this.bodyParts().length > 0
+            ? table.querySelector<HTMLElement>('td.group-actions-cell')
+            : null;
+        const place = (): void => this.placeStickyActions(room, area, groupActions);
+        const scroller = area ?? this.document;
+        place();
+        this.zone.runOutsideAngular(() => {
+          scroller.addEventListener('scroll', place, { passive: true });
+          // jsdom has no ResizeObserver
+          if (typeof ResizeObserver !== 'undefined') {
+            const resizes = new ResizeObserver(place);
+            [area ?? this.document.documentElement, room, table, groupActions].forEach(
+              (element) => element && resizes.observe(element),
+            );
+            onCleanup(() => resizes.disconnect());
+          }
+        });
+        onCleanup(() => scroller.removeEventListener('scroll', place));
+      },
+    });
     effect(() => {
       const row = this.activeEditRow();
       const current =
@@ -898,6 +943,25 @@ export class L8cTableComponent<T = any> {
     if (event.key === 'Enter' && isField && !modified) {
       event.preventDefault();
       this.confirmEdit();
+    }
+  }
+
+  protected revealFocus(event: FocusEvent): void {
+    const covered = this.tableRoot()?.nativeElement.classList.contains('columns-under-actions');
+    const actions = this.tableElement()?.nativeElement.querySelector('thead .sticky-actions');
+    const field = event.target as Element;
+    if (!covered || !actions || field.closest('.sticky-actions')) {
+      return;
+    }
+    const hidden =
+      field.getBoundingClientRect().right +
+      FOCUS_GAP_TO_ACTIONS -
+      actions.getBoundingClientRect().left;
+    if (hidden > 0) {
+      const area = this.stickyHeader()
+        ? tableScrollArea(this.host.nativeElement)
+        : this.tableContainer()!.nativeElement;
+      (area ?? this.document.scrollingElement)?.scrollBy({ left: hidden });
     }
   }
 
@@ -1135,6 +1199,30 @@ export class L8cTableComponent<T = any> {
     const row = event.currentTarget as HTMLElement;
     const cell = Array.from(row.children).find((child) => child.contains(event.target as Node));
     return cell?.classList.contains('spans-group') ?? false;
+  }
+
+  private placeStickyActions(
+    room: HTMLElement,
+    area: HTMLElement | null,
+    groupActions: HTMLElement | null,
+  ): void {
+    const root = this.tableRoot()?.nativeElement;
+    const table = this.tableElement()?.nativeElement;
+    if (!root || !table) {
+      return;
+    }
+    const wider = room.scrollWidth > room.clientWidth + 1;
+    root.classList.toggle('wider-than-box', wider);
+    const corner = table.querySelector('thead .sticky-actions');
+    const covered =
+      wider &&
+      corner !== null &&
+      corner.getBoundingClientRect().right + 1 < table.getBoundingClientRect().right;
+    const groupActionsWidth = `${groupActions?.getBoundingClientRect().width ?? 0}px`;
+    const areaPadding = this.stickyHeader() && area ? getComputedStyle(area).paddingRight : '0px';
+    root.classList.toggle('columns-under-actions', covered);
+    setStyleProperty(root, '--l8c-table-group-actions-width', groupActionsWidth);
+    setStyleProperty(root, '--l8c-table-area-padding', areaPadding);
   }
 
   private setEditDialog(dialog: boolean): void {

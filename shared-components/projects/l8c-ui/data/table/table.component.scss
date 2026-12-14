@@ -1,3 +1,12 @@
+// The opaque color of a row tinted with --primary at $alpha over the --surface of the table
+@function primary-over-surface($alpha) {
+  @return color-mix(
+    in srgb,
+    rgb(var(--primary-rgb, 42, 122, 184)) ($alpha * 100%),
+    var(--surface, #121b2d)
+  );
+}
+
 .l8c-table {
   width: 100%;
   border: 1px solid var(--border, rgba(255, 255, 255, 0.08));
@@ -137,11 +146,13 @@
 
     tbody {
       tr.body-row {
+        --l8c-table-row-fill: var(--surface-2, #0f1726);
         background-color: var(--surface-2, #0f1726);
         border: 1px solid var(--border, rgba(255, 255, 255, 0.08));
         transition: background-color 0.2s ease;
 
         &:hover {
+          --l8c-table-row-fill: #{primary-over-surface(0.05)};
           background-color: rgba(var(--primary-rgb, 42, 122, 184), 0.05);
           cursor: pointer;
         }
@@ -291,12 +302,14 @@
 
     &.striped {
       tbody tr.body-row:nth-child(even) {
+        --l8c-table-row-fill: var(--surface, #121b2d);
         background-color: var(--surface, #121b2d);
       }
     }
 
     &.hoverable {
       tbody tr.body-row:hover {
+        --l8c-table-row-fill: #{primary-over-surface(0.08)};
         background-color: rgba(var(--primary-rgb, 42, 122, 184), 0.08);
       }
     }
@@ -381,9 +394,10 @@ $grid-color: var(--border-grid, var(--border-strong, rgba(255, 255, 255, 0.36)))
 }
 
 // Sticky header: the header cells stick to the page's scroll area with their opaque --surface,
-// below the overlays of the library. No wrapper scrolls, which would hold the header inside it:
-// clip keeps the rounded corners, and the bordered box grows with a wider table past the right
-// edge of its container, so the page scrolls sideways and the border encloses every column.
+// above the actions of the rows and below the overlays of the library. No wrapper scrolls, which
+// would hold the header inside it: clip keeps the rounded corners, and the bordered box grows with
+// a wider table past the right edge of its container, so the page scrolls sideways and the border
+// encloses every column.
 .l8c-table.l8c-table-sticky-header {
   width: fit-content;
   min-width: 100%;
@@ -397,7 +411,7 @@ $grid-color: var(--border-grid, var(--border-strong, rgba(255, 255, 255, 0.36)))
     th.heading-cell,
     td.heading-cell {
       position: sticky;
-      z-index: 2;
+      z-index: 3;
     }
   }
 }
@@ -407,10 +421,12 @@ $grid-color: var(--border-grid, var(--border-strong, rgba(255, 255, 255, 0.36)))
 // left edge
 .l8c-table.grouped table {
   tbody.row-group {
+    --l8c-table-row-fill: var(--surface-2, #0f1726);
     background-color: var(--surface-2, #0f1726);
 
     > tr.body-row,
     > tr.body-row:hover {
+      --l8c-table-row-fill: inherit;
       background-color: transparent;
     }
 
@@ -420,10 +436,13 @@ $grid-color: var(--border-grid, var(--border-strong, rgba(255, 255, 255, 0.36)))
   }
 
   &.striped tbody.row-group:nth-of-type(even) {
+    --l8c-table-row-fill: var(--surface, #121b2d);
     background-color: var(--surface, #121b2d);
   }
 
   &.hoverable tbody.row-group:hover {
+    --l8c-table-row-tint: var(--text-hover, rgba(42, 122, 184, 0.1));
+
     > tr.body-row > .body-cell {
       background-color: var(--text-hover, rgba(42, 122, 184, 0.1));
     }
@@ -432,6 +451,68 @@ $grid-color: var(--border-grid, var(--border-strong, rgba(255, 255, 255, 0.36)))
       box-shadow: inset 3px 0 0 var(--primary, #2a7ab8);
     }
   }
+}
+
+// Actions at the right edge of a table wider than its box: the row actions, the column of Edit,
+// the group action and the header cell of the gear stick to the right edge of the box, with a
+// sticky header to the right edge of the page's scroll area, over its padding; the other columns
+// scroll below them. The cells keep the opaque color of their row, a hovered group tints them over
+// it. The header cell lies above the stuck header, and a cell with the focus inside lies above the
+// actions of the rows below, so a menu open in it stays on top. A table that fits stays as it is.
+.l8c-table.wider-than-box table {
+  thead tr.heading-row {
+    th.heading-cell.sticky-actions,
+    td.heading-cell.sticky-actions {
+      position: sticky;
+      right: calc(-1 * var(--l8c-table-area-padding, 0px));
+      z-index: 4;
+    }
+  }
+
+  tbody tr.body-row > .body-cell.sticky-actions {
+    position: sticky;
+    right: calc(-1 * var(--l8c-table-area-padding, 0px));
+    z-index: 1;
+    background-color: var(--l8c-table-row-fill, var(--surface-2, #0f1726));
+    background-image: linear-gradient(
+      var(--l8c-table-row-tint, transparent),
+      var(--l8c-table-row-tint, transparent)
+    );
+    transition: background-color 0.2s ease;
+
+    &.joins-group-actions {
+      right: calc(var(--l8c-table-group-actions-width, 0px) - var(--l8c-table-area-padding, 0px));
+    }
+
+    &:focus-within {
+      z-index: 2;
+    }
+  }
+
+  &.hoverable tbody.row-group:hover > tr.body-row > .body-cell.sticky-actions {
+    background-color: var(--l8c-table-row-fill, var(--surface-2, #0f1726));
+  }
+}
+
+// While columns lie below the actions, a light shadow marks their left edge. A line on the left
+// border casts it, from 8px above the cell, so it runs on evenly from row to row; the clip keeps it
+// to the left of the cell and to the cell's height with its bottom border.
+$actions-edge: '.sticky-actions:not(.sticky-actions + .sticky-actions)';
+
+.l8c-table.columns-under-actions table #{$actions-edge}::before {
+  content: '';
+  position: absolute;
+  top: -9px;
+  bottom: 0;
+  left: -1px;
+  width: 1px;
+  box-shadow: var(--shadow-low, 0 2px 4px rgba(0, 0, 0, 0.3), 0 1px 2px rgba(0, 0, 0, 0.2));
+  clip-path: inset(8px 0 -1px -8px);
+  pointer-events: none;
+}
+
+.l8c-table.columns-under-actions.grid-lines table #{$actions-edge}::before {
+  top: -8px;
 }
 
 .visually-hidden {
