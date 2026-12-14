@@ -346,7 +346,7 @@ Notifications inside an app use three components; the app owns the data and the 
 
 ### Table
 
-`l8c-table` shows `data`, or the `items` of `pageableData`, in `columns`. Sorting and filtering are the app's: the table keeps the sort direction for its icons, reports `sortChanged` and `filterChanged`, and shows the rows the app passes back.
+`l8c-table` shows `data`, or the `items` of `pageableData`, in `columns`. Sorting and filtering are the app's: the table keeps the sort direction for its icons, reports `sortChanged` and `filterChanged`, and shows the rows the app passes back. The box inside the border of the table is positioned: an element in a cell template with `position: absolute` and no positioned ancestor of its own is placed against that box, scrolls with the table and is clipped at its border.
 
 **Row groups** (`groupBy`, the key of the group column): for long lists with several rows per item, such as the bookings of a month with one group per day. Neighbouring rows with the same value share one cell in the group column; it spans their rows, and its content stands in the middle of them. The app passes the rows in the order it wants, the group column usually first. `groupValue` sets the value to compare when it is not the cell value, for example a date behind a label.
 
