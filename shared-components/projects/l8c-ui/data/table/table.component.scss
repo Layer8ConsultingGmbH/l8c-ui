@@ -5,7 +5,9 @@
   background-color: var(--surface, #121b2d);
   overflow: hidden;
 
+  // Holds the visually hidden texts of the table, so they scroll with it and never widen the page
   .table-container {
+    position: relative;
     width: 100%;
     overflow-x: auto;
     border-radius: var(--radius-md, 8px);
@@ -444,16 +446,17 @@ $grid-color: var(--border-grid, var(--border-strong, rgba(255, 255, 255, 0.36)))
   white-space: nowrap;
 }
 
-// Column menu: the button stands centred in the header field over the row actions or the group
-// action, its middle level with the column labels; a table without them gets an empty last column
+// Column menu: the gear stands in the top right corner of the header, in the field over the row
+// actions or the group action, its middle level with the column labels; a table without them gets
+// an empty last column as narrow as the gear
 .l8c-table table {
   thead tr.heading-row .heading-cell.column-menu-heading {
     padding: 4px 6px;
-    text-align: center;
+    text-align: right;
     white-space: nowrap;
 
     .heading-row-content {
-      justify-content: center;
+      justify-content: flex-end;
     }
 
     .heading-text {
@@ -467,38 +470,45 @@ $grid-color: var(--border-grid, var(--border-strong, rgba(255, 255, 255, 0.36)))
   }
 }
 
-// The look of a ghost mini button, with the accent border while its panel is open
+.column-menu {
+  display: inline-flex;
+  vertical-align: top;
+}
+
+// A quiet icon-only button of the mini size: a muted gear without frame or fill at rest, the
+// hover and focus look of the icon-only buttons, and the accent while its panel is open
 .column-menu-button {
   display: inline-flex;
   align-items: center;
-  gap: 0.375rem;
-  padding: 0.3rem 0.7rem;
-  border: 1px solid var(--border, rgba(255, 255, 255, 0.08));
-  border-radius: var(--surface-radius, 12px);
+  justify-content: center;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm, 6px);
   background: transparent;
-  color: var(--text, #e6e9f2);
-  font-family: var(--font-family, inherit);
-  font-size: var(--font-size-sm, 0.875rem);
-  font-weight: var(--font-weight-medium, 500);
-  line-height: var(--line-height-tight, 1.25);
-  white-space: nowrap;
+  color: var(--text-muted, #98a3b8);
   cursor: pointer;
-  transition:
-    border-color var(--transition-base, 0.3s ease),
-    box-shadow var(--transition-base, 0.3s ease);
+  outline: none;
+  transition: all var(--transition-fast, 0.15s ease);
 
   &:hover,
   &.open {
+    background: var(--surface-3, #1a2436);
     border-color: var(--primary, #2a7ab8);
-  }
-
-  &:hover {
-    box-shadow: var(--glow-primary, 0 0 8px var(--primary), 0 0 2px var(--primary));
+    color: var(--primary, #2a7ab8);
   }
 
   &:focus-visible {
-    outline: 2px solid var(--primary, #2a7ab8);
-    outline-offset: 2px;
+    border-color: var(--primary, #2a7ab8);
+    color: var(--primary, #2a7ab8);
+    box-shadow: var(--shadow-focus, 0 0 0 3px rgba(var(--primary-rgb, 42, 122, 184), 0.25));
+  }
+
+  l8c-icon {
+    display: flex;
   }
 }
 

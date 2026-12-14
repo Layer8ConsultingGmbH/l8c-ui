@@ -50,10 +50,8 @@ export interface TableColumnState {
 
 /** Texts of the column menu; `{column}`, `{place}` and `{count}` are filled in */
 export interface TableColumnMenuLabels {
-  /** Default "Columns" */
+  /** Accessible name and tooltip of the gear, no visible text. Default "Table settings" */
   button: string;
-  /** Default "Show, hide and order columns" */
-  buttonTitle: string;
   /** Default "Columns" */
   title: string;
   /** Default "Tick a column to show it. Drag a row by its handle or use the arrows to change the order." */
