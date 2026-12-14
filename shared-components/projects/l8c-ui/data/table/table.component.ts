@@ -767,8 +767,11 @@ export class L8cTableComponent<T = any> {
     return (row as any)?.id ?? index;
   }
 
-  /** For a row the app starts itself or its dialog for a choice in the row: emits `editDiscarded` for the row in editing and runs `start`, with changes only after "Discard changes?" (`keep` after "Keep editing") */
+  /** For a row the app starts itself or its dialog for a choice in the row: emits `editDiscarded` for the row in editing and runs `start`, with changes only after "Discard changes?" (`keep` after "Keep editing", or when the next call comes before the answer) */
   startEditing(start: () => void, keep?: () => void): void {
+    const waiting = this.afterQuestion;
+    this.afterQuestion = null;
+    waiting?.keep?.();
     if (this.editChanged()) {
       this.afterQuestion = { start, keep };
       this.discardQuestion()?.open(
@@ -776,6 +779,9 @@ export class L8cTableComponent<T = any> {
         fillTableLabel(this.editText().questionText, { row: this.editRowName() }),
       );
       return;
+    }
+    if (waiting) {
+      this.discardQuestion()?.close();
     }
     this.discardEdit();
     start();

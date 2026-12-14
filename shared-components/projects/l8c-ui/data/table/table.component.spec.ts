@@ -453,6 +453,13 @@ class RowEditingHostComponent {
     );
   }
 
+  requestStart(name: string): void {
+    this.table().startEditing(
+      () => this.events.push(`start ${name}`),
+      () => this.events.push(`keep ${name}`),
+    );
+  }
+
   sort({ column, direction }: { column: string; direction: ColumnSort }): void {
     const key = column as keyof Entry;
     const sorted = [...WEEK].sort((a, b) => Number(a[key]) - Number(b[key]));
@@ -2541,6 +2548,40 @@ describe('L8cTableComponent row editing', () => {
       expect(document.activeElement).toBe(editing('select'));
     },
   );
+
+  it.each([
+    { answer: 'Keep editing', events: ['edit 1', 'keep first', 'keep second'] },
+    { answer: 'Discard changes', events: ['edit 1', 'keep first', 'discard 1', 'start second'] },
+  ])(
+    'should end a start still waiting for the answer with its keep when startEditing comes again: $answer',
+    async ({ answer, events }) => {
+      await click(editButton(1));
+      await update(() => app.set({ note: 'Changed' }));
+      await update(() => app.requestStart('first'));
+
+      await update(() => app.requestStart('second'));
+
+      expect(question().hasAttribute('open')).toBe(true);
+      expect(app.events).toEqual(['edit 1', 'keep first']);
+
+      await answerQuestion(answer);
+
+      expect(question().hasAttribute('open')).toBe(false);
+      expect(app.events).toEqual(events);
+    },
+  );
+
+  it('should close the question, end the start waiting for it with its keep and run the next at once when the row has no changes any more', async () => {
+    await click(editButton(1));
+    await update(() => app.set({ note: 'Changed' }));
+    await update(() => app.requestStart('first'));
+    await update(() => app.set({ note: 'Review' }));
+
+    await update(() => app.requestStart('second'));
+
+    expect(question().hasAttribute('open')).toBe(false);
+    expect(app.events).toEqual(['edit 1', 'keep first', 'discard 1', 'start second']);
+  });
 
   it('should keep every column width while a row starts and stops editing', async () => {
     const widths = (): string[] => all('colgroup col').map((col) => col.style.width);
