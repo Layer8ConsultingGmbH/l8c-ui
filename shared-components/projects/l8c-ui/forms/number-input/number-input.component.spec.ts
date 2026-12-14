@@ -21,6 +21,12 @@ describe('L8cNumberInputComponent', () => {
     fixture.detectChanges();
   }
 
+  function press(key: string, options: KeyboardEventInit = {}): KeyboardEvent {
+    const event = new KeyboardEvent('keydown', { key, cancelable: true, ...options });
+    field().dispatchEvent(event);
+    return event;
+  }
+
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [L8cNumberInputComponent],
@@ -37,9 +43,9 @@ describe('L8cNumberInputComponent', () => {
 
   it('should emit valueChange and call the registered onChange on typing', () => {
     let emitted: number | undefined;
-    let cvaValue: number | undefined;
+    let cvaValue: number | null | undefined;
     component.valueChange.subscribe((value) => (emitted = value));
-    component.registerOnChange((value: number) => (cvaValue = value));
+    component.registerOnChange((value) => (cvaValue = value));
 
     typeValue('42');
 
@@ -55,12 +61,6 @@ describe('L8cNumberInputComponent', () => {
   });
 
   describe('keyboard and paste filter', () => {
-    function press(key: string, options: KeyboardEventInit = {}): KeyboardEvent {
-      const event = new KeyboardEvent('keydown', { key, cancelable: true, ...options });
-      field().dispatchEvent(event);
-      return event;
-    }
-
     function paste(text: string): void {
       const event = new Event('paste', { cancelable: true }) as ClipboardEvent;
       Object.defineProperty(event, 'clipboardData', {
@@ -220,6 +220,9 @@ describe('L8cNumberInputComponent', () => {
 
     component.writeValue(null);
     expect(component.value()).toBe(0);
+    fixture.detectChanges();
+    expect(field().value).toBe('0');
+    expect(field().getAttribute('aria-valuenow')).toBe('0');
   });
 
   it('should disable the field and the arrows via setDisabledState', () => {
@@ -250,6 +253,140 @@ describe('L8cNumberInputComponent', () => {
       'Enter a whole number',
     );
   });
+
+  it('is 36px high with the value 12px from the left edge', () => {
+    const box = fixture.nativeElement.querySelector('.number-input');
+
+    expect(getComputedStyle(box).height).toBe('36px');
+    expect(getComputedStyle(box).boxSizing).toBe('border-box');
+    expect(getComputedStyle(field()).paddingTop).toBe('0px');
+    expect(getComputedStyle(field()).paddingLeft).toBe('12px');
+  });
+
+  it.each([
+    {
+      name: 'keeps surface-2 without allowEmpty',
+      allowEmpty: false,
+      disabled: false,
+      fill: 'var(--surface-2)',
+    },
+    {
+      name: 'has the fill of l8c-input with allowEmpty',
+      allowEmpty: true,
+      disabled: false,
+      fill: 'var(--surface)',
+    },
+    {
+      name: 'has the disabled fill of l8c-input with allowEmpty when disabled',
+      allowEmpty: true,
+      disabled: true,
+      fill: 'var(--surface-2)',
+    },
+  ])('$name', ({ allowEmpty, disabled, fill }) => {
+    fixture.componentRef.setInput('allowEmpty', allowEmpty);
+    component.setDisabledState(disabled);
+    fixture.detectChanges();
+
+    const box = fixture.nativeElement.querySelector('.number-input');
+    expect(getComputedStyle(box).backgroundColor).toBe(fill);
+  });
+
+  describe('label', () => {
+    it('stands above the field in the label size and names the field', () => {
+      fixture.componentRef.setInput('label', 'Break');
+      fixture.detectChanges();
+
+      const label: HTMLLabelElement = fixture.nativeElement.querySelector('label');
+      expect(label.textContent?.trim()).toBe('Break');
+      expect(label.nextElementSibling?.classList).toContain('number-input-row');
+      expect(Array.from(field().labels ?? [])).toEqual([label]);
+      expect(getComputedStyle(label).fontSize).toContain('--font-size-sm');
+      expect(getComputedStyle(label).fontWeight).toBe('600');
+    });
+
+    it('renders no label element without a label', () => {
+      expect(fixture.nativeElement.querySelector('label')).toBeNull();
+    });
+  });
+
+  describe('allowEmpty', () => {
+    let formValues: (number | null)[];
+    let emitted: number[];
+
+    const controls = {
+      up: () => arrows()[0].click(),
+      down: () => arrows()[1].click(),
+      ArrowUp: () => press('ArrowUp'),
+      ArrowDown: () => press('ArrowDown'),
+    };
+
+    beforeEach(() => {
+      formValues = [];
+      emitted = [];
+      component.registerOnChange((value) => formValues.push(value));
+      component.valueChange.subscribe((value) => emitted.push(value));
+      fixture.componentRef.setInput('allowEmpty', true);
+      fixture.componentRef.setInput('placeholder', 'No break');
+      fixture.detectChanges();
+    });
+
+    it.each([null, undefined])(
+      'shows the placeholder and no aria-valuenow for the form value %s',
+      (value) => {
+        component.writeValue(4);
+        component.writeValue(value);
+        fixture.detectChanges();
+
+        expect(field().value).toBe('');
+        expect(field().placeholder).toBe('No break');
+        expect(field().hasAttribute('aria-valuenow')).toBe(false);
+        expect(component.value()).toBeNull();
+      },
+    );
+
+    it.each([
+      { name: 'cleared', text: '' },
+      { name: 'left with only a minus', text: '-' },
+    ])('sets the form value to null without valueChange when the field is $name', ({ text }) => {
+      component.writeValue(15);
+      fixture.detectChanges();
+
+      typeValue(text);
+      field().dispatchEvent(new Event('blur'));
+      fixture.detectChanges();
+
+      expect(formValues).toEqual([null]);
+      expect(emitted).toEqual([]);
+      expect(field().value).toBe('');
+      expect(field().hasAttribute('aria-valuenow')).toBe(false);
+    });
+
+    it.each([
+      { control: 'up', min: 0, step: 5, expected: 5 },
+      { control: 'down', min: 0, step: 5, expected: 0 },
+      { control: 'ArrowUp', min: 0, step: 5, expected: 5 },
+      { control: 'ArrowDown', min: 0, step: 5, expected: 0 },
+      { control: 'up', min: undefined, step: 1, expected: 1 },
+      { control: 'ArrowDown', min: undefined, step: 1, expected: -1 },
+    ] as const)(
+      '$control on an empty field with min $min and step $step gives $expected',
+      ({ control, min, step, expected }) => {
+        fixture.componentRef.setInput('min', min);
+        fixture.componentRef.setInput('step', step);
+        component.writeValue(null);
+        fixture.detectChanges();
+
+        controls[control]();
+        fixture.detectChanges();
+
+        expect(formValues).toEqual([expected]);
+        expect(emitted).toEqual([expected]);
+        expect(field().value).toBe(String(expected));
+        expect(field().getAttribute('aria-valuenow')).toBe(String(expected));
+      },
+    );
+  });
+
   describe('input validation', () => {
     const warn = spyOnConsoleWarn();
 
@@ -257,6 +394,19 @@ describe('L8cNumberInputComponent', () => {
       { name: 'reads a non-numeric step as 1', input: 'step', value: 'big', read: 1 },
       { name: 'clamps decimals to 20', input: 'decimals', value: 99, read: 20 },
       { name: 'ignores a non-numeric max', input: 'max', value: 'lots', read: undefined },
+      { name: 'ignores a label that is no string', input: 'label', value: NaN, read: undefined },
+      {
+        name: 'reads an unknown allowEmpty as false',
+        input: 'allowEmpty',
+        value: 'yes',
+        read: false,
+      },
+      {
+        name: 'reads a placeholder that is no string as empty',
+        input: 'placeholder',
+        value: NaN,
+        read: '',
+      },
     ] as const)('$name', ({ input, value, read }) => {
       fixture.componentRef.setInput(input, value);
       fixture.detectChanges();
