@@ -19,6 +19,7 @@
       [required]="required()"
       [attr.aria-label]="ariaLabel() || label()"
       (change)="onChange_internal($event)"
+      (keydown)="onKeydown($event)"
       (focus)="onFocus()"
       (blur)="onBlur()"
       class="select-field"

@@ -29,6 +29,22 @@ describe('L8cSelectComponent', () => {
     return new Promise((resolve) => setTimeout(resolve, 0));
   }
 
+  function press(key: string, init: KeyboardEventInit = {}): KeyboardEvent {
+    const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init });
+    selectElement().dispatchEvent(event);
+    return event;
+  }
+
+  function step(key: string, value: string): void {
+    press(key);
+    selectValue(value);
+  }
+
+  function leave(): void {
+    selectElement().dispatchEvent(new Event('blur'));
+    fixture.detectChanges();
+  }
+
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [L8cSelectComponent],
@@ -132,9 +148,155 @@ describe('L8cSelectComponent', () => {
       expect(selectElement().value).toBe('');
     });
 
+    it('keeps a value the keys stepped to until Enter chooses it, then returns to the placeholder', async () => {
+      const chosen: string[] = [];
+      const cvaValues: string[] = [];
+      component.valueChosen.subscribe((value) => chosen.push(value));
+      component.registerOnChange((value: string) => cvaValues.push(value));
+      fixture.componentRef.setInput('placeholder', 'Add language...');
+      fixture.componentRef.setInput('resetAfterSelect', true);
+      fixture.detectChanges();
+
+      step('ArrowDown', 'de');
+      step('ArrowDown', 'en');
+      await nextTask();
+      fixture.detectChanges();
+
+      expect(selectElement().value).toBe('en');
+
+      press('Enter');
+      await nextTask();
+      fixture.detectChanges();
+
+      expect(chosen).toEqual(['en']);
+      expect(cvaValues).toEqual(['de', 'en', '']);
+      expect(selectElement().value).toBe('');
+    });
+
+    it('returns to the placeholder without a choice when the focus leaves a value the keys stepped to', () => {
+      const chosen: string[] = [];
+      const cvaValues: string[] = [];
+      component.valueChosen.subscribe((value) => chosen.push(value));
+      component.registerOnChange((value: string) => cvaValues.push(value));
+      fixture.componentRef.setInput('placeholder', 'Add language...');
+      fixture.componentRef.setInput('resetAfterSelect', true);
+      fixture.detectChanges();
+
+      step('ArrowDown', 'de');
+      leave();
+
+      expect(chosen).toEqual([]);
+      expect(cvaValues).toEqual(['de', '']);
+      expect(selectElement().value).toBe('');
+    });
+
     it('reads a bare resetAfterSelect attribute', () => {
       fixture.componentRef.setInput('resetAfterSelect', '');
       expect(component.resetAfterSelect()).toBe(true);
+    });
+  });
+
+  describe('valueChosen', () => {
+    let changed: string[];
+    let chosen: string[];
+
+    beforeEach(() => {
+      changed = [];
+      chosen = [];
+      component.valueChange.subscribe((value) => changed.push(value));
+      component.valueChosen.subscribe((value) => chosen.push(value));
+    });
+
+    it('reports a value chosen in the open list', () => {
+      selectValue('en');
+
+      expect(changed).toEqual(['en']);
+      expect(chosen).toEqual(['en']);
+    });
+
+    it.each(['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft', 'Home', 'End', 'PageDown', 'e'])(
+      'reports a step with %s on the closed select as a change only',
+      (key) => {
+        step(key, 'en');
+
+        expect(changed).toEqual(['en']);
+        expect(chosen).toEqual([]);
+      },
+    );
+
+    it('chooses the value the keys stepped to with Enter, which goes no further, and leaves the next Enter alone', () => {
+      step('ArrowDown', 'de');
+      step('ArrowDown', 'en');
+
+      const enter = press('Enter');
+      const next = press('Enter');
+
+      expect(changed).toEqual(['de', 'en']);
+      expect(chosen).toEqual(['en']);
+      expect(enter.defaultPrevented).toBe(true);
+      expect(next.defaultPrevented).toBe(false);
+    });
+
+    it.each([
+      { name: 'Shift+Enter', init: { shiftKey: true } },
+      { name: 'Ctrl+Enter', init: { ctrlKey: true } },
+    ])('does not choose the value the keys stepped to with $name', ({ init }) => {
+      step('ArrowDown', 'en');
+
+      const enter = press('Enter', init);
+
+      expect(chosen).toEqual([]);
+      expect(enter.defaultPrevented).toBe(false);
+    });
+
+    it.each([
+      { name: 'Alt+ArrowDown', key: 'ArrowDown', init: { altKey: true } },
+      { name: 'F4', key: 'F4', init: {} },
+      { name: 'Space', key: ' ', init: {} },
+    ])('reports a value chosen in the list that $name opened', ({ key, init }) => {
+      press(key, init);
+      selectValue('en');
+
+      expect(chosen).toEqual(['en']);
+    });
+
+    it('reports a value chosen in a list that an arrow key opened instead of stepping', async () => {
+      press('ArrowDown');
+      await nextTask();
+      selectValue('en');
+
+      expect(chosen).toEqual(['en']);
+    });
+
+    it('does not choose a value the keys stepped to once the focus left it', () => {
+      step('ArrowDown', 'en');
+      leave();
+
+      const enter = press('Enter');
+
+      expect(chosen).toEqual([]);
+      expect(enter.defaultPrevented).toBe(false);
+      expect(component.value()).toBe('en');
+    });
+
+    it.each([
+      {
+        name: 'keeps a value the keys stepped to that the app writes back unchanged',
+        written: 'en',
+        result: ['en'],
+      },
+      {
+        name: 'drops a value the keys stepped to that the app writes over',
+        written: 'de',
+        result: [],
+      },
+    ])('$name', ({ written, result }) => {
+      step('ArrowDown', 'en');
+      component.writeValue(written);
+
+      press('Enter');
+
+      expect(chosen).toEqual(result);
     });
   });
 

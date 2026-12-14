@@ -281,10 +281,24 @@ With `allowEmpty` the field can stay empty, so "nothing entered" and `0` look di
 
 ### Select placeholder
 
-`l8c-select` keeps the chosen value; the `placeholder` is an empty first option that shows only while nothing is chosen. For an "Add …" picker that should return to its placeholder after each pick, set `resetAfterSelect`: `(valueChange)` and the form get the chosen value, then the form gets `""` again. Without a `placeholder` there is nothing to return to and `resetAfterSelect` has no effect.
+`l8c-select` keeps the chosen value; the `placeholder` is an empty first option that shows only while nothing is chosen. For an "Add …" picker that should return to its placeholder after each pick, set `resetAfterSelect`: `(valueChosen)`, `(valueChange)` and the form get the chosen value, then the form gets `""` again. A value the keys stepped to stays until Enter chooses it, or until the focus leaves it, which returns to the placeholder without a choice. Without a `placeholder` there is nothing to return to and `resetAfterSelect` has no effect.
 
 ```html
-<l8c-select [options]="users" placeholder="Add member…" resetAfterSelect (valueChange)="add($event)" />
+<l8c-select [options]="users" placeholder="Add member…" resetAfterSelect (valueChosen)="add($event)" />
+```
+
+### Select: a choice and a step with the keys
+
+`l8c-select` is a native select. On Windows and Linux the arrow keys, Home, End, Page Up, Page Down and a typed letter step the closed select to another option at once, and the browser reports every step as a change; on macOS the arrow keys open the list instead. Two outputs tell the two apart:
+
+- `(valueChange)` and the form get every new value, each step of the keys included, as before.
+- `(valueChosen)` gets a value the person chose: with a click or Enter in the open list, or with Enter on the closed select after the keys stepped to it. A step alone is no choice, and a value the keys stepped to and the focus left is none either. A value the app writes into the field (`writeValue`, the form) in the meantime drops the step.
+- The Enter that chooses a stepped value goes no further (`preventDefault`), so it does not also confirm a row of `l8c-table` in editing; the next Enter does.
+
+An app that starts something with a choice, such as a dialog, listens to `(valueChosen)`, so stepping through the options with the keys does not start it:
+
+```html
+<l8c-select [options]="types" [formControl]="type" (valueChosen)="openDialogFor($event)" />
 ```
 
 ### Radio group
@@ -448,10 +462,10 @@ saveColumns(state: TableColumnState | null): void {
 - **Placeholder rows** (`placeholderRow`, with `groupBy`): a function that picks the rows that stand for a group without entries, for example a day without bookings with a field that starts a row. While a new row is in editing, the table hides the placeholder rows of its group value and puts the new row in the place of the first of them, also while sorting dissolves the groups, so a group without entries shows the new row alone; the group cell and the group action span it, and the group action keeps its rows. The new row keeps the rules of a new row: its start values, no message and Confirm off while it equals them, and "Discard changes?" before another row starts. When editing ends, after the X, Escape, *Discard changes* or Confirm, the group shows its rows of `data` again: the placeholder row, or the row the app saved in its place. The focus then goes to the plus of the group, or without one to the first field of the placeholder row. A row of `data` in editing and a new row of a group without placeholder rows leave the placeholder rows as they are.
 - **Fields:** an `ng-template l8cTableEdit="<column key>"` gives the field of a column, with the row in editing as context (`let-row`, `let-isNew="isNew"`), so the options may depend on the row. Two fields in one template stand one above the other, 4px apart. A column without a template shows its value with the values typed so far, so cells the app computes follow the fields. A column the app draws with a template (`cellType: 'action'`) and a title is a column like the others: its `l8cTableEdit` template gives its field, and without one its cell template shows the row in editing. An action column without a title in the last place holds the row actions and shows only the X; one in another place shows its cell template in the other rows and stays empty in the row in editing, without a field, Edit or Confirm. `l8c-input`, `l8c-select`, `l8c-number-input` and `l8c-time-picker` in the row in editing are compact by themselves, in an edit template as in a cell template: 32px high with 14px text. The cells of the row keep 4px above and below and 2px at the sides.
 - **Column widths:** with editing on, the table lays out its columns with fixed widths (`table-layout: fixed`). Each column has its `width`, an action column without one 68px, the group action its `groupActionsWidth` (without it 112px with a `#groupActions` template, else 36px). Columns without a width share the rest, at least 80px each, which sets the least width of the table. So no column changes its width when a row starts or stops editing; text wraps inside its cell, and the sort and filter icons wrap under a long label.
-- **Confirm** (primary, mini, `check`) stands in the column `confirmColumn` names, below its field if it has one; while that column is hidden, or without `confirmColumn`, in the last column shown (never the group column or the row actions). It is off while a new row is empty or the message is an error, and named "Confirm {row}". Enter in a field (an input or a select) confirms, without Shift, Ctrl, Alt or Meta; a field that uses Enter itself keeps it.
+- **Confirm** (primary, mini, `check`) stands in the column `confirmColumn` names, below its field if it has one; while that column is hidden, or without `confirmColumn`, in the last column shown (never the group column or the row actions). It is off while a new row is empty or the message is an error, and named "Confirm {row}". Enter in a field (an input or a select) confirms, without Shift, Ctrl, Alt or Meta; a field that uses Enter itself keeps it, such as `l8c-select` for the Enter that chooses a value the keys stepped to (see *Select: a choice and a step with the keys*).
 - **The X and Escape** discard: the table emits `editDiscarded`. A field that uses Escape itself keeps it: Escape first closes the open time list. When Edit or the plus starts editing, the focus goes to the first field of the row; a row the app starts itself gets the focus from the app, for example in its next field. When editing ends, the focus goes back to the pencil or the plus that started it, unless the app moved the focus out of the table.
 - **One row at a time:** starting another row while the row in editing has changes asks "Discard changes?" with "Your changes to {row} are not confirmed yet." (`l8c-confirm-dialog`). *Keep editing* returns to the first field of the row; *Discard changes* discards and starts the other row. Without changes the other row starts at once. A row the app starts itself, for example from a field in a cell template, follows the same rule when the app passes its start to `startEditing(start, keep?)` of the table (a `viewChild` of `L8cTableComponent`) instead of setting `editRow` itself: the table emits `editDiscarded` for the row in editing and runs `start`, with changes only after *Discard changes*; after *Keep editing* it runs `keep`, so the app can reset its field. An `editRow` the app sets to another row directly replaces the row in editing without the question.
-- **A choice that opens a dialog:** a value chosen in the row in editing may need the app's own dialog instead of the row, for example a type that is booked as a period. The app then does not end the row itself but passes the opening of its dialog to `startEditing(start, keep?)`, and leaves `editRow` as it is for that choice. Without changes the table emits `editDiscarded` for the row and runs `start` at once. With changes it asks "Discard changes?" first: *Discard changes* emits `editDiscarded` and runs `start`; *Keep editing* keeps the row with its values and runs `keep`, in which the app puts its field back to the value of the row, and the focus returns to the first field of the row. A field bound to `editRow` with `ngModel` keeps the chosen value on screen until then, as its binding has not changed; `writeValue` of the field puts the value back.
+- **A choice that opens a dialog:** a value chosen in the row in editing may need the app's own dialog instead of the row, for example a type that is booked as a period. The app then does not end the row itself but passes the opening of its dialog to `startEditing(start, keep?)`, and leaves `editRow` as it is for that choice. Without changes the table emits `editDiscarded` for the row and runs `start` at once. With changes it asks "Discard changes?" first: *Discard changes* emits `editDiscarded` and runs `start`; *Keep editing* keeps the row with its values and runs `keep`, in which the app puts its field back to the value of the row, and the focus returns to the first field of the row. A field bound to `editRow` with `ngModel` keeps the chosen value on screen until then, as its binding has not changed; `writeValue` of the field puts the value back. With `l8c-select` the app opens its dialog on `(valueChosen)`, not on every change, so stepping through the options with the arrow keys does not open it (see *Select: a choice and a step with the keys*).
 - **Message line** (`editMessage`, `{ tone: 'error' | 'warning', text }`): one line under the row in editing, across all columns but the group cell and the group action, which span it already. The `circle-alert` icon is in `--error` or `--warning`, the text in `--text`. Screen readers hear it with its tone ("Error: …"). An error turns Confirm off, a warning leaves it on. A new row that still equals its start values shows no message, unless the message has `evenIfEmpty: true`: for a reason that no value in the row can change, for example that no project can be booked on the day, the line shows at once. Confirm stays off in that row all the same, and it still counts as unchanged, so starting another row asks nothing.
 - **Narrow widths** (`editMinWidth`, px, default `0`): when the columns do not fit into the width the table has, or that width is narrower than `editMinWidth`, Edit and the plus emit with `dialog: true`, and the app opens its dialog instead. The width is that of the table's box, with `stickyHeader` that of its container, which the box then reaches past. A row already in editing stays in the row.
 - **`editDialogChange`** tells the app this `dialog` before anyone clicks: once the table has measured its width, and again whenever it changes (the window, a side navigation, the columns shown, `editMinWidth`). The first value comes with the first rendering of the table, so the app can match its own controls before anything is painted, for example show a button that opens its dialog instead of a field that starts a row. Only with editing on; when editing turns off and on again, the table measures anew and tells the app once more, also the same value.
@@ -482,7 +496,8 @@ saveColumns(state: TableColumnState | null): void {
       ariaLabel="Type"
       [options]="isNew ? newTypes : types"
       [ngModel]="row.type"
-      (ngModelChange)="pickType(row, $event, typeField)"
+      (ngModelChange)="pickType($event)"
+      (valueChosen)="chooseType(row, $event, typeField)"
     />
   </ng-template>
   <ng-template l8cTableEdit="time" let-row>
@@ -506,14 +521,18 @@ startOn(day: string, type: string): void {
   this.table().startEditing(() => this.draft.set({ ...newBooking(day), type }));
 }
 
-pickType(row: Booking, type: string, field: L8cSelectComponent): void {
+pickType(type: string): void {
+  if (!opensDialog(type)) {
+    this.change({ type });
+  }
+}
+
+chooseType(row: Booking, type: string, field: L8cSelectComponent): void {
   if (opensDialog(type)) {
     this.table().startEditing(
       () => this.openTypeDialog(row.day, type),
       () => field.writeValue(row.type),
     );
-  } else {
-    this.change({ type });
   }
 }
 ```

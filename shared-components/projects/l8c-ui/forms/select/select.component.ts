@@ -20,6 +20,18 @@ import {
 } from '@l8c/ui/internal';
 
 import { SelectOption } from './select.model';
+
+const STEP_KEYS = [
+  'ArrowUp',
+  'ArrowDown',
+  'ArrowLeft',
+  'ArrowRight',
+  'Home',
+  'End',
+  'PageUp',
+  'PageDown',
+];
+
 /** Native select with label, placeholder and error line, usable as a form control. */
 @Component({
   selector: 'l8c-select',
@@ -57,11 +69,14 @@ export class L8cSelectComponent implements ControlValueAccessor {
   ariaLabel = input<string | undefined, StringInput>(undefined, {
     transform: optionalStringInput('l8c-select', 'ariaLabel'),
   });
-  /** Returns to the placeholder once a selection was reported; no effect without a placeholder */
+  /** Returns to the placeholder after `valueChosen`, or when the focus leaves a value the keys stepped to; no effect without a placeholder */
   resetAfterSelect = input<boolean, BooleanInput>(false, {
     transform: booleanInput('l8c-select', 'resetAfterSelect'),
   });
+  /** Every new value, also each step of the arrow keys or of a typed letter on the closed select */
   valueChange = output<string>();
+  /** A value chosen with a click or Enter; a step of the keys on the closed select counts only after Enter */
+  valueChosen = output<string>();
 
   // Selected per option in the template: a value set on the select before its option exists does not apply
   value = signal<string>('');
@@ -69,9 +84,15 @@ export class L8cSelectComponent implements ControlValueAccessor {
 
   private onChange: (value: string) => void = () => {};
   private onTouched: () => void = () => {};
+  private stepKeyPressed = false;
+  private unchosenStep = false;
 
   writeValue(value: string): void {
-    this.value.set(value || '');
+    const next = value || '';
+    if (next !== this.value()) {
+      this.unchosenStep = false;
+    }
+    this.value.set(next);
   }
 
   registerOnChange(fn: (value: string) => void): void {
@@ -92,11 +113,28 @@ export class L8cSelectComponent implements ControlValueAccessor {
     this.onChange(this.value());
     this.valueChange.emit(this.value());
 
-    if (this.resetAfterSelect() && this.placeholder() && this.value()) {
-      setTimeout(() => {
-        this.value.set('');
-        this.onChange('');
-      }, 0);
+    this.unchosenStep = this.stepKeyPressed;
+    this.stepKeyPressed = false;
+    if (!this.unchosenStep) {
+      this.choose();
+    }
+  }
+
+  protected onKeydown(event: KeyboardEvent): void {
+    if (event.altKey || event.ctrlKey || event.metaKey) {
+      return;
+    }
+    if (event.key === 'Enter') {
+      this.stepKeyPressed = false;
+      if (this.unchosenStep && !event.shiftKey) {
+        event.preventDefault();
+        this.unchosenStep = false;
+        this.choose();
+      }
+    } else if (STEP_KEYS.includes(event.key) || (event.key.length === 1 && event.key !== ' ')) {
+      this.stepKeyPressed = true;
+      // Where the keys open the list instead (macOS), no change follows in the same task
+      setTimeout(() => (this.stepKeyPressed = false), 0);
     }
   }
 
@@ -106,6 +144,25 @@ export class L8cSelectComponent implements ControlValueAccessor {
 
   onBlur(): void {
     this.isFocused.set(false);
+    this.stepKeyPressed = false;
+    if (this.unchosenStep) {
+      this.unchosenStep = false;
+      if (this.resetAfterSelect() && this.placeholder() && this.value()) {
+        this.backToPlaceholder();
+      }
+    }
     this.onTouched();
+  }
+
+  private choose(): void {
+    this.valueChosen.emit(this.value());
+    if (this.resetAfterSelect() && this.placeholder() && this.value()) {
+      setTimeout(() => this.backToPlaceholder(), 0);
+    }
+  }
+
+  private backToPlaceholder(): void {
+    this.value.set('');
+    this.onChange('');
   }
 }
