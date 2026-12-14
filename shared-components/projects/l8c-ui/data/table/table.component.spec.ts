@@ -973,6 +973,10 @@ describe('L8cTableComponent', () => {
       { name: 'a text', editMessage: 'End is before start' },
       { name: 'an unknown tone', editMessage: { tone: 'info', text: 'End is before start' } },
       { name: 'a message without text', editMessage: { tone: 'error' } },
+      {
+        name: 'an evenIfEmpty that is no boolean',
+        editMessage: { tone: 'error', text: 'End is before start', evenIfEmpty: 'yes' },
+      },
     ])('shows no message for $name as editMessage and warns', ({ editMessage }) => {
       render({
         columns: WEEK_COLUMNS,
@@ -2082,6 +2086,24 @@ describe('L8cTableComponent row editing', () => {
     expect(query('.edit-message-row')).toBeNull();
     expect(confirmButton().disabled).toBe(true);
 
+    await click(editButton(3));
+
+    expect(query('l8c-confirm-dialog dialog').hasAttribute('open')).toBe(false);
+    expect(app.events).toEqual(['add to Mon with 2 rows', 'discard 9', 'edit 3']);
+  });
+
+  it('should show a message with evenIfEmpty in a new row that equals its start values, keep Confirm off and start another row without the question', async () => {
+    await update(() =>
+      app.message.set({ tone: 'warning', text: 'No project on Mon', evenIfEmpty: true }),
+    );
+    await click(addButton('Mon'));
+
+    expect(query('tr.editing + tr.edit-message-row')).not.toBeNull();
+    expect(query('.edit-message').textContent!.trim()).toBe('Warning: No project on Mon');
+    expect(liveRegion().textContent!.trim()).toBe('Warning: No project on Mon');
+    expect(confirmButton().disabled).toBe(true);
+
+    press(editing('select'), 'Enter');
     await click(editButton(3));
 
     expect(query('l8c-confirm-dialog dialog').hasAttribute('open')).toBe(false);

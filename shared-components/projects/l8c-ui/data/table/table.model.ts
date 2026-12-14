@@ -78,6 +78,8 @@ export interface TableColumnMenuLabels {
 export interface TableEditMessage {
   tone: 'error' | 'warning';
   text: string;
+  /** Shows the line also in a new row that still equals its start values; Confirm stays off there. Default false */
+  evenIfEmpty?: boolean;
 }
 
 export const TABLE_EDIT_MESSAGE_TONES: readonly TableEditMessage['tone'][] = ['error', 'warning'];

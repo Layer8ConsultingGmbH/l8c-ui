@@ -165,13 +165,14 @@ function editMessageInput(value: TableEditMessage | null | undefined): TableEdit
   const valid =
     isPlainObject(value) &&
     TABLE_EDIT_MESSAGE_TONES.includes(value.tone) &&
-    typeof value.text === 'string';
+    typeof value.text === 'string' &&
+    (value.evenIfEmpty === undefined || typeof value.evenIfEmpty === 'boolean');
   if (!valid) {
     warnInvalidInput(
       C,
       'editMessage',
       value,
-      'expected { tone: "error" | "warning", text }, showing no message',
+      'expected { tone: "error" | "warning", text, evenIfEmpty?: boolean }, showing no message',
     );
     return null;
   }
@@ -518,7 +519,8 @@ export class L8cTableComponent<T = any> {
 
   protected readonly shownMessage = computed(() => {
     const message = this.editMessage();
-    return this.activeEditRow() !== null && !this.emptyNewRow() && message?.text ? message : null;
+    const shows = !this.emptyNewRow() || message?.evenIfEmpty === true;
+    return this.activeEditRow() !== null && shows && message?.text ? message : null;
   });
 
   protected readonly canConfirm = computed(
