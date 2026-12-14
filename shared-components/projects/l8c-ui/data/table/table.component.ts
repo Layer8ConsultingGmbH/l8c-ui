@@ -47,6 +47,7 @@ const C = 'l8c-table';
 let nextId = 0;
 const DEFAULT_SHOWING_ENTRIES_TEMPLATE = 'Showing {start} to {end} of {total} entries';
 const ADDED_ROW_ACTIONS_WIDTH = 36;
+const BOX_BORDERS_WIDTH = 2;
 const EDIT_MESSAGE_KEY = Symbol('edit message');
 const NEW_ROW_KEY = Symbol('new row');
 const NO_FIELD_INPUT_TYPES = ['button', 'submit', 'reset', 'file', 'image'];
@@ -625,6 +626,12 @@ export class L8cTableComponent<T = any> {
       ? tableColumnPixels(this.groupActionsColumnWidth(), TABLE_EDIT_COLUMN_MIN_WIDTH)
       : 0;
     return columns + rowActions + groupActions;
+  });
+
+  /** Width in px the table needs for editing in place: the least width of its columns and its 1px border on each side; null while editing is off */
+  readonly editWidthNeeded = computed(() => {
+    const columns = this.editTableMinWidth();
+    return columns === null ? null : columns + BOX_BORDERS_WIDTH;
   });
 
   protected readonly compactFieldInjector = Injector.create({

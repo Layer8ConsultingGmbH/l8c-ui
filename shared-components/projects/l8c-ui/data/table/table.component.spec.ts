@@ -3,6 +3,7 @@
   ElementRef,
   Injector,
   afterNextRender,
+  computed,
   inject,
   signal,
   viewChild,
@@ -394,6 +395,7 @@ class RowEditingHostComponent {
   readonly dialogModes: boolean[] = [];
   readonly rowName = (row: Entry): string => `booking ${row.start} on ${row.day}`;
   private readonly table = viewChild.required<L8cTableComponent<Entry>>(L8cTableComponent);
+  readonly widthNeeded = computed(() => this.table().editWidthNeeded());
   private readonly injector = inject(Injector);
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   private nextId = 10;
@@ -2659,6 +2661,24 @@ describe('L8cTableComponent row editing', () => {
     expect(widths()).toEqual(before);
     await click(editing('.edit-slot button'));
     expect(widths()).toEqual(before);
+  });
+
+  it('should give the app the width the table needs for editing in place, its columns and its border, while editing is on', async () => {
+    expect(app.widthNeeded()).toBe(750);
+
+    await update(() => {
+      app.columnMenu.set(true);
+      app.columnState.set({ order: [], hidden: ['note'] });
+    });
+
+    expect(app.widthNeeded()).toBe(670);
+
+    await update(() => {
+      app.canEditRow.set(false);
+      app.canAddRow.set(false);
+    });
+
+    expect(app.widthNeeded()).toBeNull();
   });
 
   it.each([
