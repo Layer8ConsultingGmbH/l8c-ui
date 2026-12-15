@@ -1,7 +1,10 @@
 import {
+  SELECT_SEARCH_LIMIT,
   SELECT_TYPE_AHEAD_MS,
   nextEnabledEntry,
   scrollTopToReveal,
+  searchEntries,
+  searchMoreText,
   selectEntries,
   typeAhead,
   typedEntry,
@@ -56,6 +59,66 @@ describe('select list', () => {
       const options = [{ value: '', label: 'None' }, ...OPTIONS];
 
       expect(selectEntries(options, 'No project', false)).toEqual(options);
+    });
+  });
+
+  describe('searchEntries', () => {
+    const MANY: SelectOption[] = Array.from({ length: 37 }, (_, index) => ({
+      value: `g${index + 1}`,
+      label: `Group ${index + 1}`,
+    }));
+
+    it.each([
+      {
+        name: 'shows the first options up to the limit',
+        options: MANY,
+        required: true,
+        term: '',
+        values: MANY.slice(0, SELECT_SEARCH_LIMIT).map((option) => option.value),
+      },
+      {
+        name: 'offers the placeholder first in an optional field while no term is typed',
+        options: MANY.slice(0, 2),
+        required: false,
+        term: '',
+        values: ['', 'g1', 'g2'],
+      },
+      {
+        name: 'drops the placeholder entry once a term is typed',
+        options: MANY.slice(0, 2),
+        required: false,
+        term: 'gr',
+        values: ['g1', 'g2'],
+      },
+      {
+        name: 'keeps the placeholder out of a required field',
+        options: MANY.slice(0, 2),
+        required: true,
+        term: '',
+        values: ['g1', 'g2'],
+      },
+    ])('$name', ({ options, required, term, values }) => {
+      const entries = searchEntries(options, 'No group', required, term);
+
+      expect(entries.map((entry) => entry.value)).toEqual(values);
+    });
+  });
+
+  describe('searchMoreText', () => {
+    it.each([
+      {
+        name: 'fills in the numbers shown and the total',
+        text: '{shown} of {total} shown',
+        result: '10 of 37 shown',
+      },
+      {
+        name: 'fills in every place of a number',
+        text: '{total}: {shown} ({shown}/{total})',
+        result: '37: 10 (10/37)',
+      },
+      { name: 'keeps a text without places', text: 'More matches', result: 'More matches' },
+    ])('$name', ({ text, result }) => {
+      expect(searchMoreText(text, 10, 37)).toBe(result);
     });
   });
 

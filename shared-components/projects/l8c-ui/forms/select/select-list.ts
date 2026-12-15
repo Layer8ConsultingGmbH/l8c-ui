@@ -3,6 +3,9 @@ import { SelectOption } from './select.model';
 /** Letters typed within this many ms form one prefix */
 export const SELECT_TYPE_AHEAD_MS = 1000;
 
+/** The search mode shows at most this many options */
+export const SELECT_SEARCH_LIMIT = 10;
+
 /** Letters typed into the open list and the time in ms of the last one */
 export interface SelectTypedText {
   text: string;
@@ -18,6 +21,25 @@ export function selectEntries(
   const offersPlaceholder =
     !required && placeholder !== '' && !options.some((option) => option.value === '');
   return offersPlaceholder ? [{ value: '', label: placeholder }, ...options] : [...options];
+}
+
+/** The entries of the list in the search mode: the first SELECT_SEARCH_LIMIT options, after the placeholder entry of an optional field while no term is typed */
+export function searchEntries(
+  options: readonly SelectOption[],
+  placeholder: string,
+  required: boolean,
+  term: string,
+): SelectOption[] {
+  return selectEntries(
+    options.slice(0, SELECT_SEARCH_LIMIT),
+    term === '' ? placeholder : '',
+    required,
+  );
+}
+
+/** The footer text of a search with more matches than shown: `{shown}` and `{total}` in `text` replaced by the numbers */
+export function searchMoreText(text: string, shown: number, total: number): string {
+  return text.replaceAll('{shown}', String(shown)).replaceAll('{total}', String(total));
 }
 
 /** The first entry after `from` in direction `step` that is not disabled; -1 when there is none */

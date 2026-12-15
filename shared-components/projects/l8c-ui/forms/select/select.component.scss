@@ -126,23 +126,181 @@
   transform: translateY(-50%) rotate(180deg);
 }
 
-// The list of the design system in the top layer: as wide as the field and at least 200px, at most
-// 320px high with its border, less in a small window; it takes nothing from a cell, a dialog or a
-// page around it
-.select-list {
+// The list of the design system in the top layer, or with search the panel around the search
+// input, the list and its notes: as wide as the field and at least 200px; it takes nothing from a
+// cell, a dialog or a page around it
+.select-list[popover],
+.select-panel {
   @include picker.panel;
   min-width: 200px;
-  max-height: 320px;
-  padding: 4px;
-  list-style: none;
-  overflow-x: hidden;
-  overflow-y: auto;
   font-weight: var(--font-weight-normal, 400);
   line-height: var(--line-height-normal, 1.5);
   text-align: left;
   white-space: normal;
   letter-spacing: normal;
   text-transform: none;
+}
+
+// Without search at most 320px high with its border, less in a small window
+.select-list[popover] {
+  max-height: 320px;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.select-list {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+// With search the panel is as high as its at most 10 entries; only in a small window do the
+// entries scroll between the search input and the notes. While a request runs they are dimmed
+.select-panel {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+
+  .select-list {
+    flex: 0 1 auto;
+    min-height: 0;
+    transition: opacity var(--transition-fast, 0.15s);
+
+    &.dimmed {
+      opacity: 0.55;
+    }
+  }
+}
+
+// The search input on --surface-2 with the magnifier at the left and the spinner of a request at
+// the right
+.select-search {
+  position: relative;
+  flex-shrink: 0;
+  padding: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.search-icon {
+  position: absolute;
+  left: 20px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.search-input {
+  display: block;
+  width: 100%;
+  margin: 0;
+  box-sizing: border-box;
+  padding: 0.45rem 2.25rem 0.45rem 2.1rem;
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm, 4px);
+  font-family: var(--font-family);
+  font-size: var(--font-size-sm, 0.875rem);
+  outline: none;
+
+  &::placeholder {
+    color: var(--text-muted);
+  }
+}
+
+.search-spinner,
+.note-spinner {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border: 2.5px solid var(--border-strong, rgba(255, 255, 255, 0.16));
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: select-spin 0.7s linear infinite;
+}
+
+.search-spinner {
+  position: absolute;
+  right: 18px;
+  top: 50%;
+  margin-top: -8px;
+}
+
+@keyframes select-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+// Loading, no matches and a failed request below the entries, in --text-muted; a failed request
+// in --text with the alert icon in --error and Try again
+.select-note {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 16px;
+  color: var(--text-muted);
+  font-size: var(--font-size-sm, 0.875rem);
+}
+
+.select-load-error {
+  align-items: flex-start;
+  padding: 12px 16px;
+  color: var(--text);
+}
+
+.load-error-icon {
+  display: flex;
+  flex-shrink: 0;
+  margin-top: 1px;
+  color: var(--error, #f44336);
+}
+
+.load-error-text {
+  flex: 1;
+  min-width: 0;
+}
+
+// Try again: a text action in --primary, underlined on hover
+.retry {
+  flex-shrink: 0;
+  padding: 4px 6px;
+  background: none;
+  border: none;
+  border-radius: var(--radius-sm, 4px);
+  color: var(--primary);
+  font-family: var(--font-family);
+  font-size: var(--font-size-sm, 0.875rem);
+  font-weight: var(--font-weight-medium, 500);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--primary-hover, #3d8ecb);
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+}
+
+// More matches than shown: a footer below a line in --border
+.select-more {
+  flex-shrink: 0;
+  padding: 8px 16px;
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: var(--font-size-xs, 0.75rem);
 }
 
 // The active entry (pointer or keys) has the light primary fill with a line inside its rounded
@@ -183,6 +341,14 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+// The hint stands muted after the label, also in the selected entry
+.option-hint {
+  margin-left: 4px;
+  color: var(--text-muted);
+  font-size: var(--font-size-xs, 0.75rem);
+  font-weight: var(--font-weight-normal, 400);
 }
 
 .option-check {

@@ -89,7 +89,7 @@ import { L8cDatePickerComponent } from '@l8c/ui/forms/date-picker';
 | `l8c-checkbox` / `l8c-radio` | Selection controls |
 | `l8c-switch` | On and off control for a setting that applies at once |
 | `l8c-radio-group` | A required choice between a few options as one form field: label, radios, hint or error |
-| `l8c-select` / `l8c-dropdown` | Option pickers |
+| `l8c-select` / `l8c-dropdown` | Option pickers; `l8c-select` with `searchable` searches options the application loads |
 | `l8c-search-field` | Search input |
 | `l8c-table` | Data table with sorting and pageable data; rows can share a group cell and a group action, column lines, a sticky header, a column menu in which people show, hide and order the columns, and rows edited in place on request |
 | `l8c-pagination` | Pagination controls |
@@ -284,7 +284,7 @@ With `allowEmpty` the field can stay empty, so "nothing entered" and `0` look di
 `l8c-select` opens the list of the Layer8 Design System, in every browser and on touch devices; there is no native select list. The closed field is a button with `role="combobox"` in the box of before and keeps its look and its height: 39px with the border at 16px text, 37px at 14px, and 32px with 14px text where it is compact (in a row that `l8c-table` edits and in a compact table). It shows the label of the value, or the placeholder in `--text-muted`.
 
 - **The list** lies in the top layer (`popover="manual"`), so a dialog or a box that scrolls neither clips it nor gets a scrollbar. While it is open it follows its field in every frame: when the page or a box around it scrolls, when the window changes its size and when content above moves the field, such as a block inserted above it or text that wraps anew once a font has loaded. It opens 6px below the field, or above it when there is less room below and more above. It is as wide as the field from its left edge and at least 200px next to a narrow field; only a list that would leave the window on the right moves left, so that it ends 4px inside it and not under a scrollbar of the page. It is at most 320px high with its border; longer lists scroll inside it, and in a small window it takes the room of the larger side, at least 120px.
-- **Look:** `--surface` with a 1px `--border`, `--radius-lg`, `--shadow-high` and 4px padding; entries 10px 12px in `--font-size-sm` with `--radius-sm`. The active entry (pointer or keys) has the light primary fill `--text-hover` with a 1px line in `--text-hover-border`; the selected entry is semibold with a 16px check in `--primary`; an option with `disabled: true` is `--text-faint`, cannot be picked and is skipped by the keys. The list takes no color, weight, line height or alignment from a cell, a dialog or a page around it.
+- **Look:** `--surface` with a 1px `--border`, `--radius-lg`, `--shadow-high` and 4px padding; entries 10px 12px in `--font-size-sm` with `--radius-sm`. The active entry (pointer or keys) has the light primary fill `--text-hover` with a 1px line in `--text-hover-border`; the selected entry is semibold with a 16px check in `--primary`; an option with `disabled: true` is `--text-faint`, cannot be picked and is skipped by the keys; the `hint` of an option, for example an e-mail address, stands after its label in `--text-muted` and `--font-size-xs`. The list takes no color, weight, line height or alignment from a cell, a dialog or a page around it.
 - **Placeholder:** a `required` field keeps its `placeholder` in the field only. A field that is not `required` offers it as the first entry of the list, muted, which clears the value (`""`) and carries the check while the value is empty, for example "No project". Options with a value `""` of their own get no second empty entry.
 - **The active entry** when the list opens: the selected entry, in an optional field without a value the placeholder entry; without a value none, until the pointer moves over an entry or an arrow key is pressed. It scrolls into view inside the list; the page does not scroll.
 - **Keys on the closed field:** Enter, Space, ArrowDown and Alt+ArrowDown open the list, and so does a click or a tap. In a row that `l8c-table` edits, Enter on the closed field confirms the row and Escape discards it instead (see *Editing in place*). The other keys do nothing; the arrow keys and typed letters no longer change the value, as those of the native select did on Windows and Linux.
@@ -302,6 +302,41 @@ With `allowEmpty` the field can stay empty, so "nothing entered" and `0` look di
 <l8c-select [options]="types" [formControl]="type" (valueChosen)="openDialogFor($event)" />
 <l8c-select [options]="users" placeholder="Add member…" resetAfterSelect (valueChosen)="add($event)" />
 ```
+
+### Select with search
+
+With `searchable`, `l8c-select` searches a list that the application loads from its server, for example groups or users. The closed field looks and works as without it, and the open list gets a search input above its entries. The select loads nothing: it reports the term with `searchRequested`, and the application passes what it found as `options`, with `total`, `loading` and `loadError`.
+
+```html
+<l8c-select
+  searchable
+  required
+  label="Receiver group"
+  placeholder="Select group…"
+  searchPlaceholder="Search groups…"
+  [formControl]="group"
+  [options]="page.items"
+  [total]="page.total"
+  [loading]="busy"
+  [loadError]="failed ? 'The groups could not be loaded.' : undefined"
+  [selectedLabel]="groupName"
+  (searchRequested)="search($event)"
+  (retryRequested)="search($event)"
+/>
+```
+
+- **The term:** the field opens as without search. The term is empty then, `searchRequested` reports `""` for the first entries, and the focus moves into the search input. After that `searchRequested` reports every change of the term, from the first character on. The application waits about 300 ms after the last key, drops answers to older terms and sets `loading` meanwhile; which entries match is up to it, for example the labels that contain the term, ignoring case.
+- **At most 10 entries:** the list shows the first 10 `options` and does not scroll; an application asks its server for 10 and passes the number of all matches as `total`. While `total` is larger, a line below the entries says "10 of 37 shown · type a more precise term for better matches" (`moreText`, in which `{shown}` and `{total}` are replaced): the way to an entry is a more precise term. The list is as high as its content and, as without search, as wide as the field from its left edge and at least 200px; only in a small window, as high as the larger side allows and at least 120px, do its entries scroll between the search input and the line below them.
+- **Loading:** while `loading` is set, a spinner turns in the search input and the entries shown stay but are dimmed, so the list does not jump. Without entries yet, on the first request, the list shows `loadingText`, "Loading…", with a spinner. Without `loading`, `loadError` and entries it shows `noResultsText`, "No matches".
+- **A failed request:** `loadError` takes the place of the entries, with an alert icon and the button `retryLabel`, "Try again", which reports the term with `retryRequested`. The application can also show its error toast.
+- **Placeholder:** a `required` field keeps its `placeholder` in the field. A field that is not `required` offers it as an empty first entry while nothing is typed, for example "No group", which clears the value and carries the check while the value is empty; there is no clear button in the field.
+- **The value outside the list:** the field shows the label of its value while it is among `options`, else `selectedLabel`, which the application knows from the record it loaded, else the label the value had in an earlier list, else the value itself.
+- **The active entry:** the selected entry if it is listed, else the first match that is not disabled, when the list opens and after every new list.
+- **Keys in the search input:** letters, Space and the other keys of a text field change the term. ArrowDown and ArrowUp move the active entry, Home and End jump to the first and the last, while there are entries. Enter picks the active entry and closes the list; without one it does nothing. Escape closes without a change, and only the list. After Enter and Escape the focus is on the field. Tab closes without a change and moves the focus on from the field; a press outside, or the focus moving to another control, closes without a change too. "Try again" takes a click or a tap; with the keys, a changed term asks again.
+- **Screen readers:** the search input is named by `searchLabel`, "Search", and points at the `listbox` with `aria-controls` and the active entry with `aria-activedescendant`. The list is `aria-busy` while `loading` is set; "Loading…", "No matches" and the line below the entries are announced as a status, a failed request as an alert.
+- **Texts:** `searchPlaceholder`, `searchLabel`, `loadingText`, `noResultsText`, `moreText` and `retryLabel` have English defaults; pass the texts of another language.
+
+Without `searchable` the select ignores these inputs and reports no term. The `hint` of an option shows in both lists.
 
 ### Radio group
 

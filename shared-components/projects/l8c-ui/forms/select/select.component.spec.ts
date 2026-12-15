@@ -755,6 +755,421 @@ describe('L8cSelectComponent', () => {
     });
   });
 
+  describe('search mode', () => {
+    const GROUPS: SelectOption[] = Array.from({ length: 37 }, (_, index) => ({
+      value: `g${index + 1}`,
+      label: `Group ${index + 1}`,
+    }));
+    const NORTH: SelectOption[] = [
+      { value: 'g24', label: 'Sales Nordics', hint: 'nordics@example.com' },
+      { value: 'g28', label: 'Suppliers North', hint: 'north@example.com' },
+    ];
+    let searched: string[];
+    let retried: string[];
+
+    const panel = (): HTMLElement | null => fixture.nativeElement.querySelector('.select-panel');
+    const searchInput = (): HTMLInputElement => panel()!.querySelector('input')!;
+    const text = (selector: string): string | null =>
+      fixture.nativeElement.querySelector(selector)?.textContent.trim() ?? null;
+    const searchActive = (): string | null => {
+      const id = searchInput().getAttribute('aria-activedescendant');
+      return id ? document.getElementById(id)!.textContent!.trim() : null;
+    };
+
+    function type(term: string): void {
+      searchInput().value = term;
+      searchInput().dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+    }
+
+    function pressInSearch(key: string): KeyboardEvent {
+      const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+      searchInput().dispatchEvent(event);
+      fixture.detectChanges();
+      return event;
+    }
+
+    beforeEach(() => {
+      searched = [];
+      retried = [];
+      component.searchRequested.subscribe((term) => searched.push(term));
+      component.retryRequested.subscribe((term) => retried.push(term));
+      set({
+        searchable: true,
+        options: GROUPS.slice(0, 10),
+        total: 37,
+        placeholder: 'Select group',
+        required: true,
+      });
+    });
+
+    it('opens a search input above the entries, gives it the focus and asks for the first options', () => {
+      open();
+
+      expect(panel()!.getAttribute('popover')).toBe('manual');
+      expect(panel()!.contains(list())).toBe(true);
+      expect(list()!.hasAttribute('popover')).toBe(false);
+      expect(document.activeElement).toBe(searchInput());
+      expect(searchInput().placeholder).toBe('Search…');
+      expect(searchInput().getAttribute('aria-label')).toBe('Search');
+      expect(searchInput().getAttribute('aria-controls')).toBe(list()!.id);
+      expect(searchInput().getAttribute('aria-autocomplete')).toBe('list');
+      expect(field().getAttribute('aria-controls')).toBe(list()!.id);
+      expect(field().hasAttribute('aria-activedescendant')).toBe(false);
+      expect(searched).toEqual(['']);
+    });
+
+    it('reports every change of the term, and an empty term again when the list opens anew', () => {
+      open();
+      type('n');
+      type('no');
+      pressInSearch('Escape');
+
+      open();
+
+      expect(searchInput().value).toBe('');
+      expect(searched).toEqual(['', 'n', 'no', '']);
+    });
+
+    it('shows at most 10 of the options the application passes', () => {
+      set({ options: GROUPS });
+      open();
+
+      expect(labels()).toEqual(GROUPS.slice(0, 10).map((option) => option.label));
+    });
+
+    it.each([
+      {
+        name: 'counts the options shown against the total',
+        inputs: {},
+        more: '10 of 37 shown · type a more precise term for better matches',
+      },
+      {
+        name: 'counts all options without a total',
+        inputs: { options: GROUPS, total: undefined },
+        more: '10 of 37 shown · type a more precise term for better matches',
+      },
+      {
+        name: 'fills the numbers into its own text',
+        inputs: { moreText: '{shown} von {total} angezeigt' },
+        more: '10 von 37 angezeigt',
+      },
+      { name: 'stays away when all matches are shown', inputs: { total: 10 }, more: null },
+      { name: 'stays away while a request runs', inputs: { loading: true }, more: null },
+      { name: 'stays away after a failed request', inputs: { loadError: 'Failed' }, more: null },
+    ])('$name in the footer', ({ inputs, more }) => {
+      set(inputs);
+      open();
+
+      expect(text('.select-more')).toBe(more);
+    });
+
+    it('dims the entries and shows a spinner in the search input while a request runs', () => {
+      open();
+      type('nor');
+
+      set({ loading: true });
+
+      const spinner = panel()!.querySelector('.select-search [role="status"]')!;
+      expect(spinner.getAttribute('aria-label')).toBe('Loading…');
+      expect(list()!.classList).toContain('dimmed');
+      expect(list()!.getAttribute('aria-busy')).toBe('true');
+      expect(entries().length).toBe(10);
+      expect(text('.select-note')).toBeNull();
+    });
+
+    it.each([
+      {
+        name: 'shows Loading on the first request, without entries to dim',
+        inputs: { options: [], loading: true },
+        note: 'Loading…',
+      },
+      {
+        name: 'shows No matches when the application finds nothing',
+        inputs: { options: [], total: 0 },
+        note: 'No matches',
+      },
+      {
+        name: 'shows its own text for no matches',
+        inputs: { options: [], total: 0, noResultsText: 'Keine Treffer' },
+        note: 'Keine Treffer',
+      },
+    ])('$name', ({ inputs, note }) => {
+      open();
+      type('xyz');
+
+      set(inputs);
+
+      expect(fixture.nativeElement.querySelector('.select-note').getAttribute('role')).toBe(
+        'status',
+      );
+      expect(text('.select-note')).toBe(note);
+      expect(list()!.classList).not.toContain('dimmed');
+    });
+
+    it('shows a failed request with Try again, which reports the term and keeps the focus in the search input', () => {
+      open();
+      type('nor');
+
+      set({ loadError: 'The groups could not be loaded.' });
+
+      const alert: HTMLElement = fixture.nativeElement.querySelector('[role="alert"]');
+      expect(alert.textContent).toContain('The groups could not be loaded.');
+      expect(entries()).toEqual([]);
+      expect(searchInput().hasAttribute('aria-activedescendant')).toBe(false);
+
+      const retry = alert.querySelector('button')!;
+      expect(retry.textContent!.trim()).toBe('Try again');
+      retry.click();
+
+      expect(retried).toEqual(['nor']);
+      expect(document.activeElement).toBe(searchInput());
+    });
+
+    it('shows the label of a value outside the options: selectedLabel, else its label in earlier options, else the value', () => {
+      component.writeValue('g28');
+      set({ selectedLabel: 'Suppliers North' });
+      expect(field().textContent!.trim()).toBe('Suppliers North');
+      expect(field().classList).not.toContain('placeholder');
+
+      set({ selectedLabel: undefined, options: NORTH });
+      set({ options: GROUPS.slice(0, 10) });
+      expect(field().textContent!.trim()).toBe('Suppliers North');
+
+      component.writeValue('g99');
+      fixture.detectChanges();
+      expect(field().textContent!.trim()).toBe('g99');
+    });
+
+    it('offers the placeholder as the first entry of an optional field while nothing is typed', () => {
+      set({ placeholder: 'No group', required: false, options: GROUPS.slice(0, 2), total: 2 });
+      component.writeValue('g2');
+      open();
+      expect(labels()).toEqual(['No group', 'Group 1', 'Group 2']);
+
+      type('gr');
+      expect(labels()).toEqual(['Group 1', 'Group 2']);
+
+      type('');
+      entries()[0].click();
+      fixture.detectChanges();
+
+      expect(changed).toEqual(['']);
+      expect(chosen).toEqual([]);
+      expect(field().textContent!.trim()).toBe('No group');
+    });
+
+    it('keeps the placeholder out of the list of a required field', () => {
+      set({ options: GROUPS.slice(0, 2), total: 2 });
+      open();
+
+      expect(labels()).toEqual(['Group 1', 'Group 2']);
+    });
+
+    it('shows the hint of an option muted after its label', () => {
+      set({ options: NORTH, total: 2 });
+      open();
+
+      expect(labels()).toEqual([
+        'Sales Nordics nordics@example.com',
+        'Suppliers North north@example.com',
+      ]);
+      expect(entries()[0].querySelector('.option-label .option-hint')!.textContent).toBe(
+        'nordics@example.com',
+      );
+    });
+
+    it('makes the selected entry active, else the first match, when it opens and after every new list', () => {
+      component.writeValue('g3');
+      open();
+      expect(searchActive()).toBe('Group 3');
+
+      pressInSearch('ArrowDown');
+      expect(searchActive()).toBe('Group 4');
+
+      type('north');
+      set({ options: NORTH, total: 2 });
+      expect(searchActive()).toBe('Sales Nordics nordics@example.com');
+
+      set({ options: [{ ...NORTH[0], disabled: true }, NORTH[1]] });
+      expect(searchActive()).toBe('Suppliers North north@example.com');
+    });
+
+    it.each([
+      { key: 'ArrowDown', active: 'Group 4' },
+      { key: 'ArrowUp', active: 'Group 2' },
+      { key: 'Home', active: 'Group 1' },
+      { key: 'End', active: 'Group 10' },
+    ])('moves the active entry on $key in the search input', ({ key, active }) => {
+      component.writeValue('g3');
+      open();
+
+      const event = pressInSearch(key);
+
+      expect(event.defaultPrevented).toBe(true);
+      expect(searchActive()).toBe(active);
+    });
+
+    it('leaves letters and Space to the search input', () => {
+      open();
+
+      expect(pressInSearch('a').defaultPrevented).toBe(false);
+      expect(pressInSearch(' ').defaultPrevented).toBe(false);
+      expect(list()).not.toBeNull();
+    });
+
+    it('leaves Home and End to the search input while there are no entries', () => {
+      set({ options: [], total: 0 });
+      open();
+
+      expect(pressInSearch('Home').defaultPrevented).toBe(false);
+      expect(pressInSearch('End').defaultPrevented).toBe(false);
+    });
+
+    it('picks the active entry with Enter, closes the list and puts the focus on the field', () => {
+      open();
+      pressInSearch('ArrowDown');
+
+      const enter = pressInSearch('Enter');
+
+      expect(enter.defaultPrevented).toBe(true);
+      expect(changed).toEqual(['g2']);
+      expect(chosen).toEqual(['g2']);
+      expect(list()).toBeNull();
+      expect(document.activeElement).toBe(field());
+      expect(field().textContent!.trim()).toBe('Group 2');
+    });
+
+    it('keeps Enter and the list without an active entry', () => {
+      set({ options: [], loading: true });
+      open();
+
+      expect(pressInSearch('Enter').defaultPrevented).toBe(true);
+      expect(list()).not.toBeNull();
+      expect(changed).toEqual([]);
+    });
+
+    it('closes only the list on Escape, without a change, and puts the focus on the field', () => {
+      const around = vi.fn();
+      fixture.nativeElement.addEventListener('keydown', around);
+      open();
+
+      const escape = pressInSearch('Escape');
+
+      expect(escape.defaultPrevented).toBe(true);
+      expect(around).not.toHaveBeenCalled();
+      expect(list()).toBeNull();
+      expect(document.activeElement).toBe(field());
+      expect(changed).toEqual([]);
+    });
+
+    it('closes without a change on Tab and takes the list out of the focus order at once, so the focus moves on from the field', () => {
+      open();
+      pressInSearch('ArrowDown');
+      const closing = panel()!;
+
+      const tab = pressInSearch('Tab');
+
+      expect(tab.defaultPrevented).toBe(false);
+      expect(closing.inert).toBe(true);
+      expect(list()).toBeNull();
+      expect(document.activeElement).toBe(field());
+      expect(changed).toEqual([]);
+    });
+
+    it('picks with a click and keeps the focus in the search input on a press inside the list', () => {
+      open();
+      const press = (target: Element) => {
+        const event = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+        target.dispatchEvent(event);
+        return event.defaultPrevented;
+      };
+
+      expect(press(entries()[1])).toBe(true);
+      expect(press(fixture.nativeElement.querySelector('.select-more'))).toBe(true);
+      expect(press(searchInput())).toBe(false);
+
+      entries()[1].click();
+      fixture.detectChanges();
+
+      expect(changed).toEqual(['g2']);
+      expect(list()).toBeNull();
+    });
+
+    it('reports touched when the focus leaves the select, not when it moves into the search input', () => {
+      let touched = false;
+      component.registerOnTouched(() => (touched = true));
+      const other = document.createElement('input');
+      document.body.appendChild(other);
+      open();
+
+      field().dispatchEvent(new FocusEvent('blur', { relatedTarget: searchInput() }));
+      expect(touched).toBe(false);
+
+      searchInput().dispatchEvent(new FocusEvent('blur', { relatedTarget: other }));
+      fixture.detectChanges();
+      other.remove();
+
+      expect(touched).toBe(true);
+      expect(list()).toBeNull();
+      expect(changed).toEqual([]);
+    });
+
+    it('gives the focus to the field on a press outside, so the field reports leaving', () => {
+      open();
+      expect(document.activeElement).toBe(searchInput());
+
+      document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+      fixture.detectChanges();
+
+      expect(list()).toBeNull();
+      expect(document.activeElement).toBe(field());
+    });
+
+    it('works with a reactive form and keeps the label of the value the form sets', () => {
+      @Component({
+        imports: [L8cSelectComponent, ReactiveFormsModule],
+        template: `<l8c-select
+          searchable
+          [formControl]="control"
+          [options]="options"
+          selectedLabel="Suppliers North"
+        />`,
+      })
+      class SearchFormHostComponent {
+        readonly control = new FormControl('g28');
+        readonly options = GROUPS.slice(0, 10);
+      }
+      const host = TestBed.createComponent(SearchFormHostComponent);
+      host.detectChanges();
+      const combobox: HTMLButtonElement = host.nativeElement.querySelector('[role="combobox"]');
+      expect(combobox.textContent!.trim()).toBe('Suppliers North');
+
+      combobox.click();
+      host.detectChanges();
+      host.nativeElement.querySelectorAll('[role="option"]')[1].click();
+      host.detectChanges();
+
+      expect(host.componentInstance.control.value).toBe('g2');
+      expect(combobox.textContent!.trim()).toBe('Group 2');
+    });
+  });
+
+  describe('without search', () => {
+    it('has no search input, reports no term and keeps the label of the options only', () => {
+      let searched = 0;
+      component.searchRequested.subscribe(() => searched++);
+      set({ placeholder: 'Choose project', selectedLabel: 'Archived project' });
+      component.writeValue('ar');
+      open();
+
+      expect(fixture.nativeElement.querySelector('.select-panel')).toBeNull();
+      expect(list()!.getAttribute('popover')).toBe('manual');
+      expect(searched).toBe(0);
+      expect(field().textContent!.trim()).toBe('Choose project');
+    });
+  });
+
   describe('input validation', () => {
     const warn = spyOnConsoleWarn();
 
@@ -766,6 +1181,37 @@ describe('L8cSelectComponent', () => {
       set({ options: [OPTIONS[0], null] as unknown as SelectOption[] });
       expect(entries().length).toBe(1);
       expect(warn).toHaveBeenCalledTimes(2);
+    });
+
+    it.each([
+      { name: 'searchable', value: 'yes', read: false },
+      { name: 'loading', value: 'yes', read: false },
+      { name: 'total', value: 'many', read: undefined },
+      { name: 'loadError', value: {}, read: undefined },
+      { name: 'selectedLabel', value: {}, read: undefined },
+      { name: 'searchPlaceholder', value: {}, read: 'Search…' },
+      { name: 'searchLabel', value: {}, read: 'Search' },
+      { name: 'loadingText', value: {}, read: 'Loading…' },
+      { name: 'noResultsText', value: {}, read: 'No matches' },
+      {
+        name: 'moreText',
+        value: {},
+        read: '{shown} of {total} shown · type a more precise term for better matches',
+      },
+      { name: 'retryLabel', value: {}, read: 'Try again' },
+    ])('reads an invalid $name as its default and warns', ({ name, value, read }) => {
+      fixture.componentRef.setInput(name, value);
+
+      expect((component[name as keyof L8cSelectComponent] as () => unknown)()).toBe(read);
+      expect(warn).toHaveBeenCalledTimes(1);
+    });
+
+    it('reads a bare searchable and loading attribute and keeps a total of at least 0', () => {
+      set({ searchable: '', loading: '', total: -3 });
+
+      expect(component.searchable()).toBe(true);
+      expect(component.loading()).toBe(true);
+      expect(component.total()).toBe(0);
     });
 
     it('reads a bare required attribute and rejects other text', () => {

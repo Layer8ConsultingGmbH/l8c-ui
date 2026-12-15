@@ -9,48 +9,59 @@ import {
   forwardRef,
   inject,
   input,
+  linkedSignal,
   model,
   output,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { L8cIconComponent } from '@l8c/ui/display/icon';
 import {
   arrayInput,
   BooleanInput,
   booleanInput,
+  NumberInput,
+  optionalNumberInput,
   optionalStringInput,
   stringInput,
   StringInput,
   injectCompactField,
 } from '@l8c/ui/internal';
-import { pickerPanel } from '@l8c/ui/internal/picker';
+import { PanelHeightLimits, pickerPanel } from '@l8c/ui/internal/picker';
 
 import { SelectOption } from './select.model';
 import {
+  SELECT_SEARCH_LIMIT,
   SELECT_TYPE_AHEAD_MS,
   SelectTypedText,
   nextEnabledEntry,
   scrollTopToReveal,
+  searchEntries,
+  searchMoreText,
   selectEntries,
   typeAhead,
   typedEntry,
 } from './select-list';
 
-const LIST_HEIGHT = { max: 320, min: 120 };
+const LIST_HEIGHT: PanelHeightLimits = { max: 320, min: 120 };
+const SEARCH_HEIGHT: PanelHeightLimits = { min: 120 };
 const LIST_EDGE_GAP = 4;
 const REVEAL_MARGIN = 4;
+const SEARCH_LIST_KEYS = ['ArrowDown', 'ArrowUp', 'Home', 'End', 'Enter', 'Escape'];
 let nextId = 0;
 
 /**
  * Select with label, placeholder and error line, usable as a form control. The field is a combobox button
- * that opens the list of the design system in the top layer, in every browser and on touch devices; the keys
- * and typed letters drive the list while the focus stays on the field.
+ * that opens the list of the design system in the top layer; the keys and typed letters drive the list while
+ * the focus stays on the field. With `searchable` the list has a search input, and the application loads the
+ * options for the term the select reports.
  */
 @Component({
   selector: 'l8c-select',
-  imports: [L8cIconComponent],
+  imports: [L8cIconComponent, NgTemplateOutlet],
   templateUrl: './select.component.html',
   styleUrls: ['./select.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -90,10 +101,64 @@ export class L8cSelectComponent implements ControlValueAccessor {
   resetAfterSelect = input<boolean, BooleanInput>(false, {
     transform: booleanInput('l8c-select', 'resetAfterSelect'),
   });
+  /** Search mode: a search input in the list, `searchRequested` with the term, at most 10 options shown */
+  searchable = input<boolean, BooleanInput>(false, {
+    transform: booleanInput('l8c-select', 'searchable'),
+  });
+  /** Search mode: the number of all matches; a larger number than the options shown adds `moreText` below them */
+  total = input<number | undefined, NumberInput>(undefined, {
+    transform: optionalNumberInput('l8c-select', 'total', { min: 0, integer: true }),
+  });
+  /** Search mode: dims the entries and shows a spinner in the search input; `loadingText` while there are none */
+  loading = input<boolean, BooleanInput>(false, {
+    transform: booleanInput('l8c-select', 'loading'),
+  });
+  /** Search mode: the message of a failed request, shown with `retryLabel` instead of the entries */
+  loadError = input<string | undefined, StringInput>(undefined, {
+    transform: optionalStringInput('l8c-select', 'loadError'),
+  });
+  /** Search mode: the label of the value while it is not among the options */
+  selectedLabel = input<string | undefined, StringInput>(undefined, {
+    transform: optionalStringInput('l8c-select', 'selectedLabel'),
+  });
+  searchPlaceholder = input<string, StringInput>('Search…', {
+    transform: stringInput('l8c-select', 'searchPlaceholder', 'Search…'),
+  });
+  /** Accessible name of the search input */
+  searchLabel = input<string, StringInput>('Search', {
+    transform: stringInput('l8c-select', 'searchLabel', 'Search'),
+  });
+  /** Shown with a spinner while the first request runs */
+  loadingText = input<string, StringInput>('Loading…', {
+    transform: stringInput('l8c-select', 'loadingText', 'Loading…'),
+  });
+  /** Shown when the application passes no options for a term */
+  noResultsText = input<string, StringInput>('No matches', {
+    transform: stringInput('l8c-select', 'noResultsText', 'No matches'),
+  });
+  /** Shown below the options while `total` is larger; `{shown}` and `{total}` are replaced by the numbers */
+  moreText = input<string, StringInput>(
+    '{shown} of {total} shown · type a more precise term for better matches',
+    {
+      transform: stringInput(
+        'l8c-select',
+        'moreText',
+        '{shown} of {total} shown · type a more precise term for better matches',
+      ),
+    },
+  );
+  /** The button next to `loadError`, which emits `retryRequested` */
+  retryLabel = input<string, StringInput>('Try again', {
+    transform: stringInput('l8c-select', 'retryLabel', 'Try again'),
+  });
   /** Every new value from the list, also `""` of the placeholder entry; not for a pick of the current value */
   valueChange = output<string>();
   /** Every pick in the list, also of the current value; never the placeholder */
   valueChosen = output<string>();
+  /** Search mode: the term to load options for, `""` when the list opens, then after every change */
+  searchRequested = output<string>();
+  /** Search mode: the term of a failed request after a press on `retryLabel` */
+  retryRequested = output<string>();
 
   value = signal<string>('');
   isFocused = signal<boolean>(false);
@@ -102,28 +167,75 @@ export class L8cSelectComponent implements ControlValueAccessor {
   protected readonly labelId = `${this.id}-label`;
   protected readonly listId = `${this.id}-list`;
   protected readonly errorId = `${this.id}-error`;
-  protected readonly entries = computed(() =>
-    selectEntries(this.options(), this.placeholder() ?? '', this.required()),
+  protected readonly term = signal('');
+  private readonly shownOptionCount = computed(() =>
+    this.searchable()
+      ? Math.min(this.options().length, SELECT_SEARCH_LIMIT)
+      : this.options().length,
   );
+  protected readonly entries = computed(() => {
+    const placeholder = this.placeholder() ?? '';
+    if (!this.searchable()) {
+      return selectEntries(this.options(), placeholder, this.required());
+    }
+    return this.loadError()
+      ? []
+      : searchEntries(this.options(), placeholder, this.required(), this.term());
+  });
   protected readonly offersPlaceholder = computed(
-    () => this.entries().length > this.options().length,
+    () => this.entries().length > this.shownOptionCount(),
   );
   protected readonly selectedOption = computed(() =>
     this.options().find((option) => option.value === this.value()),
   );
-  protected readonly activeIndex = signal(-1);
+  private readonly knownLabel = linkedSignal<
+    { value: string; label: string | undefined },
+    string | undefined
+  >({
+    source: () => ({ value: this.value(), label: this.selectedOption()?.label }),
+    computation: (now, before) =>
+      now.label ?? (before?.source.value === now.value ? before.value : undefined),
+  });
+  protected readonly fieldLabel = computed(() => {
+    const option = this.selectedOption();
+    const known = this.knownLabel();
+    if (option || !this.searchable() || this.value() === '') {
+      return option?.label;
+    }
+    return this.selectedLabel() || known || this.value();
+  });
+  protected readonly firstLoad = computed(() => this.loading() && this.options().length === 0);
+  protected readonly dimmed = computed(
+    () => this.searchable() && this.loading() && !this.firstLoad(),
+  );
+  protected readonly noMatches = computed(
+    () => !this.loading() && !this.loadError() && this.entries().length === 0,
+  );
+  protected readonly moreShown = computed(() => {
+    const shown = this.shownOptionCount();
+    const total = this.total() ?? this.options().length;
+    const more = total > shown && !this.loading() && !this.loadError();
+    return more ? searchMoreText(this.moreText(), shown, total) : null;
+  });
+  protected readonly activeIndex = linkedSignal<SelectOption[] | null, number>({
+    source: () => (this.searchable() ? this.entries() : null),
+    computation: (entries) => (entries ? untracked(() => this.startIndex()) : -1),
+  });
 
   private readonly field = viewChild<ElementRef<HTMLElement>>('field');
   private readonly trigger = viewChild<ElementRef<HTMLButtonElement>>('trigger');
   private readonly list = viewChild<ElementRef<HTMLElement>>('list');
+  private readonly searchPanel = viewChild<ElementRef<HTMLElement>>('panel');
+  private readonly searchInput = viewChild<ElementRef<HTMLInputElement>>('search');
   private readonly host: HTMLElement = inject(ElementRef).nativeElement;
   private readonly injector = inject(Injector);
   private readonly popover = pickerPanel({
     anchor: () => this.field()?.nativeElement,
-    panel: () => this.list()?.nativeElement,
+    panel: () => (this.searchable() ? this.searchPanel() : this.list())?.nativeElement,
+    scroller: () => this.list()?.nativeElement,
     trigger: () => this.trigger()?.nativeElement,
-    closed: () => this.activeIndex.set(-1),
-    heightLimits: LIST_HEIGHT,
+    closed: () => this.onClosed(),
+    heightLimits: () => (this.searchable() ? SEARCH_HEIGHT : LIST_HEIGHT),
     edgeGap: LIST_EDGE_GAP,
   });
   protected readonly open = this.popover.isOpen;
@@ -178,7 +290,9 @@ export class L8cSelectComponent implements ControlValueAccessor {
       return;
     }
     if (this.open()) {
-      this.onListKeydown(event);
+      if (!this.searchable()) {
+        this.onListKeydown(event);
+      }
       return;
     }
     const plain = !event.ctrlKey && !event.metaKey;
@@ -201,11 +315,38 @@ export class L8cSelectComponent implements ControlValueAccessor {
 
   protected onBlur(event: FocusEvent): void {
     this.isFocused.set(false);
-    const next = event.relatedTarget as Node | null;
-    if (this.open() && next && !this.host.contains(next)) {
-      this.popover.close(false);
+    this.onFocusLeaving(event);
+  }
+
+  protected onSearchInput(event: Event): void {
+    const term = (event.target as HTMLInputElement).value;
+    this.term.set(term);
+    this.searchRequested.emit(term);
+  }
+
+  protected onSearchKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Tab') {
+      this.closeBeforeTab();
+    } else if (event.key === 'Enter' && this.activeIndex() < 0) {
+      event.preventDefault();
+    } else if (SEARCH_LIST_KEYS.includes(event.key)) {
+      this.onListKeydown(event);
     }
-    this.onTouched();
+  }
+
+  protected onSearchBlur(event: FocusEvent): void {
+    this.onFocusLeaving(event);
+  }
+
+  protected keepSearchFocus(event: MouseEvent): void {
+    if (event.target !== this.searchInput()?.nativeElement) {
+      event.preventDefault();
+    }
+  }
+
+  protected retry(): void {
+    this.retryRequested.emit(this.term());
+    this.searchInput()?.nativeElement.focus();
   }
 
   protected hover(index: number): void {
@@ -238,9 +379,54 @@ export class L8cSelectComponent implements ControlValueAccessor {
       return;
     }
     this.typed = { text: '', at: 0 };
-    this.activeIndex.set(this.entries().findIndex((entry) => entry.value === this.value()));
+    if (this.searchable()) {
+      this.term.set('');
+      this.searchRequested.emit('');
+    }
+    this.activeIndex.set(this.startIndex());
     this.popover.open();
-    afterNextRender(() => this.revealActive(), { injector: this.injector });
+    afterNextRender(
+      () => {
+        this.searchInput()?.nativeElement.focus();
+        this.revealActive();
+      },
+      { injector: this.injector },
+    );
+  }
+
+  private startIndex(): number {
+    const entries = this.entries();
+    const selected = entries.findIndex((entry) => entry.value === this.value());
+    return selected >= 0 || !this.searchable() ? selected : nextEnabledEntry(entries, -1, 1);
+  }
+
+  private onFocusLeaving(event: FocusEvent): void {
+    const next = event.relatedTarget as Node | null;
+    if (next && this.host.contains(next)) {
+      return;
+    }
+    if (this.open() && next) {
+      this.popover.close(false);
+    }
+    this.onTouched();
+  }
+
+  private onClosed(): void {
+    this.activeIndex.set(-1);
+    const search = this.searchInput()?.nativeElement;
+    if (search && search === search.ownerDocument.activeElement) {
+      // Angular removes the search input without a blur, so the field takes the focus to report it
+      this.trigger()?.nativeElement.focus();
+    }
+  }
+
+  private closeBeforeTab(): void {
+    const panel = this.searchPanel()?.nativeElement;
+    this.popover.close(true);
+    if (panel) {
+      // Angular removes the list only after this key, and Tab has to move on from the field, not into the list
+      panel.inert = true;
+    }
   }
 
   private onListKeydown(event: KeyboardEvent): void {
@@ -255,12 +441,12 @@ export class L8cSelectComponent implements ControlValueAccessor {
         return;
       }
       case 'Home':
-        event.preventDefault();
-        this.moveTo(nextEnabledEntry(entries, -1, 1));
-        return;
       case 'End':
-        event.preventDefault();
-        this.moveTo(nextEnabledEntry(entries, entries.length, -1));
+        if (entries.length) {
+          event.preventDefault();
+          const home = event.key === 'Home';
+          this.moveTo(nextEnabledEntry(entries, home ? -1 : entries.length, home ? 1 : -1));
+        }
         return;
       case 'Enter':
         event.preventDefault();

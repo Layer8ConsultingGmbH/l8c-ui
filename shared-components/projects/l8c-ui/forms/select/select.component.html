@@ -22,11 +22,11 @@
       class="select-field"
       role="combobox"
       aria-haspopup="listbox"
-      [class.placeholder]="!selectedOption()"
+      [class.placeholder]="fieldLabel() === undefined"
       [disabled]="disabled()"
       [attr.aria-expanded]="open()"
       [attr.aria-controls]="open() ? listId : null"
-      [attr.aria-activedescendant]="activeId()"
+      [attr.aria-activedescendant]="searchable() ? null : activeId()"
       [attr.aria-label]="ariaLabel() || null"
       [attr.aria-labelledby]="ariaLabel() || !label() ? null : labelId"
       [attr.aria-required]="required() || null"
@@ -38,21 +38,23 @@
       (focus)="onFocus()"
       (blur)="onBlur($event)"
     >
-      <span class="select-value">{{ selectedOption()?.label ?? placeholder() }}</span>
+      <span class="select-value">{{ fieldLabel() ?? placeholder() }}</span>
     </button>
     <div class="select-icon">
       <l8c-icon [name]="'chevron-down'"></l8c-icon>
     </div>
   </div>
 
-  @if (open()) {
+  <ng-template #listbox>
     <ul
       #list
       class="select-list"
-      popover="manual"
       role="listbox"
       tabindex="-1"
+      [attr.popover]="searchable() ? null : 'manual'"
       [id]="listId"
+      [class.dimmed]="dimmed()"
+      [attr.aria-busy]="(searchable() && loading()) || null"
       [attr.aria-label]="ariaLabel() || null"
       [attr.aria-labelledby]="ariaLabel() || !label() ? null : labelId"
       (mousedown)="$event.preventDefault()"
@@ -69,13 +71,65 @@
           (mousemove)="hover(index)"
           (click)="pick(entry)"
         >
-          <span class="option-label">{{ entry.label }}</span>
+          <span class="option-label">
+            {{ entry.label }}
+            @if (entry.hint) {
+              <span class="option-hint">{{ entry.hint }}</span>
+            }
+          </span>
           @if (entry.value === value()) {
             <l8c-icon class="option-check" [name]="'check'" [size]="16" />
           }
         </li>
       }
     </ul>
+  </ng-template>
+
+  @if (open()) {
+    @if (searchable()) {
+      <div #panel class="select-panel" popover="manual" (mousedown)="keepSearchFocus($event)">
+        <div class="select-search">
+          <l8c-icon class="search-icon" [name]="'search'" [size]="16" />
+          <input
+            #search
+            type="text"
+            class="search-input"
+            autocomplete="off"
+            aria-autocomplete="list"
+            [value]="term()"
+            [attr.placeholder]="searchPlaceholder()"
+            [attr.aria-label]="searchLabel()"
+            [attr.aria-controls]="listId"
+            [attr.aria-activedescendant]="activeId()"
+            (input)="onSearchInput($event)"
+            (keydown)="onSearchKeydown($event)"
+            (blur)="onSearchBlur($event)"
+          />
+          @if (loading()) {
+            <span class="search-spinner" role="status" [attr.aria-label]="loadingText()"></span>
+          }
+        </div>
+        <ng-container [ngTemplateOutlet]="listbox" />
+        @if (loadError()) {
+          <div class="select-note select-load-error" role="alert">
+            <l8c-icon class="load-error-icon" [name]="'circle-alert'" [size]="16" />
+            <span class="load-error-text">{{ loadError() }}</span>
+            <button type="button" class="retry" (click)="retry()">{{ retryLabel() }}</button>
+          </div>
+        } @else if (firstLoad()) {
+          <div class="select-note" role="status">
+            <span class="note-spinner"></span>{{ loadingText() }}
+          </div>
+        } @else if (noMatches()) {
+          <div class="select-note" role="status">{{ noResultsText() }}</div>
+        }
+        @if (moreShown(); as more) {
+          <div class="select-more" role="status">{{ more }}</div>
+        }
+      </div>
+    } @else {
+      <ng-container [ngTemplateOutlet]="listbox" />
+    }
   }
 
   @if (error()) {
