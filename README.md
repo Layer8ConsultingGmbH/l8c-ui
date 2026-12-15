@@ -283,14 +283,14 @@ With `allowEmpty` the field can stay empty, so "nothing entered" and `0` look di
 
 ```html
 <l8c-number-input
-  label="Certificate needed after"
+  label="Guests"
   allowEmpty
   min="0"
   max="5"
-  suffix="calendar days"
-  hint="0 means from the first day"
-  [error]="thresholdError()"
-  [formControl]="threshold"
+  suffix="people"
+  hint="Up to 5 per booking"
+  [error]="guestsError()"
+  [formControl]="guests"
 />
 ```
 

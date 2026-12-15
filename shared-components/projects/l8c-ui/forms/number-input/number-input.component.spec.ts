@@ -9,8 +9,8 @@ const ERROR = 'Enter a whole number from 0 to 5.';
 @Component({
   imports: [L8cNumberInputComponent],
   template: `
-    <l8c-number-input label="Sickness" error="${ERROR}" />
-    <l8c-number-input label="During vacation" hint="0 means from the first day" />
+    <l8c-number-input label="Seats" error="${ERROR}" />
+    <l8c-number-input label="Guests" hint="Up to 5 per booking" />
   `,
 })
 class TwoNumberInputsHostComponent {}
@@ -325,7 +325,7 @@ describe('L8cNumberInputComponent', () => {
   });
 
   it('draws the number and the suffix in --text', () => {
-    fixture.componentRef.setInput('suffix', 'calendar days');
+    fixture.componentRef.setInput('suffix', 'people');
     fixture.detectChanges();
 
     expect(getComputedStyle(field()).color).toBe('var(--text)');
@@ -351,7 +351,7 @@ describe('L8cNumberInputComponent', () => {
     }
 
     it('shows the error under the field in place of the hint and marks the box', () => {
-      setInputs({ hint: 'Whole calendar days', error: ERROR });
+      setInputs({ hint: 'Whole numbers only', error: ERROR });
 
       expect(message()?.textContent?.trim()).toBe(ERROR);
       expect(message()?.classList).toContain('number-error');
@@ -361,7 +361,7 @@ describe('L8cNumberInputComponent', () => {
       expect(box().classList).toContain('error');
 
       setInputs({ error: '' });
-      expect(message()?.textContent?.trim()).toBe('Whole calendar days');
+      expect(message()?.textContent?.trim()).toBe('Whole numbers only');
       expect(box().classList).not.toContain('error');
     });
 
@@ -369,16 +369,16 @@ describe('L8cNumberInputComponent', () => {
       {
         name: 'the error',
         error: ERROR,
-        hint: 'Whole calendar days',
+        hint: 'Whole numbers only',
         invalid: 'true',
         text: ERROR,
       },
       {
         name: 'the hint',
         error: '',
-        hint: 'Whole calendar days',
+        hint: 'Whole numbers only',
         invalid: null,
-        text: 'Whole calendar days',
+        text: 'Whole numbers only',
       },
       { name: 'nothing', error: '', hint: undefined, invalid: null, text: undefined },
     ])('is described by $name', ({ error, hint, invalid, text }) => {
@@ -417,7 +417,7 @@ describe('L8cNumberInputComponent', () => {
       ).toContain(ERROR);
       expect(
         host.nativeElement.querySelector(`#${second.getAttribute('aria-describedby')}`).textContent,
-      ).toContain('0 means from the first day');
+      ).toContain('Up to 5 per booking');
     });
   });
 
