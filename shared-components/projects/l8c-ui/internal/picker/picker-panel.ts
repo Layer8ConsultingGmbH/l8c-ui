@@ -20,6 +20,8 @@ export interface PickerPanelElements {
   closed?: () => void;
   /** For a panel whose content scrolls, see `positionPanel` */
   heightLimits?: PanelHeightLimits;
+  /** Space in px to the left and right edges of the window, PANEL_GAP by default */
+  edgeGap?: number;
 }
 
 export interface PickerPanel {
@@ -63,7 +65,7 @@ export function pickerPanel(elements: PickerPanelElements): PickerPanel {
           const anchor = elements.anchor();
           const panel = elements.panel();
           if (anchor && panel && isOpen()) {
-            stopFollowing = showPanel(anchor, panel, elements.heightLimits);
+            stopFollowing = showPanel(anchor, panel, elements.heightLimits, elements.edgeGap);
           }
         },
         { injector },

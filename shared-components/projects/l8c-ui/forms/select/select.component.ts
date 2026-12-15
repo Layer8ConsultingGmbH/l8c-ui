@@ -39,6 +39,7 @@ import {
 } from './select-list';
 
 const LIST_HEIGHT = { max: 320, min: 120 };
+const LIST_EDGE_GAP = 4;
 const REVEAL_MARGIN = 4;
 let nextId = 0;
 
@@ -123,6 +124,7 @@ export class L8cSelectComponent implements ControlValueAccessor {
     trigger: () => this.trigger()?.nativeElement,
     closed: () => this.activeIndex.set(-1),
     heightLimits: LIST_HEIGHT,
+    edgeGap: LIST_EDGE_GAP,
   });
   protected readonly open = this.popover.isOpen;
   protected readonly activeId = computed(() =>

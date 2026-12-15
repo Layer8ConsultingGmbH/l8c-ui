@@ -7,17 +7,18 @@ export interface PanelHeightLimits {
   min: number;
 }
 
-/** Places `panel` below `anchor`, or above when there is more room, as wide as the anchor and inside the viewport; `limits` set its `max-height` */
+/** Places `panel` below `anchor`, or above when there is more room, as wide as the anchor and inside the viewport, `edgeGap` px from its left and right edges and clear of a page scrollbar; `limits` set its `max-height` */
 export function positionPanel(
   anchor: HTMLElement,
   panel: HTMLElement,
   limits?: PanelHeightLimits,
+  edgeGap = PANEL_GAP,
 ): void {
   const field = anchor.getBoundingClientRect();
   panel.style.width = `${Math.round(field.width)}px`;
   const size = panel.getBoundingClientRect();
   const viewportHeight = window.innerHeight;
-  const viewportWidth = window.innerWidth;
+  const viewportWidth = anchor.ownerDocument.documentElement.clientWidth;
 
   const spaceBelow = viewportHeight - field.bottom - PANEL_GAP;
   const spaceAbove = field.top - PANEL_GAP;
@@ -35,8 +36,8 @@ export function positionPanel(
   const top = above
     ? Math.max(PANEL_GAP, field.top - PANEL_GAP - height)
     : field.bottom + PANEL_GAP;
-  const maxLeft = Math.max(PANEL_GAP, viewportWidth - size.width - PANEL_GAP);
-  const left = Math.min(Math.max(PANEL_GAP, field.left), maxLeft);
+  const maxLeft = Math.max(edgeGap, viewportWidth - size.width - edgeGap);
+  const left = Math.min(Math.max(edgeGap, field.left), maxLeft);
 
   panel.style.top = `${Math.round(top)}px`;
   panel.style.left = `${Math.round(left)}px`;
@@ -48,6 +49,7 @@ export function showPanel(
   anchor: HTMLElement,
   panel: HTMLElement,
   limits?: PanelHeightLimits,
+  edgeGap?: number,
 ): () => void {
   if (typeof panel.showPopover === 'function') {
     try {
@@ -56,9 +58,9 @@ export function showPanel(
       // Already shown or not connected: the position below still applies
     }
   }
-  positionPanel(anchor, panel, limits);
+  positionPanel(anchor, panel, limits, edgeGap);
 
-  const follow = (): void => positionPanel(anchor, panel, limits);
+  const follow = (): void => positionPanel(anchor, panel, limits, edgeGap);
   // Capture catches scrolling of any ancestor, not only the window
   document.addEventListener('scroll', follow, true);
   window.addEventListener('resize', follow);

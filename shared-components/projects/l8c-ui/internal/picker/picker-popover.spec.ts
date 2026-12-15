@@ -19,7 +19,7 @@ describe('picker popover', () => {
     panel = document.createElement('div');
     document.body.append(anchor, panel);
     vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(800);
-    vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(1200);
+    vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(1200);
   });
 
   afterEach(() => {
@@ -67,16 +67,44 @@ describe('picker popover', () => {
     expect(panel.dataset['placement']).toBe('below');
   });
 
-  it('keeps the panel inside the viewport horizontally', () => {
-    rect(anchor, { top: 100, bottom: 136, left: 1100, width: 80 });
+  it.each([
+    {
+      name: 'moves a panel at the right edge left into the viewport',
+      from: 1100,
+      edgeGap: undefined,
+      left: 1200 - 284 - PANEL_GAP,
+    },
+    {
+      name: 'keeps a panel at the left edge inside the viewport',
+      from: -40,
+      edgeGap: undefined,
+      left: PANEL_GAP,
+    },
+    {
+      name: 'keeps the given space to the right edge',
+      from: 1100,
+      edgeGap: 4,
+      left: 1200 - 284 - 4,
+    },
+    { name: 'keeps the given space to the left edge', from: -40, edgeGap: 4, left: 4 },
+  ])('$name', ({ from, edgeGap, left }) => {
+    rect(anchor, { top: 100, bottom: 136, left: from, width: 80 });
     rect(panel, { width: 284, height: 320 });
 
-    positionPanel(anchor, panel);
-    expect(panel.style.left).toBe(`${1200 - 284 - PANEL_GAP}px`);
+    positionPanel(anchor, panel, undefined, edgeGap);
 
-    rect(anchor, { top: 100, bottom: 136, left: -40, width: 80 });
-    positionPanel(anchor, panel);
-    expect(panel.style.left).toBe(`${PANEL_GAP}px`);
+    expect(panel.style.left).toBe(`${left}px`);
+  });
+
+  it('ends a panel at the right edge clear of the vertical scrollbar of the page', () => {
+    vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(1200);
+    vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(1185);
+    rect(anchor, { top: 100, bottom: 136, left: 1100, width: 80 });
+    rect(panel, { width: 200, height: 320 });
+
+    positionPanel(anchor, panel, undefined, 4);
+
+    expect(panel.style.left).toBe(`${1185 - 200 - 4}px`);
   });
 
   describe('with height limits', () => {

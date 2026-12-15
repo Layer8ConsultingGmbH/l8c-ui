@@ -158,6 +158,21 @@ describe('L8cSelectComponent', () => {
       expect(field().getAttribute('aria-expanded')).toBe('false');
     });
 
+    it('ends a list at the right edge 4px inside the window, clear of the scrollbar of the page', () => {
+      vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(1185);
+      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+        this: Element,
+      ) {
+        const isList = this.matches('[role="listbox"]');
+        const [left, top, width, height] = isList ? [0, 0, 200, 200] : [1100, 100, 80, 39];
+        return { left, top, width, height, right: left + width, bottom: top + height } as DOMRect;
+      });
+
+      open();
+
+      expect(list()!.style.left).toBe(`${1185 - 200 - 4}px`);
+    });
+
     it('takes the focus with the click that opens the list', () => {
       open();
 
