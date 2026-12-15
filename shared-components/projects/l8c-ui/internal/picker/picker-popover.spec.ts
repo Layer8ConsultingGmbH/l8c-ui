@@ -167,6 +167,45 @@ describe('picker popover', () => {
       expect(panel.style.maxHeight).toBe(`${maxHeight}px`);
     });
 
+    it('measures the content of the part that scrolls when it is not the panel', () => {
+      vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(400);
+      const scroller = document.createElement('ul');
+      panel.append(scroller);
+      rect(anchor, { top: 100, bottom: 136, left: 200, width: 120 });
+      rect(panel, { width: 200, height: 220 });
+      content(220);
+      Object.defineProperty(scroller, 'scrollHeight', { configurable: true, value: 400 });
+      Object.defineProperty(scroller, 'clientHeight', { configurable: true, value: 120 });
+
+      positionPanel(anchor, panel, { min: 120 }, undefined, scroller);
+
+      expect(panel.style.maxHeight).toBe(`${400 - 136 - 2 * PANEL_GAP}px`);
+    });
+
+    it.each([
+      {
+        name: 'sets no height without a max where the content fits',
+        height: 500,
+        maxHeight: '',
+        top: 136 + PANEL_GAP,
+      },
+      {
+        name: 'takes the room of the larger side without a max where the content does not fit',
+        height: 1000,
+        maxHeight: `${800 - 136 - 2 * PANEL_GAP}px`,
+        top: 136 + PANEL_GAP,
+      },
+    ])('$name', ({ height, maxHeight, top }) => {
+      rect(anchor, { top: 100, bottom: 136, left: 200, width: 120 });
+      rect(panel, { width: 200, height: Math.min(height, 800) });
+      content(height);
+
+      positionPanel(anchor, panel, { min: 120 });
+
+      expect(panel.style.maxHeight).toBe(maxHeight);
+      expect(panel.style.top).toBe(`${top}px`);
+    });
+
     it('sets no height without limits', () => {
       rect(anchor, { top: 100, bottom: 136, left: 200, width: 260 });
       rect(panel, { width: 284, height: 320 });

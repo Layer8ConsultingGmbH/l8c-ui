@@ -18,8 +18,10 @@ export interface PickerPanelElements {
   trigger: () => HTMLElement | undefined;
   /** Runs after every closing, also after a click outside */
   closed?: () => void;
-  /** For a panel whose content scrolls, see `positionPanel` */
-  heightLimits?: PanelHeightLimits;
+  /** For a panel whose content scrolls, see `positionPanel`; read on every opening */
+  heightLimits?: () => PanelHeightLimits | undefined;
+  /** The part of the panel whose content scrolls, the panel itself by default */
+  scroller?: () => HTMLElement | undefined;
   /** Space in px to the left and right edges of the window, PANEL_GAP by default */
   edgeGap?: number;
 }
@@ -65,7 +67,13 @@ export function pickerPanel(elements: PickerPanelElements): PickerPanel {
           const anchor = elements.anchor();
           const panel = elements.panel();
           if (anchor && panel && isOpen()) {
-            stopFollowing = showPanel(anchor, panel, elements.heightLimits, elements.edgeGap);
+            stopFollowing = showPanel(
+              anchor,
+              panel,
+              elements.heightLimits?.(),
+              elements.edgeGap,
+              elements.scroller?.(),
+            );
           }
         },
         { injector },
