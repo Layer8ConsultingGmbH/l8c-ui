@@ -264,6 +264,6 @@ export class L8cTableComponent<T = any> {
   }
 
   protected trackGroup(group: TableRowGroup<T>): any {
-    return this.trackByFn(group.start, group.rows[0]);
+    return this.trackByFn(group.firstRowIndex, group.rows[0]);
   }
 }

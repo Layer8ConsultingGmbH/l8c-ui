@@ -421,12 +421,18 @@ describe('L8cTableComponent', () => {
       expect(warn).toHaveBeenCalledTimes(1);
     });
 
-    it('reads an unknown stickyHeader value as off and an invalid stickyTop as 0, and warns', () => {
-      render({ columns: [], stickyHeader: 'maybe', stickyTop: 'high' });
+    it('reads an unknown stickyHeader value as off and warns', () => {
+      render({ columns: [], stickyHeader: 'maybe' });
 
       expect(component.stickyHeader()).toBe(false);
+      expect(warn).toHaveBeenCalledTimes(1);
+    });
+
+    it('reads an invalid stickyTop as 0 and warns', () => {
+      render({ columns: [], stickyTop: 'high' });
+
       expect(component.stickyTop()).toBe(0);
-      expect(warn).toHaveBeenCalledTimes(2);
+      expect(warn).toHaveBeenCalledTimes(1);
     });
 
     it('ignores an invalid groupActionsWidth and warns', () => {
@@ -612,11 +618,14 @@ describe('L8cTableComponent row groups', () => {
     expect(all('tbody .group-actions-cell.column-line').length).toBe(3);
   });
 
-  it('should mark a grouped table for the lines of groups: solid between groups, dashed inside', () => {
-    const root: HTMLElement = host.nativeElement.querySelector('.l8c-table');
+  it('should dash the line between the rows of a group but not the line below its last row', () => {
+    const linesBelow = (row: Element): string[] =>
+      Array.from(row.querySelectorAll('.body-cell:not(.spans-group)')).map(
+        (cell) => getComputedStyle(cell).borderBottomStyle,
+      );
+    const mondayRows = all('tbody')[0].querySelectorAll('tr');
 
-    expect(root.classList).toContain('grouped');
-    expect(root.classList).toContain('grid-lines');
-    expect(all('tbody .spans-group').length).toBe(6);
+    expect(linesBelow(mondayRows[0])).toEqual(['dashed', 'dashed', 'dashed']);
+    expect(linesBelow(mondayRows[1])).not.toContain('dashed');
   });
 });

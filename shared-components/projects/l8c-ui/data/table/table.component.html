@@ -122,7 +122,12 @@
               <ng-container
                 *ngTemplateOutlet="
                   bodyRow;
-                  context: { $implicit: row, index: group.start + $index, group, groupRow: $index }
+                  context: {
+                    $implicit: row,
+                    index: group.firstRowIndex + $index,
+                    group,
+                    groupRow: $index,
+                  }
                 "
               />
             }
@@ -194,11 +199,15 @@
         class="body-cell group-actions-cell spans-group"
         (click)="$event.stopPropagation()"
       >
-        @if (group.actionRows) {
+        @if (group.rowsForGroupAction) {
           <ng-container
             *ngTemplateOutlet="
               groupActionsTemplate()!;
-              context: { $implicit: group.actionRows, rows: group.actionRows, value: group.value }
+              context: {
+                $implicit: group.rowsForGroupAction,
+                rows: group.rowsForGroupAction,
+                value: group.value,
+              }
             "
           />
         }
