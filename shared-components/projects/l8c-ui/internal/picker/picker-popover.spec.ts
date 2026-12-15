@@ -26,6 +26,7 @@ describe('picker popover', () => {
     anchor.remove();
     panel.remove();
     vi.restoreAllMocks();
+    vi.useRealTimers();
   });
 
   it('places the panel below the field, aligned to its left edge', () => {
@@ -193,22 +194,19 @@ describe('picker popover', () => {
     expect(() => showPanel(anchor, panel)()).not.toThrow();
   });
 
-  it('follows scrolling and resizing until stopped', () => {
+  it('follows its anchor in every frame until stopped, also when no scroll or resize moved it', () => {
+    vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame'] });
     rect(anchor, { top: 100, bottom: 136, left: 200, width: 260 });
     rect(panel, { width: 284, height: 320 });
     const stop = showPanel(anchor, panel);
 
-    rect(anchor, { top: 50, bottom: 86, left: 200, width: 260 });
-    document.dispatchEvent(new Event('scroll'));
-    expect(panel.style.top).toBe(`${86 + PANEL_GAP}px`);
-
-    rect(anchor, { top: 20, bottom: 56, left: 200, width: 260 });
-    window.dispatchEvent(new Event('resize'));
-    expect(panel.style.top).toBe(`${56 + PANEL_GAP}px`);
+    rect(anchor, { top: 160, bottom: 196, left: 200, width: 260 });
+    vi.advanceTimersToNextFrame();
+    expect(panel.style.top).toBe(`${196 + PANEL_GAP}px`);
 
     stop();
     rect(anchor, { top: 0, bottom: 36, left: 200, width: 260 });
-    window.dispatchEvent(new Event('resize'));
-    expect(panel.style.top).toBe(`${56 + PANEL_GAP}px`);
+    vi.advanceTimersToNextFrame();
+    expect(panel.style.top).toBe(`${196 + PANEL_GAP}px`);
   });
 });

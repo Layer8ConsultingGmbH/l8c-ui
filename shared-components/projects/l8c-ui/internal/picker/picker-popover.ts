@@ -44,7 +44,7 @@ export function positionPanel(
   panel.dataset['placement'] = above ? 'above' : 'below';
 }
 
-/** Shows `panel` in the top layer at `anchor` and follows scroll and resize; returns the function that stops following */
+/** Shows `panel` in the top layer at `anchor` and places it again in every frame, so it follows scrolling, a resized window and content that moves the anchor; returns the function that stops following */
 export function showPanel(
   anchor: HTMLElement,
   panel: HTMLElement,
@@ -58,14 +58,12 @@ export function showPanel(
       // Already shown or not connected: the position below still applies
     }
   }
-  positionPanel(anchor, panel, limits, edgeGap);
 
-  const follow = (): void => positionPanel(anchor, panel, limits, edgeGap);
-  // Capture catches scrolling of any ancestor, not only the window
-  document.addEventListener('scroll', follow, true);
-  window.addEventListener('resize', follow);
-  return () => {
-    document.removeEventListener('scroll', follow, true);
-    window.removeEventListener('resize', follow);
+  let frame = 0;
+  const follow = (): void => {
+    positionPanel(anchor, panel, limits, edgeGap);
+    frame = requestAnimationFrame(follow);
   };
+  follow();
+  return () => cancelAnimationFrame(frame);
 }

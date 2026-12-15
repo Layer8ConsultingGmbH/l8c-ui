@@ -58,6 +58,17 @@ describe('L8cSelectComponent', () => {
     return new Promise((resolve) => setTimeout(resolve, 0));
   }
 
+  function layOut(box: { left: number; top: number; width: number }): void {
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: Element,
+    ) {
+      const isList = this.matches('[role="listbox"]');
+      const { left, top, width } = isList ? { left: 0, top: 0, width: 200 } : box;
+      const height = isList ? 200 : 39;
+      return { left, top, width, height, right: left + width, bottom: top + height } as DOMRect;
+    });
+  }
+
   beforeEach(async () => {
     await TestBed.configureTestingModule({ imports: [L8cSelectComponent] }).compileComponents();
     fixture = TestBed.createComponent(L8cSelectComponent);
@@ -76,6 +87,7 @@ describe('L8cSelectComponent', () => {
   afterEach(() => {
     fixture.nativeElement.remove();
     vi.restoreAllMocks();
+    vi.useRealTimers();
   });
 
   describe('closed field', () => {
@@ -160,17 +172,23 @@ describe('L8cSelectComponent', () => {
 
     it('ends a list at the right edge 4px inside the window, clear of the scrollbar of the page', () => {
       vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(1185);
-      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
-        this: Element,
-      ) {
-        const isList = this.matches('[role="listbox"]');
-        const [left, top, width, height] = isList ? [0, 0, 200, 200] : [1100, 100, 80, 39];
-        return { left, top, width, height, right: left + width, bottom: top + height } as DOMRect;
-      });
+      layOut({ left: 1100, top: 100, width: 80 });
 
       open();
 
       expect(list()!.style.left).toBe(`${1185 - 200 - 4}px`);
+    });
+
+    it('follows its field in every frame while open, also when content above moves the field', () => {
+      vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame'] });
+      layOut({ left: 200, top: 100, width: 260 });
+      open();
+      expect(list()!.style.top).toBe(`${100 + 39 + 6}px`);
+
+      layOut({ left: 200, top: 160, width: 260 });
+      vi.advanceTimersToNextFrame();
+
+      expect(list()!.style.top).toBe(`${160 + 39 + 6}px`);
     });
 
     it('takes the focus with the click that opens the list', () => {
