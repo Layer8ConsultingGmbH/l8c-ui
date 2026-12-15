@@ -504,9 +504,11 @@ $grid-color: var(--border-grid, var(--border-strong, rgba(255, 255, 255, 0.36)))
   }
 }
 
-// While columns lie below the actions, a light shadow marks their left edge. A line on the left
-// border casts it, from 8px above the cell, so it runs on evenly from row to row; the clip keeps it
-// to the left of the cell and to the cell's height with its bottom border.
+// While columns lie below the actions, a light shadow marks their left edge, beside the 1px line
+// that the left border of the first action cell draws: --border, or the column line with
+// columnLines. A line on that border casts the shadow, from 8px above the cell, so it runs on
+// evenly from row to row; the clip keeps it to the left of the cell and to the cell's height with
+// its bottom border.
 $actions-edge: '.sticky-actions:not(.sticky-actions + .sticky-actions)';
 
 .l8c-table.columns-under-actions table #{$actions-edge}::before {
