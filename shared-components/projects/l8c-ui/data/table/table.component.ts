@@ -4,6 +4,7 @@ import {
   ContentChild,
   TemplateRef,
   computed,
+  contentChild,
   input,
   output,
   signal,
@@ -15,8 +16,12 @@ import { L8cIconComponent, IconName } from '@l8c/ui/display/icon';
 import {
   arrayInput,
   booleanInput,
+  cssLengthInput,
+  optionalFunctionInput,
+  optionalStringInput,
   stringInput,
   type BooleanInput,
+  type CssLengthInput,
   type StringInput,
 } from '@l8c/ui/internal';
 
@@ -25,7 +30,20 @@ const DEFAULT_SHOWING_ENTRIES_TEMPLATE = 'Showing {start} to {end} of {total} en
 
 import type { StatusTone } from '@l8c/ui/feedback/status';
 
-import { CellBadge, CellType, ColumnSort, PageableData, TableColumn } from './table.model';
+import {
+  CellBadge,
+  CellType,
+  ColumnSort,
+  PageableData,
+  TableColumn,
+  TableGroupActionsContext,
+} from './table.model';
+import { TableRowGroup, groupTableRows } from './table-groups';
+
+function toCssLength(value: number | string | undefined): string | undefined {
+  return typeof value === 'number' ? `${value}px` : value;
+}
+
 const STATUS_TONES: Record<string, StatusTone> = {
   ready: 'primary',
   scheduled: 'primary',
@@ -55,7 +73,8 @@ const STATUS_TONES: Record<string, StatusTone> = {
 
 /**
  * Data table with typed cells (text, number, status, copy, action), optional
- * sorting and filtering per column and optional pagination.
+ * sorting and filtering per column and optional pagination. With `groupBy`,
+ * neighbouring rows with the same value share one group cell and one group action.
  */
 @Component({
   selector: 'l8c-table',
@@ -85,6 +104,29 @@ export class L8cTableComponent<T = any> {
   paginationShowingEntriesTemplate = input<string, StringInput>(DEFAULT_SHOWING_ENTRIES_TEMPLATE, {
     transform: stringInput(C, 'paginationShowingEntriesTemplate', DEFAULT_SHOWING_ENTRIES_TEMPLATE),
   });
+  /** Key of the group column; neighbouring rows with the same value share one cell in it */
+  groupBy = input<string | undefined, StringInput>(undefined, {
+    transform: optionalStringInput(C, 'groupBy'),
+  });
+  /** Value the rows are grouped by when it is not the value of the `groupBy` column */
+  groupValue = input<((row: T) => unknown) | undefined, ((row: T) => unknown) | null | undefined>(
+    undefined,
+    { transform: optionalFunctionInput(C, 'groupValue') },
+  );
+  /** Width of the group action column, px number or CSS length; without it as narrow as its content */
+  groupActionsWidth = input<number | string | undefined, CssLengthInput>(undefined, {
+    transform: cssLengthInput(C, 'groupActionsWidth', undefined),
+  });
+  /** A line in `--border-grid` between all columns, in the header and the rows */
+  columnLines = input<boolean, BooleanInput>(false, { transform: booleanInput(C, 'columnLines') });
+  /** The header row stays at the top of the page's scroll area; a wider table reaches past its container */
+  stickyHeader = input<boolean, BooleanInput>(false, {
+    transform: booleanInput(C, 'stickyHeader'),
+  });
+  /** Offset of the stuck header from the top of the scroll area, px number or CSS length */
+  stickyTop = input<number | string, CssLengthInput>(0, {
+    transform: cssLengthInput(C, 'stickyTop', 0),
+  });
 
   rowClicked = output<T>();
   pageChanged = output<PageChangeEvent>();
@@ -93,6 +135,8 @@ export class L8cTableComponent<T = any> {
 
   @ContentChild('cellTemplate') cellTemplate?: TemplateRef<any>;
   @ContentChild('headerTemplate') headerTemplate?: TemplateRef<any>;
+  protected readonly groupActionsTemplate =
+    contentChild<TemplateRef<TableGroupActionsContext<T>>>('groupActions');
 
   protected sortState = signal<Record<string, ColumnSort>>({});
   protected filterValues = signal<Record<string, string>>({});
@@ -101,6 +145,46 @@ export class L8cTableComponent<T = any> {
     const pageable = this.pageableData();
     return pageable && Array.isArray(pageable.items) ? pageable.items : this.data();
   });
+
+  private readonly sortedColumn = computed(() =>
+    Object.keys(this.sortState()).find((key) => this.sortState()[key] !== 'none'),
+  );
+
+  protected readonly rowGroups = computed<TableRowGroup<T>[]>(() => {
+    const groupBy = this.groupBy();
+    if (!groupBy) {
+      return [];
+    }
+    const valueOf = this.groupValue() ?? ((row: T) => (row as any)?.[groupBy]);
+    const sortedColumn = this.sortedColumn();
+    return groupTableRows(
+      this.displayData(),
+      valueOf,
+      sortedColumn === undefined || sortedColumn === groupBy,
+    );
+  });
+
+  protected readonly gridLines = computed(() => !!this.groupBy() || this.columnLines());
+
+  protected readonly hasGroupActions = computed(
+    () => !!this.groupBy() && !!this.groupActionsTemplate(),
+  );
+
+  protected readonly groupActionsJoinRowActions = computed(
+    () => this.hasGroupActions() && this.columns().at(-1)?.cellType === 'action',
+  );
+
+  protected readonly columnCount = computed(
+    () => this.columns().length + (this.hasGroupActions() ? 1 : 0),
+  );
+
+  protected readonly groupActionsColumnWidth = computed(
+    () => toCssLength(this.groupActionsWidth()) ?? '1px',
+  );
+
+  protected readonly headerTop = computed(() =>
+    this.stickyHeader() ? toCssLength(this.stickyTop()) : undefined,
+  );
 
   onRowClick(row: T): void {
     this.rowClicked.emit(row);
@@ -177,5 +261,9 @@ export class L8cTableComponent<T = any> {
 
   trackByFn(index: number, row: T): any {
     return (row as any)?.id ?? index;
+  }
+
+  protected trackGroup(group: TableRowGroup<T>): any {
+    return this.trackByFn(group.firstRowIndex, group.rows[0]);
   }
 }

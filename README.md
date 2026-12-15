@@ -67,7 +67,7 @@ The groups are folders, not entry points: there is no `@l8c/ui/forms`.
 | `feedback` | `@l8c/ui/feedback/dialog`, `confirm-dialog`, `toast` (`l8c-toast`, `l8c-toast-container`, `L8cToastService`), `tooltip` (`l8cTooltip`), `spinner`, `status` (`StatusTone`, `WorkflowStatus`) |
 | `notifications` | `@l8c/ui/notifications/notification-badge` (`NotificationBadgeTone`), `notification-list` (`NotificationItem`, `NotificationTone`, `NotificationListLang`, `formatNotificationDate`), `notification-settings` (`NotificationSettingsEvent`, `NotificationSettingsChannel`, `NotificationSettingsValue`, `NotificationSettingChange`), `notification-center` |
 | `navigation` | `@l8c/ui/navigation/side-nav` (`SideNavItem`, `SideNavSubItem`), `navigation-bar` (`NavigationBarType`), `tabs` (`TabItem`, `TabsSize`), `account-menu` (`AccountMenuOption`, `AccountMenuButton`), `product-switcher` (`PlatformProduct`) |
-| `data` | `@l8c/ui/data/table` (`TableColumn`, `PageableData`, `CellType`, `ColumnSort`, `CellBadge`), `pagination` (`PageChangeEvent`), `timeline` (`TimelineLevel`, `TimelineState`, `TimelineEntry`, `TimelineRow`, `TimelineClosedDay`), `copy-field` |
+| `data` | `@l8c/ui/data/table` (`TableColumn`, `PageableData`, `CellType`, `ColumnSort`, `CellBadge`, `TableGroupActionsContext`), `pagination` (`PageChangeEvent`), `timeline` (`TimelineLevel`, `TimelineState`, `TimelineEntry`, `TimelineRow`, `TimelineClosedDay`), `copy-field` |
 | `display` | `@l8c/ui/display/card`, `carousel` (`l8c-carousel`, `l8c-carousel-slide`), `icon` (`IconName`, `isIconName`) |
 | `brand` | `@l8c/ui/brand/brand-model` (`BrandConfig`, `applyBrand`, `readBrandDefaults`, `mergeBrandConfig`, `compactBrandConfig`, `hexToRgb`, token lists), `@l8c/ui/brand/brand-editor` (`BRAND_EDITOR_LABELS`, `mergeBrandEditorLabels`) |
 | `internal` | `@l8c/ui/internal` (input validation) and `@l8c/ui/internal/picker` (helpers of the pickers). Not part of the public API and may change in any release |
@@ -91,7 +91,7 @@ import { L8cDatePickerComponent } from '@l8c/ui/forms/date-picker';
 | `l8c-radio-group` | A required choice between a few options as one form field: label, radios, hint or error |
 | `l8c-select` / `l8c-dropdown` | Option pickers |
 | `l8c-search-field` | Search input |
-| `l8c-table` | Data table with sorting and pageable data |
+| `l8c-table` | Data table with sorting and pageable data; rows can share a group cell and a group action, column lines and a sticky header on request |
 | `l8c-pagination` | Pagination controls |
 | `l8c-timeline` | Availability of a team over a period, one row per person: present, absent and requested on half days |
 | `l8c-carousel` / `l8c-carousel-slide` | Slide carousel |
@@ -342,6 +342,56 @@ Notifications inside an app use three components; the app owns the data and the 
   [value]="settings()"
   (settingChange)="save($event)"
 />
+```
+
+### Table
+
+`l8c-table` shows `data`, or the `items` of `pageableData`, in `columns`. Sorting and filtering are the app's: the table keeps the sort direction for its icons, reports `sortChanged` and `filterChanged`, and shows the rows the app passes back.
+
+**Row groups** (`groupBy`, the key of the group column): for long lists with several rows per item, such as the bookings of a month with one group per day. Neighbouring rows with the same value share one cell in the group column; it spans their rows, and its content stands in the middle of them. The app passes the rows in the order it wants, the group column usually first. `groupValue` sets the value to compare when it is not the cell value, for example a date behind a label.
+
+- Each group is a `tbody` of its own, and the group cell is a `th scope="rowgroup"`: for assistive technology it is the header of every row of the group.
+- Lines: solid between groups, dashed between the rows of a group. A table with groups draws them, the line below the header and its outer border in `--border-grid` (fallback `--border-strong`), so they read at 3:1 against `--surface`.
+- Hover marks the whole group: all its cells get `--text-hover`, and a 3px bar in `--primary` runs down its left edge. `striped` alternates per group.
+- Sorting by another column dissolves the groups: every row shows its group value again, and all lines are solid. Sorting by the group column, or no sorting, brings them back. A filter keeps the remaining rows of a group together.
+- Pagination together with groups is not designed: a page edge can cut a group, and each part keeps its group cell.
+
+**Group action** (a template `#groupActions` with the rows of the group and their `value`): one cell per group at the end of the row. It spans the rows of the group, and its content stands in the middle (*Book* for a day). When the last column is an action column (`cellType: 'action'`), the two stand as one block on the right: one header cell spans both, and no line separates them; otherwise the group action has an empty header cell of its own. With the groups dissolved, the group action stays once per group, in the first row of the group that the table shows. `groupActionsWidth` (px number or CSS length) gives its column a fixed width; without it the column is as narrow as its content. Row actions line up in every row when the action column has a `width`: a row without actions leaves the space empty.
+
+**Column lines** (`columnLines`): a 1px line in `--border-grid` between all columns, in the header and in the rows, also next to a merged group cell; none between the row actions and the group action. A table with column lines draws all its lines as single 1px lines in `--border-grid`, the lines between the rows, the line below the header and the outer border too. Without the option the cell borders stay as they are.
+
+**Sticky header** (`stickyHeader`, `stickyTop`): the header row with its filter inputs stays at the top of the page's scroll area while the page scrolls. It keeps its opaque `--surface`, so the rows pass under it, and lies below menus, dropdown panels, the notification panel, dialogs and toasts (`z-index: 2`).
+
+- No wrapper of the table is a scroll container: its outer box uses `overflow: clip` instead of `hidden`, which keeps the border and the rounded corners. An ancestor between the table and the scroll area with `overflow: hidden` or `auto` would hold the header too.
+- `stickyTop` (px number or CSS length, default `0`) is the distance from the top of the scroll area, measured inside its padding. An app that scrolls the window passes the height of its top bar. A scroll area with padding on top passes the negative padding, for example `calc(-1 * var(--space-lg))`, so that no rows show above the header.
+- When the table is wider than its container, the header still sticks. The bordered box grows with the table past the right edge of its container, so the border and the rounded corners enclose every column, and the page's scroll area scrolls sideways and down. The table does not scroll sideways on its own: a box that scrolls sideways scrolls up and down as well and would hold the header inside the table. Without `stickyHeader` a wider table scrolls sideways inside its border as before.
+
+```html
+<l8c-table
+  [columns]="columns"
+  [data]="bookings"
+  groupBy="day"
+  [groupActionsWidth]="96"
+  columnLines
+  stickyHeader
+  compact
+>
+  <ng-template #cellTemplate let-row="row">…</ng-template>
+  <ng-template #groupActions let-rows let-value="value">
+    @if (bookable(value)) {
+      <l8c-button action="secondary" size="mini" icon="plus">Book</l8c-button>
+    }
+  </ng-template>
+</l8c-table>
+```
+
+```ts
+columns: TableColumn[] = [
+  { key: 'day', label: 'Day' },
+  { key: 'type', label: 'Type', filterable: true },
+  { key: 'hours', label: 'Hours', cellType: 'number', sortable: true },
+  { key: 'actions', label: '', cellType: 'action', width: '76px' },
+];
 ```
 
 ### Timeline
