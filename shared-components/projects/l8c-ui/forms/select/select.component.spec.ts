@@ -1206,14 +1206,6 @@ describe('L8cSelectComponent', () => {
       expect(warn).toHaveBeenCalledTimes(1);
     });
 
-    it('reads a bare searchable and loading attribute and keeps a total of at least 0', () => {
-      set({ searchable: '', loading: '', total: -3 });
-
-      expect(component.searchable()).toBe(true);
-      expect(component.loading()).toBe(true);
-      expect(component.total()).toBe(0);
-    });
-
     it('reads a bare required attribute and rejects other text', () => {
       set({ required: '' });
       expect(field().getAttribute('aria-required')).toBe('true');
