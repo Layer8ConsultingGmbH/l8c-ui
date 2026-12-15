@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- `l8c-number-input`: new `error` input (default empty), the error of `l8c-input` and `l8c-time-picker` (Layer8 Design System v0.5.41 NumberInput). The border of the box turns `--error` and keeps it while the field has the focus, which then shows the focus ring (`--shadow-focus`); the message stands under the field in `--font-size-xs` and `--error`, in place of the hint. The field gets `aria-invalid="true"` and `aria-describedby` pointing to the message, or to the hint while there is no error. In a row that `l8c-table` edits the field keeps its compact height. A typed number stays within `min` and `max` without a message, as before.
+
+### Changed
+
+- `l8c-number-input` draws the number and the suffix in `--text`, like the value of `l8c-input` (was `--text-muted`).
+- `l8c-number-input`: the ids of the field and of its hint or error are counted per application, so they are the same in a server render and after hydration.
+
 ## [3.0.0] - 2026-12-15
 
 ### Upgrading from 2.1.0

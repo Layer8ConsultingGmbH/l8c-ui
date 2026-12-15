@@ -2,3 +2,4 @@
 
 export * from './input-validation';
 export * from './compact-field';
+export * from './field-id';

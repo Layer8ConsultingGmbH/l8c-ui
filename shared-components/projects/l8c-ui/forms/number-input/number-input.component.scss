@@ -35,7 +35,9 @@
   background-color: var(--surface-2);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm, 6px);
-  transition: border-color 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
 
   // A field that may stay empty has the fill of l8c-input, so its placeholder has the same contrast
   &.allow-empty:not(.disabled) {
@@ -44,6 +46,15 @@
 
   &.focused {
     border-color: var(--primary);
+  }
+
+  // The error keeps its border while the field has the focus, the focus ring of l8c-input shows it
+  &.error {
+    border-color: var(--error, #f44336);
+
+    &.focused {
+      box-shadow: var(--shadow-focus, 0 0 0 3px rgba(var(--primary-rgb, 42, 122, 184), 0.25));
+    }
   }
 
   &.disabled {
@@ -55,7 +66,7 @@
     height: 100%;
     background: transparent;
     border: none;
-    color: var(--text-muted);
+    color: var(--text);
     font-family: var(--font-family, inherit);
     font-size: var(--font-size-base, 1rem);
     padding: 0 12px;
@@ -104,17 +115,22 @@
 
 .number-suffix {
   flex-shrink: 0;
-  color: var(--text-muted);
+  color: var(--text);
   font-family: var(--font-family, inherit);
   font-size: var(--font-size-sm, 0.875rem);
 }
 
-.number-hint {
+// The label sits 0.5rem above the field, the hint or the error in its place 12px below it
+.number-hint,
+.number-error {
   font-family: var(--font-family, inherit);
   font-size: var(--font-size-xs, 0.75rem);
   color: var(--text-muted);
-  // The label sits 0.5rem above the field, the hint 12px below it
   margin: calc(12px - 0.5rem) 0 0;
+}
+
+.number-error {
+  color: var(--error, #f44336);
 }
 
 // In a row that l8c-table edits and in a compact l8c-table: 32px high with the border, 14px
