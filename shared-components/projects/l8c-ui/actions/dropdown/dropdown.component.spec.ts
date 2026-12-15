@@ -60,14 +60,18 @@ describe('L8cDropdownComponent', () => {
     expect(toggleButton().textContent.trim()).toBe('Pick one');
   });
 
-  it('should open and close the menu via toggle', () => {
+  it('should open and close the menu via toggle and report it with aria-expanded', () => {
+    expect(toggleButton().getAttribute('aria-expanded')).toBe('false');
+
     toggleButton().click();
     fixture.detectChanges();
     expect(menu().classList.contains('open')).toBe(true);
+    expect(toggleButton().getAttribute('aria-expanded')).toBe('true');
 
     toggleButton().click();
     fixture.detectChanges();
     expect(menu().classList.contains('open')).toBe(false);
+    expect(toggleButton().getAttribute('aria-expanded')).toBe('false');
   });
 
   it('should render all options', () => {

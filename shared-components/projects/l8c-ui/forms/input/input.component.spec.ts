@@ -1,5 +1,6 @@
 ﻿import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { L8cInputComponent } from './input.component';
+import { COMPACT_FIELD } from '@l8c/ui/internal';
 import { spyOnConsoleWarn } from '../../testing/console-warn';
 
 describe('L8cInputComponent', () => {
@@ -170,5 +171,20 @@ describe('L8cInputComponent', () => {
       expect(inputElement().getAttribute('minlength')).toBeNull();
       expect(warn).toHaveBeenCalledTimes(1);
     });
+  });
+});
+
+describe('L8cInputComponent size', () => {
+  it.each([
+    { name: 'is compact in a row that l8c-table edits and in a compact l8c-table', compact: true },
+    { name: 'keeps its size everywhere else', compact: false },
+  ])('$name', ({ compact }) => {
+    TestBed.configureTestingModule({
+      providers: compact ? [{ provide: COMPACT_FIELD, useValue: true }] : [],
+    });
+    const fixture = TestBed.createComponent(L8cInputComponent);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.classList.contains('compact')).toBe(compact);
   });
 });

@@ -1,6 +1,7 @@
 import { Component, ElementRef, viewChild } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { pickerPanel } from './picker-panel';
+import { PanelHeightLimits } from './picker-popover';
 
 @Component({
   template: `
@@ -14,11 +15,13 @@ class HostComponent {
   private readonly trigger = viewChild<ElementRef<HTMLButtonElement>>('trigger');
   private readonly panel = viewChild<ElementRef<HTMLElement>>('panel');
   closings = 0;
+  limits: PanelHeightLimits | undefined;
   readonly popover = pickerPanel({
     anchor: () => this.trigger()?.nativeElement,
     panel: () => this.panel()?.nativeElement,
     trigger: () => this.trigger()?.nativeElement,
     closed: () => this.closings++,
+    heightLimits: () => this.limits,
   });
 }
 
@@ -48,6 +51,21 @@ describe('pickerPanel', () => {
 
     expect(host.popover.isOpen()).toBe(true);
     expect(panel()?.dataset['placement']).toBe('below');
+  });
+
+  it('reads the height limits on every opening', () => {
+    host.limits = { max: 320, min: 120 };
+    host.popover.open();
+    fixture.detectChanges();
+    expect(panel()!.style.maxHeight).toBe('320px');
+    host.popover.close(false);
+    fixture.detectChanges();
+
+    host.limits = { min: 120 };
+    host.popover.open();
+    fixture.detectChanges();
+
+    expect(panel()!.style.maxHeight).toBe('');
   });
 
   it('closes on a press outside the component and reports it', () => {

@@ -1,3 +1,12 @@
+// The opaque color of a row tinted with --primary at $alpha over the --surface of the table
+@function primary-over-surface($alpha) {
+  @return color-mix(
+    in srgb,
+    rgb(var(--primary-rgb, 42, 122, 184)) ($alpha * 100%),
+    var(--surface, #121b2d)
+  );
+}
+
 .l8c-table {
   width: 100%;
   border: 1px solid var(--border, rgba(255, 255, 255, 0.08));
@@ -5,7 +14,9 @@
   background-color: var(--surface, #121b2d);
   overflow: hidden;
 
+  // Holds the visually hidden texts of the table, so they scroll with it and never widen the page
   .table-container {
+    position: relative;
     width: 100%;
     overflow-x: auto;
     border-radius: var(--radius-md, 8px);
@@ -135,11 +146,13 @@
 
     tbody {
       tr.body-row {
+        --l8c-table-row-fill: var(--surface-2, #0f1726);
         background-color: var(--surface-2, #0f1726);
         border: 1px solid var(--border, rgba(255, 255, 255, 0.08));
         transition: background-color 0.2s ease;
 
         &:hover {
+          --l8c-table-row-fill: #{primary-over-surface(0.05)};
           background-color: rgba(var(--primary-rgb, 42, 122, 184), 0.05);
           cursor: pointer;
         }
@@ -289,12 +302,14 @@
 
     &.striped {
       tbody tr.body-row:nth-child(even) {
+        --l8c-table-row-fill: var(--surface, #121b2d);
         background-color: var(--surface, #121b2d);
       }
     }
 
     &.hoverable {
       tbody tr.body-row:hover {
+        --l8c-table-row-fill: #{primary-over-surface(0.08)};
         background-color: rgba(var(--primary-rgb, 42, 122, 184), 0.08);
       }
     }
@@ -373,6 +388,11 @@ $grid-color: var(--border-grid, var(--border-strong, rgba(255, 255, 255, 0.36)))
   }
 }
 
+// A table with a sticky header is a block, as wide as its container, which its box may reach past
+:host(.l8c-table-sticky-header) {
+  display: block;
+}
+
 // Sticky header: no wrapper may scroll, it would hold the header, so the box clips and grows
 .l8c-table.l8c-table-sticky-header {
   width: fit-content;
@@ -387,7 +407,7 @@ $grid-color: var(--border-grid, var(--border-strong, rgba(255, 255, 255, 0.36)))
     th.heading-cell,
     td.heading-cell {
       position: sticky;
-      z-index: 2;
+      z-index: 5;
     }
   }
 }
@@ -397,10 +417,12 @@ $grid-color: var(--border-grid, var(--border-strong, rgba(255, 255, 255, 0.36)))
 // left edge
 .l8c-table.grouped table {
   tbody.row-group {
+    --l8c-table-row-fill: var(--surface-2, #0f1726);
     background-color: var(--surface-2, #0f1726);
 
     > tr.body-row,
     > tr.body-row:hover {
+      --l8c-table-row-fill: inherit;
       background-color: transparent;
     }
 
@@ -410,10 +432,13 @@ $grid-color: var(--border-grid, var(--border-strong, rgba(255, 255, 255, 0.36)))
   }
 
   &.striped tbody.row-group:nth-of-type(even) {
+    --l8c-table-row-fill: var(--surface, #121b2d);
     background-color: var(--surface, #121b2d);
   }
 
   &.hoverable tbody.row-group:hover {
+    --l8c-table-row-tint: var(--text-hover, rgba(42, 122, 184, 0.1));
+
     > tr.body-row > .body-cell {
       background-color: var(--text-hover, rgba(42, 122, 184, 0.1));
     }
@@ -422,4 +447,381 @@ $grid-color: var(--border-grid, var(--border-strong, rgba(255, 255, 255, 0.36)))
       box-shadow: inset 3px 0 0 var(--primary, #2a7ab8);
     }
   }
+}
+
+// Actions at the right edge of a table wider than its box: the row actions, the column of Edit,
+// the group action and the header cell of the gear stick to the right edge of the box, with a
+// sticky header to the right edge of the page's scroll area, over its padding; the other columns
+// scroll below them. The cells keep the opaque color of their row, a hovered group tints them over
+// it. The header cell lies above the stuck header. An action cell lies above those of the other rows
+// while the focus is inside it, higher while the pointer is over it, as a browser may not focus a
+// clicked button, and highest while a menu in it is open, so the menu stays on top. A table that
+// fits stays as it is.
+.l8c-table.wider-than-box table {
+  thead tr.heading-row {
+    th.heading-cell.sticky-actions,
+    td.heading-cell.sticky-actions {
+      position: sticky;
+      right: calc(-1 * var(--l8c-table-area-padding, 0px));
+      z-index: 6;
+    }
+  }
+
+  tbody tr.body-row > .body-cell.sticky-actions {
+    position: sticky;
+    right: calc(-1 * var(--l8c-table-area-padding, 0px));
+    z-index: 1;
+    background-color: var(--l8c-table-row-fill, var(--surface-2, #0f1726));
+    background-image: linear-gradient(
+      var(--l8c-table-row-tint, transparent),
+      var(--l8c-table-row-tint, transparent)
+    );
+    transition: background-color 0.2s ease;
+
+    &.joins-group-actions {
+      right: calc(var(--l8c-table-group-actions-width, 0px) - var(--l8c-table-area-padding, 0px));
+    }
+
+    &:focus-within {
+      z-index: 2;
+    }
+
+    &:hover {
+      z-index: 3;
+    }
+
+    &:has([aria-expanded='true']) {
+      z-index: 4;
+    }
+  }
+
+  &.hoverable tbody.row-group:hover > tr.body-row > .body-cell.sticky-actions {
+    background-color: var(--l8c-table-row-fill, var(--surface-2, #0f1726));
+  }
+}
+
+// While columns lie below the actions, a light shadow marks their left edge, beside the 1px line
+// that the left border of the first action cell draws: --border, or the column line with
+// columnLines. A line on that border casts the shadow, from 8px above the cell, so it runs on
+// evenly from row to row; the clip keeps it to the left of the cell and to the cell's height with
+// its bottom border.
+$actions-edge: '.sticky-actions:not(.sticky-actions + .sticky-actions)';
+
+.l8c-table.columns-under-actions table #{$actions-edge}::before {
+  content: '';
+  position: absolute;
+  top: -9px;
+  bottom: 0;
+  left: -1px;
+  width: 1px;
+  box-shadow: var(--shadow-low, 0 2px 4px rgba(0, 0, 0, 0.3), 0 1px 2px rgba(0, 0, 0, 0.2));
+  clip-path: inset(8px 0 -1px -8px);
+  pointer-events: none;
+}
+
+.l8c-table.columns-under-actions.grid-lines table #{$actions-edge}::before {
+  top: -8px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+// Column menu: the gear stands in the top right corner of the header, in the field over the row
+// actions or the group action, its middle level with the column labels; a table without them gets
+// an empty last column as narrow as the gear
+.l8c-table table {
+  thead tr.heading-row .heading-cell.column-menu-heading {
+    padding: 4px 6px;
+    text-align: right;
+    white-space: nowrap;
+
+    .heading-row-content {
+      justify-content: flex-end;
+    }
+
+    .heading-text {
+      display: contents;
+    }
+  }
+
+  td.column-menu-heading:not(.group-actions-heading),
+  td.column-menu-cell {
+    width: 1px;
+  }
+}
+
+.column-menu {
+  display: inline-flex;
+  vertical-align: top;
+}
+
+// A quiet icon-only button of the mini size: a muted gear without frame or fill at rest, the
+// hover and focus look of the icon-only buttons, and the accent while its panel is open
+.column-menu-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm, 6px);
+  background: transparent;
+  color: var(--text-muted, #98a3b8);
+  cursor: pointer;
+  outline: none;
+  transition: all var(--transition-fast, 0.15s ease);
+
+  &:hover,
+  &.open {
+    background: var(--surface-3, #1a2436);
+    border-color: var(--primary, #2a7ab8);
+    color: var(--primary, #2a7ab8);
+  }
+
+  &:focus-visible {
+    border-color: var(--primary, #2a7ab8);
+    color: var(--primary, #2a7ab8);
+    box-shadow: var(--shadow-focus, 0 0 0 3px rgba(var(--primary-rgb, 42, 122, 184), 0.25));
+  }
+
+  l8c-icon {
+    display: flex;
+  }
+}
+
+// A non-modal panel in the top layer, placed in viewport coordinates, so neither the border of
+// the table, its sideways scroll nor a stuck header cuts or covers it; the UA popover styles are
+// overridden here
+.column-menu-panel {
+  position: fixed;
+  inset: auto;
+  top: 0;
+  left: 0;
+  margin: 0;
+  z-index: 1100;
+  box-sizing: border-box;
+  width: min(320px, calc(100vw - 16px));
+  padding: var(--space-sm, 0.75rem);
+  overflow-y: auto;
+  background: var(--surface, #121b2d);
+  color: var(--text, #e6e9f2);
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.08));
+  border-radius: var(--radius-md, 8px);
+  box-shadow: var(--shadow-high, 0 12px 24px rgba(0, 0, 0, 0.5));
+  text-align: left;
+  white-space: normal;
+  font-family: var(--font-family, inherit);
+  font-size: var(--font-size-sm, 0.875rem);
+  font-weight: var(--font-weight-normal, 400);
+  line-height: var(--line-height-normal, 1.5);
+  cursor: default;
+  outline: none;
+
+  .column-menu-title {
+    margin-bottom: 2px;
+    font-weight: var(--font-weight-semibold, 600);
+  }
+
+  .column-menu-hint {
+    margin: 0 0 var(--space-xs, 0.5rem);
+  }
+
+  .column-menu-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  // The dragged row lies on --surface-2; a 2px line in --primary shows where it lands
+  .column-menu-item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs, 0.5rem);
+    min-height: 32px;
+    padding: 0 var(--space-2xs, 0.25rem);
+    border-radius: var(--radius-sm, 4px);
+
+    &.dragged {
+      background: var(--surface-2, #0f1726);
+    }
+
+    &[data-drop='top'] {
+      box-shadow: inset 0 2px 0 var(--primary, #2a7ab8);
+    }
+
+    &[data-drop='bottom'] {
+      box-shadow: inset 0 -2px 0 var(--primary, #2a7ab8);
+    }
+  }
+
+  .column-menu-handle {
+    display: inline-flex;
+    color: var(--text-muted, #98a3b8);
+    cursor: grab;
+
+    &.fixed {
+      visibility: hidden;
+    }
+  }
+
+  .column-menu-check {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .column-menu-lock {
+    display: inline-flex;
+    justify-content: center;
+    width: 58px;
+    color: var(--text-muted, #98a3b8);
+  }
+
+  .column-menu-moves {
+    display: inline-flex;
+    gap: 2px;
+  }
+
+  .column-menu-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-xs, 0.5rem);
+    margin-top: var(--space-xs, 0.5rem);
+    padding-top: var(--space-xs, 0.5rem);
+    border-top: 1px solid var(--border, rgba(255, 255, 255, 0.08));
+  }
+
+  .column-menu-note {
+    font-size: var(--font-size-xs, 0.75rem);
+  }
+}
+
+// Editing in place: the columns keep fixed widths, so editing a row changes none of them; text
+// wraps inside its cell, and the sort and filter icons wrap under a long label
+.l8c-table table.fixed-layout {
+  table-layout: fixed;
+
+  thead tr.heading-row .heading-cell .heading-content .heading-row-content {
+    flex-wrap: wrap;
+    column-gap: 4px;
+    row-gap: 2px;
+  }
+
+  col.row-actions-column {
+    width: 36px;
+  }
+
+  tbody tr.body-row {
+    td.body-cell,
+    th.body-cell {
+      overflow-wrap: anywhere;
+    }
+
+    td.row-actions-cell,
+    td.group-actions-cell {
+      padding: 4px;
+    }
+  }
+}
+
+// The row in editing: its cells keep 4px above and below and 2px at the sides around the fields
+.l8c-table table tbody tr.body-row {
+  &.editing,
+  &.edit-message-row {
+    cursor: default;
+  }
+
+  &.editing > td.edit-cell:not(.row-actions-cell) {
+    padding: 4px 2px;
+  }
+}
+
+// A cell of a compact table that holds only compact fields, not wrapped in another element, keeps
+// the same 4px and 2px around them, so they get the width of the column and their row the height
+// of the row in editing
+$compact-fields: 'l8c-select, l8c-input, l8c-number-input, l8c-time-picker';
+
+.l8c-table table.compact tbody tr.body-row > .body-cell {
+  &:has(> :is(#{$compact-fields})):not(:has(> :not(#{$compact-fields}))) {
+    padding: 4px 2px;
+  }
+}
+
+// Two fields of one cell stand one above the other, 4px apart; Confirm below them
+.edit-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.edit-confirm {
+  display: flex;
+
+  .align-center > .edit-stack > & {
+    justify-content: center;
+  }
+
+  .align-right > .edit-stack > & {
+    justify-content: flex-end;
+  }
+}
+
+// Edit and the plus each keep a 28px slot, so the buttons line up in every row and group
+.row-actions,
+.group-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.group-actions {
+  justify-content: center;
+}
+
+.edit-slot {
+  display: inline-flex;
+  flex: none;
+  width: 28px;
+}
+
+// The message line: the icon in --error or --warning, the text in --text, never muted
+.edit-message {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--text, #e6e9f2);
+  font-size: var(--font-size-sm, 0.875rem);
+
+  .edit-message-icon {
+    display: inline-flex;
+    flex: none;
+    margin-top: 2px;
+    color: var(--error, #f44336);
+  }
+
+  &[data-tone='warning'] .edit-message-icon {
+    color: var(--warning, #ff9500);
+  }
+}
+
+// Keyboard focus on a checkbox of the panel
+:host ::ng-deep .column-menu-panel .checkbox-input:focus-visible + .checkbox-box {
+  outline: 2px solid var(--primary, #2a7ab8);
+  outline-offset: 2px;
 }

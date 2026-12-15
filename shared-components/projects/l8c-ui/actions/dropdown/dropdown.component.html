@@ -8,6 +8,7 @@
     [style.border-radius]="borderRadius() || null"
     [style.color]="color() || null"
     [style.min-width]="minWidthCss()"
+    [attr.aria-expanded]="open()"
     (click)="toggle()"
     (mouseenter)="onButtonEnter()"
     (mouseleave)="onButtonLeave()"

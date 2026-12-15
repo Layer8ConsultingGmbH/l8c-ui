@@ -1,6 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { L8cTimePickerComponent } from './time-picker.component';
+import { COMPACT_FIELD } from '@l8c/ui/internal';
 import { spyOnConsoleWarn } from '../../testing/console-warn';
 
 @Component({
@@ -88,6 +89,63 @@ describe('L8cTimePickerComponent', () => {
     fixture.detectChanges();
     expect(texts()).toEqual(['02', '07']);
     expect(host.value()).toBe('02:07');
+  });
+
+  describe('typing over a value', () => {
+    function press(key: string): void {
+      const element = document.activeElement as HTMLInputElement;
+      const keydown = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+      element.dispatchEvent(keydown);
+      const start = element.selectionStart ?? element.value.length;
+      const end = element.selectionEnd ?? start;
+      if (!keydown.defaultPrevented && element.value.length - (end - start) < element.maxLength) {
+        element.setRangeText(key, start, end, 'end');
+        element.dispatchEvent(new Event('input'));
+      }
+      fixture.detectChanges();
+    }
+
+    function click(element: HTMLInputElement): void {
+      element.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+      element.focus();
+      const mouseup = new MouseEvent('mouseup', { bubbles: true, cancelable: true });
+      element.dispatchEvent(mouseup);
+      if (!mouseup.defaultPrevented) {
+        element.setSelectionRange(1, 1);
+      }
+    }
+
+    beforeEach(() => {
+      host.value.set('09:00');
+      fixture.detectChanges();
+    });
+
+    it.each([
+      { name: 'a click', focus: () => click(segments()[0]) },
+      { name: 'Tab', focus: () => segments()[0].focus() },
+    ])(
+      'replaces the hours focused by $name and then the minutes after the jump with the digits typed',
+      ({ focus }) => {
+        focus();
+        expect([segments()[0].selectionStart, segments()[0].selectionEnd]).toEqual([0, 2]);
+
+        for (const key of '1030') {
+          press(key);
+        }
+
+        expect(texts()).toEqual(['10', '30']);
+        expect(host.value()).toBe('10:30');
+      },
+    );
+
+    it('starts a full segment anew with a digit typed after a second click put the caret into it', () => {
+      click(segments()[0]);
+      click(segments()[0]);
+      press('2');
+
+      expect(texts()).toEqual(['2', '00']);
+      expect(host.value()).toBe('02:00');
+    });
   });
 
   it('shows a bound value and stays empty for anything else', () => {
@@ -182,5 +240,20 @@ describe('L8cTimePickerComponent', () => {
       expect(options().length).toBe(times);
       expect(warn).toHaveBeenCalledTimes(warnings);
     });
+  });
+});
+
+describe('L8cTimePickerComponent size', () => {
+  it.each([
+    { name: 'is compact in a row that l8c-table edits and in a compact l8c-table', compact: true },
+    { name: 'keeps its size everywhere else', compact: false },
+  ])('$name', ({ compact }) => {
+    TestBed.configureTestingModule({
+      providers: compact ? [{ provide: COMPACT_FIELD, useValue: true }] : [],
+    });
+    const fixture = TestBed.createComponent(L8cTimePickerComponent);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.classList.contains('compact')).toBe(compact);
   });
 });
