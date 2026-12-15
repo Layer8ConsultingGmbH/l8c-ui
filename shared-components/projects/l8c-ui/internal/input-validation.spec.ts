@@ -5,6 +5,7 @@
   isoDateInput,
   numberInput,
   oneOf,
+  optionalFunctionInput,
   optionalNumberInput,
   optionalOneOf,
   optionalStringInput,
@@ -194,6 +195,25 @@ describe('input validation transforms', () => {
     it('drops null and undefined entries with a warning', () => {
       expect(transform(['a', null, undefined, 'b'] as unknown as string[])).toEqual(['a', 'b']);
       expect(warn).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('optionalFunctionInput', () => {
+    const transform = optionalFunctionInput<(row: { day: string }) => string>('l8c-x', 'valueOf');
+
+    it('passes functions through and reads null and undefined as undefined', () => {
+      const valueOf = (row: { day: string }) => row.day;
+
+      expect(transform(valueOf)).toBe(valueOf);
+      expect(transform(null)).toBeUndefined();
+      expect(transform(undefined)).toBeUndefined();
+      expect(warn).not.toHaveBeenCalled();
+    });
+
+    it('ignores strings and objects with a warning', () => {
+      expect(transform('day' as never)).toBeUndefined();
+      expect(transform({ key: 'day' } as never)).toBeUndefined();
+      expect(warn).toHaveBeenCalledTimes(2);
     });
   });
 

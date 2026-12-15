@@ -35,6 +35,13 @@ export interface TableColumn {
   valueTone?: (row: any) => StatusTone | null;
 }
 
+/** Context of the `groupActions` template: the rows of the group and the value they share */
+export interface TableGroupActionsContext<T = any> {
+  $implicit: T[];
+  rows: T[];
+  value: unknown;
+}
+
 export interface PageableData<T> {
   items: T[];
   total: number;

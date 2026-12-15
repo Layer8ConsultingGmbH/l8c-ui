@@ -236,6 +236,23 @@ export function arrayInput<T>(
   };
 }
 
+/** A callback such as a row accessor; anything that is not a function warns and reads as `undefined` */
+export function optionalFunctionInput<F extends (...args: never[]) => unknown>(
+  component: string,
+  name: string,
+): (value: F | null | undefined) => F | undefined {
+  return (value) => {
+    if (value === null || value === undefined) {
+      return undefined;
+    }
+    if (typeof value === 'function') {
+      return value;
+    }
+    warnInvalidInput(component, name, value, 'expected a function, ignoring it');
+    return undefined;
+  };
+}
+
 const CSS_LENGTH =
   /^(auto|inherit|initial|unset|min-content|max-content|fit-content|0|[+]?(\d+\.?\d*|\.\d+)(px|em|rem|%|vw|vh|vmin|vmax|ch|ex|cm|mm|in|pt|pc)|(calc|min|max|clamp|var)\(.+\))$/i;
 
