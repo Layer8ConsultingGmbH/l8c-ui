@@ -765,7 +765,7 @@ export class L8cTableComponent<T = any> {
     const group = part.group;
     return !group || group.rows.length === 0
       ? NEW_ROW_KEY
-      : this.trackByFn(group.start, group.rows[0]);
+      : this.trackByFn(group.firstRowIndex, group.rows[0]);
   }
 
   protected trackItem(item: TableBodyItem<T>, index: number): any {
@@ -789,7 +789,7 @@ export class L8cTableComponent<T = any> {
   }
 
   protected canAddTo(group: TableRowGroup<T> | null): boolean {
-    const rows = group?.actionRows;
+    const rows = group?.rowsForGroupAction;
     if (!group || !rows || rows.length === 0) {
       return false;
     }
@@ -806,7 +806,7 @@ export class L8cTableComponent<T = any> {
 
   protected addTitle(group: TableRowGroup<T>): string {
     return fillTableLabel(this.editText().add, {
-      group: this.groupLabel(group.actionRows ?? group.rows, group.value),
+      group: this.groupLabel(group.rowsForGroupAction ?? group.rows, group.value),
     });
   }
 
@@ -827,7 +827,7 @@ export class L8cTableComponent<T = any> {
   }
 
   protected startAdd(group: TableRowGroup<T>): void {
-    const rows = group.actionRows ?? [];
+    const rows = group.rowsForGroupAction ?? [];
     this.startEditing(() => {
       const dialog = this.editDialog === true;
       this.focusFieldOnStart = !dialog;

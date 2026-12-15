@@ -393,11 +393,7 @@ $grid-color: var(--border-grid, var(--border-strong, rgba(255, 255, 255, 0.36)))
   display: block;
 }
 
-// Sticky header: the header cells stick to the page's scroll area with their opaque --surface,
-// above the actions of the rows and below the overlays of the library. No wrapper scrolls, which
-// would hold the header inside it: clip keeps the rounded corners, and the bordered box grows with
-// a wider table past the right edge of its container, so the page scrolls sideways and the border
-// encloses every column.
+// Sticky header: no wrapper may scroll, it would hold the header, so the box clips and grows
 .l8c-table.l8c-table-sticky-header {
   width: fit-content;
   min-width: 100%;

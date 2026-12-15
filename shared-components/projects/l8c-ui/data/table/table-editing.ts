@@ -65,7 +65,7 @@ export function newTableRowPlace<T>(
     if (merged) {
       return { index, joinsGroup: true };
     }
-    if (group.actionRows) {
+    if (group.rowsForGroupAction) {
       return { index: index + 1, joinsGroup: false };
     }
   }
@@ -89,7 +89,7 @@ export function tableBodyParts<T>(
   const parts: TableBodyPart<T>[] = groups
     ? groups.map((group) => ({
         group,
-        items: group.rows.map((row, offset) => item(row, group.start + offset)),
+        items: group.rows.map((row, offset) => item(row, group.firstRowIndex + offset)),
       }))
     : rows.length > 0
       ? [{ group: null, items: rows.map(item) }]
@@ -116,7 +116,12 @@ export function tableBodyParts<T>(
       if (place.joinsGroup) {
         parts[place.index].items.push(added);
       } else {
-        const group = { value: editing.groupValue, rows: [], start: rows.length, actionRows: null };
+        const group = {
+          value: editing.groupValue,
+          rows: [],
+          firstRowIndex: rows.length,
+          rowsForGroupAction: null,
+        };
         parts.splice(place.index, 0, { group, items: [added] });
       }
     }

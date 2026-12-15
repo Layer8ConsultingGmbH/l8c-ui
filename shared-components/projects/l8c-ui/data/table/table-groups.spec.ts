@@ -19,13 +19,13 @@ describe('groupTableRows', () => {
       groups.map((group) => ({
         value: group.value,
         rows: ids(group.rows),
-        start: group.start,
-        actionRows: ids(group.actionRows),
+        firstRowIndex: group.firstRowIndex,
+        rowsForGroupAction: ids(group.rowsForGroupAction),
       })),
     ).toEqual([
-      { value: 'Mon', rows: [1, 2], start: 0, actionRows: [1, 2] },
-      { value: 'Tue', rows: [3], start: 2, actionRows: [3] },
-      { value: 'Wed', rows: [4], start: 3, actionRows: [4] },
+      { value: 'Mon', rows: [1, 2], firstRowIndex: 0, rowsForGroupAction: [1, 2] },
+      { value: 'Tue', rows: [3], firstRowIndex: 2, rowsForGroupAction: [3] },
+      { value: 'Wed', rows: [4], firstRowIndex: 3, rowsForGroupAction: [4] },
     ]);
   });
 
@@ -45,12 +45,15 @@ describe('groupTableRows', () => {
     const groups = groupTableRows(rows, byDay, false);
 
     expect(
-      groups.map((group) => ({ rows: ids(group.rows), actionRows: ids(group.actionRows) })),
+      groups.map((group) => ({
+        rows: ids(group.rows),
+        rowsForGroupAction: ids(group.rowsForGroupAction),
+      })),
     ).toEqual([
-      { rows: [1], actionRows: [1, 3] },
-      { rows: [2], actionRows: [2, 4] },
-      { rows: [3], actionRows: null },
-      { rows: [4], actionRows: null },
+      { rows: [1], rowsForGroupAction: [1, 3] },
+      { rows: [2], rowsForGroupAction: [2, 4] },
+      { rows: [3], rowsForGroupAction: null },
+      { rows: [4], rowsForGroupAction: null },
     ]);
   });
 

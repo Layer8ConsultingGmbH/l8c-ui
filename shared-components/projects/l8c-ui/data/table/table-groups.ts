@@ -1,10 +1,8 @@
 export interface TableRowGroup<T> {
   value: unknown;
   rows: T[];
-  /** Index of the first row of the group in the shown rows */
-  start: number;
-  /** The rows the group action gets; null leaves the group action cell empty */
-  actionRows: T[] | null;
+  firstRowIndex: number;
+  rowsForGroupAction: T[] | null;
 }
 
 /** Unmerged, every row is a group of its own, and the first row of each value gets the action */
@@ -23,7 +21,7 @@ export function groupTableRows<T>(
         return;
       }
       const groupRows = [row];
-      groups.push({ value, rows: groupRows, start: index, actionRows: groupRows });
+      groups.push({ value, rows: groupRows, firstRowIndex: index, rowsForGroupAction: groupRows });
     });
     return groups;
   }
@@ -33,10 +31,10 @@ export function groupTableRows<T>(
     const earlier = rowsByValue.get(value);
     if (earlier) {
       earlier.push(row);
-      return { value, rows: [row], start: index, actionRows: null };
+      return { value, rows: [row], firstRowIndex: index, rowsForGroupAction: null };
     }
-    const actionRows = [row];
-    rowsByValue.set(value, actionRows);
-    return { value, rows: [row], start: index, actionRows };
+    const rowsForGroupAction = [row];
+    rowsByValue.set(value, rowsForGroupAction);
+    return { value, rows: [row], firstRowIndex: index, rowsForGroupAction };
   });
 }

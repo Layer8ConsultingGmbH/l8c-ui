@@ -106,7 +106,12 @@ describe('table editing', () => {
       );
 
       expect(shape(parts)).toEqual([['3'], ['2'], ['9 editing'], ['1']]);
-      expect(parts[2].group).toEqual({ value: 'Mon', rows: [], start: 3, actionRows: null });
+      expect(parts[2].group).toEqual({
+        value: 'Mon',
+        rows: [],
+        firstRowIndex: 3,
+        rowsForGroupAction: null,
+      });
     });
 
     describe('with placeholder rows', () => {
@@ -184,7 +189,10 @@ describe('table editing', () => {
         );
 
         expect(shape(parts)).toEqual([['9 editing'], ['1'], ['3']]);
-        expect(parts[0].group!.actionRows).toEqual([WITH_PLACEHOLDERS[5], WITH_PLACEHOLDERS[4]]);
+        expect(parts[0].group!.rowsForGroupAction).toEqual([
+          WITH_PLACEHOLDERS[5],
+          WITH_PLACEHOLDERS[4],
+        ]);
       });
 
       it('keeps the placeholder rows while an existing row is in editing', () => {

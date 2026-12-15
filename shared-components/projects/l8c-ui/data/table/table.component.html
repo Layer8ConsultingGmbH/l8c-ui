@@ -328,11 +328,15 @@
 </ng-template>
 
 <ng-template #groupAction let-group>
-  @if (group.actionRows && groupActionsTemplate()) {
+  @if (group.rowsForGroupAction && groupActionsTemplate()) {
     <ng-container
       *ngTemplateOutlet="
         groupActionsTemplate()!;
-        context: { $implicit: group.actionRows, rows: group.actionRows, value: group.value };
+        context: {
+          $implicit: group.rowsForGroupAction,
+          rows: group.rowsForGroupAction,
+          value: group.value,
+        };
         injector: bodyFieldInjector()
       "
     />
