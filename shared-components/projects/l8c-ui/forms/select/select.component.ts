@@ -1,11 +1,18 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  effect,
   forwardRef,
+  inject,
   input,
   model,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { L8cIconComponent } from '@l8c/ui/display/icon';
@@ -18,21 +25,28 @@ import {
   StringInput,
   injectCompactField,
 } from '@l8c/ui/internal';
+import { pickerPanel } from '@l8c/ui/internal/picker';
 
 import { SelectOption } from './select.model';
+import {
+  SELECT_TYPE_AHEAD_MS,
+  SelectTypedText,
+  nextEnabledEntry,
+  scrollTopToReveal,
+  selectEntries,
+  typeAhead,
+  typedEntry,
+} from './select-list';
 
-const STEP_KEYS = [
-  'ArrowUp',
-  'ArrowDown',
-  'ArrowLeft',
-  'ArrowRight',
-  'Home',
-  'End',
-  'PageUp',
-  'PageDown',
-];
+const LIST_HEIGHT = { max: 320, min: 120 };
+const REVEAL_MARGIN = 4;
+let nextId = 0;
 
-/** Native select with label, placeholder and error line, usable as a form control. */
+/**
+ * Select with label, placeholder and error line, usable as a form control. The field is a combobox button
+ * that opens the list of the design system in the top layer, in every browser and on touch devices; the keys
+ * and typed letters drive the list while the focus stays on the field.
+ */
 @Component({
   selector: 'l8c-select',
   imports: [L8cIconComponent],
@@ -53,6 +67,7 @@ export class L8cSelectComponent implements ControlValueAccessor {
   label = input<string | undefined, StringInput>(undefined, {
     transform: optionalStringInput('l8c-select', 'label'),
   });
+  /** Text of the empty field; a field that is not `required` also offers it as the first entry of the list, which clears the value */
   placeholder = input<string | undefined, StringInput>('', {
     transform: stringInput('l8c-select', 'placeholder', ''),
   });
@@ -60,6 +75,7 @@ export class L8cSelectComponent implements ControlValueAccessor {
     transform: arrayInput('l8c-select', 'options'),
   });
   disabled = model<boolean>(false);
+  /** Marks the label and keeps the placeholder out of the list */
   required = input<boolean, BooleanInput>(false, {
     transform: booleanInput('l8c-select', 'required'),
   });
@@ -69,30 +85,64 @@ export class L8cSelectComponent implements ControlValueAccessor {
   ariaLabel = input<string | undefined, StringInput>(undefined, {
     transform: optionalStringInput('l8c-select', 'ariaLabel'),
   });
-  /** Returns to the placeholder after `valueChosen`, or when the focus leaves a value the keys stepped to; no effect without a placeholder */
+  /** Returns to the placeholder after `valueChosen`; no effect without a placeholder */
   resetAfterSelect = input<boolean, BooleanInput>(false, {
     transform: booleanInput('l8c-select', 'resetAfterSelect'),
   });
-  /** Every new value, also each step of the arrow keys or of a typed letter on the closed select */
+  /** Every new value from the list, also `""` of the placeholder entry; not for a pick of the current value */
   valueChange = output<string>();
-  /** A value chosen with a click or Enter, never the placeholder; a step of the keys on the closed select counts only after Enter */
+  /** Every pick in the list, also of the current value; never the placeholder */
   valueChosen = output<string>();
 
-  // Selected per option in the template: a value set on the select before its option exists does not apply
   value = signal<string>('');
   isFocused = signal<boolean>(false);
 
+  private readonly id = `l8c-select-${++nextId}`;
+  protected readonly labelId = `${this.id}-label`;
+  protected readonly listId = `${this.id}-list`;
+  protected readonly errorId = `${this.id}-error`;
+  protected readonly entries = computed(() =>
+    selectEntries(this.options(), this.placeholder() ?? '', this.required()),
+  );
+  protected readonly offersPlaceholder = computed(
+    () => this.entries().length > this.options().length,
+  );
+  protected readonly selectedOption = computed(() =>
+    this.options().find((option) => option.value === this.value()),
+  );
+  protected readonly activeIndex = signal(-1);
+
+  private readonly field = viewChild<ElementRef<HTMLElement>>('field');
+  private readonly trigger = viewChild<ElementRef<HTMLButtonElement>>('trigger');
+  private readonly list = viewChild<ElementRef<HTMLElement>>('list');
+  private readonly host: HTMLElement = inject(ElementRef).nativeElement;
+  private readonly injector = inject(Injector);
+  private readonly popover = pickerPanel({
+    anchor: () => this.field()?.nativeElement,
+    panel: () => this.list()?.nativeElement,
+    trigger: () => this.trigger()?.nativeElement,
+    closed: () => this.activeIndex.set(-1),
+    heightLimits: LIST_HEIGHT,
+  });
+  protected readonly open = this.popover.isOpen;
+  protected readonly activeId = computed(() =>
+    this.open() && this.activeIndex() >= 0 ? this.optionId(this.activeIndex()) : null,
+  );
+
   private onChange: (value: string) => void = () => {};
   private onTouched: () => void = () => {};
-  private stepKeyPressed = false;
-  private unchosenStep = false;
+  private typed: SelectTypedText = { text: '', at: 0 };
 
-  writeValue(value: string): void {
-    const next = value || '';
-    if (next !== this.value()) {
-      this.unchosenStep = false;
-    }
-    this.value.set(next);
+  constructor() {
+    effect(() => {
+      if (this.disabled() && this.open()) {
+        this.popover.close(false);
+      }
+    });
+  }
+
+  writeValue(value: string | null | undefined): void {
+    this.value.set(value ?? '');
   }
 
   registerOnChange(fn: (value: string) => void): void {
@@ -107,65 +157,163 @@ export class L8cSelectComponent implements ControlValueAccessor {
     this.disabled.set(isDisabled);
   }
 
-  onChange_internal(event: Event): void {
-    const target = event.target as HTMLSelectElement;
-    this.value.set(target.value);
-    this.onChange(this.value());
-    this.valueChange.emit(this.value());
+  protected optionId(index: number): string {
+    return `${this.id}-option-${index}`;
+  }
 
-    const stepped = this.stepKeyPressed;
-    this.stepKeyPressed = false;
-    this.unchosenStep = stepped && !this.showsPlaceholder();
-    if (!stepped) {
-      this.choose();
+  protected toggle(): void {
+    if (this.open()) {
+      this.popover.close(true);
+      return;
     }
+    // Safari does not focus a clicked button, and the keys of the open list need the focus on the field
+    this.trigger()?.nativeElement.focus();
+    this.openList();
   }
 
   protected onKeydown(event: KeyboardEvent): void {
-    if (event.altKey || event.ctrlKey || event.metaKey) {
+    if (this.disabled() || event.defaultPrevented) {
       return;
     }
-    if (event.key === 'Enter') {
-      this.stepKeyPressed = false;
-      if (this.unchosenStep && !event.shiftKey) {
-        event.preventDefault();
-        this.unchosenStep = false;
-        this.choose();
-      }
-    } else if (STEP_KEYS.includes(event.key) || (event.key.length === 1 && event.key !== ' ')) {
-      this.stepKeyPressed = true;
-      // Where the keys open the list instead (macOS), no change follows in the same task
-      setTimeout(() => (this.stepKeyPressed = false), 0);
+    if (this.open()) {
+      this.onListKeydown(event);
+      return;
+    }
+    const plain = !event.ctrlKey && !event.metaKey;
+    if ((event.key === 'ArrowDown' && plain) || (event.key === ' ' && plain && !event.altKey)) {
+      event.preventDefault();
+      this.openList();
     }
   }
 
-  onFocus(): void {
+  protected onKeyup(event: KeyboardEvent): void {
+    // Some browsers click a button on the keyup of Space, after its keydown has opened the list or picked
+    if (event.key === ' ') {
+      event.preventDefault();
+    }
+  }
+
+  protected onFocus(): void {
     this.isFocused.set(true);
   }
 
-  onBlur(): void {
+  protected onBlur(event: FocusEvent): void {
     this.isFocused.set(false);
-    this.stepKeyPressed = false;
-    if (this.unchosenStep) {
-      this.unchosenStep = false;
-      if (this.resetAfterSelect() && this.placeholder() && this.value()) {
-        this.backToPlaceholder();
-      }
+    const next = event.relatedTarget as Node | null;
+    if (this.open() && next && !this.host.contains(next)) {
+      this.popover.close(false);
     }
     this.onTouched();
   }
 
-  private showsPlaceholder(): boolean {
-    return !!this.placeholder() && !this.value();
+  protected hover(index: number): void {
+    if (!this.entries()[index]?.disabled) {
+      this.activeIndex.set(index);
+    }
   }
 
-  private choose(): void {
-    if (this.showsPlaceholder()) {
+  protected pick(entry: SelectOption): void {
+    if (entry.disabled) {
       return;
     }
-    this.valueChosen.emit(this.value());
+    this.popover.close(true);
+    if (entry.value !== this.value()) {
+      this.value.set(entry.value);
+      this.onChange(entry.value);
+      this.valueChange.emit(entry.value);
+    }
+    if (entry.value === '' && this.placeholder()) {
+      return;
+    }
+    this.valueChosen.emit(entry.value);
     if (this.resetAfterSelect() && this.placeholder()) {
       setTimeout(() => this.backToPlaceholder(), 0);
+    }
+  }
+
+  private openList(): void {
+    if (this.disabled()) {
+      return;
+    }
+    this.typed = { text: '', at: 0 };
+    this.activeIndex.set(this.entries().findIndex((entry) => entry.value === this.value()));
+    this.popover.open();
+    afterNextRender(() => this.revealActive(), { injector: this.injector });
+  }
+
+  private onListKeydown(event: KeyboardEvent): void {
+    const entries = this.entries();
+    const active = this.activeIndex();
+    switch (event.key) {
+      case 'ArrowDown':
+      case 'ArrowUp': {
+        event.preventDefault();
+        const step = event.key === 'ArrowDown' || active < 0 ? 1 : -1;
+        this.moveTo(nextEnabledEntry(entries, active, step));
+        return;
+      }
+      case 'Home':
+        event.preventDefault();
+        this.moveTo(nextEnabledEntry(entries, -1, 1));
+        return;
+      case 'End':
+        event.preventDefault();
+        this.moveTo(nextEnabledEntry(entries, entries.length, -1));
+        return;
+      case 'Enter':
+        event.preventDefault();
+        if (active >= 0) {
+          this.pick(entries[active]);
+        } else {
+          this.popover.close(true);
+        }
+        return;
+      case 'Escape':
+        event.preventDefault();
+        event.stopPropagation();
+        this.popover.close(true);
+        return;
+      case 'Tab':
+        this.popover.close(false);
+        return;
+      case ' ':
+        event.preventDefault();
+        if (this.typed.text && Date.now() - this.typed.at < SELECT_TYPE_AHEAD_MS) {
+          this.typeLetter(' ');
+        } else if (active >= 0) {
+          this.pick(entries[active]);
+        }
+        return;
+    }
+    if (event.key.length === 1 && !event.altKey && !event.ctrlKey && !event.metaKey) {
+      event.preventDefault();
+      this.typeLetter(event.key);
+    }
+  }
+
+  private typeLetter(key: string): void {
+    this.typed = typeAhead(this.typed, key, Date.now());
+    this.moveTo(typedEntry(this.entries(), this.activeIndex(), this.typed.text));
+  }
+
+  private moveTo(index: number): void {
+    if (index < 0) {
+      return;
+    }
+    this.activeIndex.set(index);
+    this.revealActive();
+  }
+
+  private revealActive(): void {
+    const list = this.list()?.nativeElement;
+    const item = list?.children.item(this.activeIndex());
+    if (list && item) {
+      list.scrollTop = scrollTopToReveal(
+        list.getBoundingClientRect(),
+        item.getBoundingClientRect(),
+        list.scrollTop,
+        REVEAL_MARGIN,
+      );
     }
   }
 

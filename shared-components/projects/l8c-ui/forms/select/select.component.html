@@ -1,44 +1,84 @@
 <div class="select-container">
   @if (label()) {
-    <label class="select-label" [class.required]="required()">
+    <label class="select-label" [id]="labelId" [class.required]="required()">
       {{ label() }}
       @if (required()) {
-        <span class="required-indicator">*</span>
+        <span class="required-indicator" aria-hidden="true">*</span>
       }
     </label>
   }
 
   <div
+    #field
     class="select-wrapper"
-    [class.focused]="isFocused()"
+    [class.focused]="isFocused() || open()"
+    [class.open]="open()"
     [class.error]="error()"
     [class.disabled]="disabled()"
   >
-    <select
-      [disabled]="disabled()"
-      [required]="required()"
-      [attr.aria-label]="ariaLabel() || label()"
-      (change)="onChange_internal($event)"
-      (keydown)="onKeydown($event)"
-      (focus)="onFocus()"
-      (blur)="onBlur()"
+    <button
+      #trigger
+      type="button"
       class="select-field"
+      role="combobox"
+      aria-haspopup="listbox"
+      [class.placeholder]="!selectedOption()"
+      [disabled]="disabled()"
+      [attr.aria-expanded]="open()"
+      [attr.aria-controls]="open() ? listId : null"
+      [attr.aria-activedescendant]="activeId()"
+      [attr.aria-label]="ariaLabel() || null"
+      [attr.aria-labelledby]="ariaLabel() || !label() ? null : labelId"
+      [attr.aria-required]="required() || null"
+      [attr.aria-invalid]="error() ? 'true' : null"
+      [attr.aria-describedby]="error() ? errorId : null"
+      (click)="toggle()"
+      (keydown)="onKeydown($event)"
+      (keyup)="onKeyup($event)"
+      (focus)="onFocus()"
+      (blur)="onBlur($event)"
     >
-      @if (placeholder()) {
-        <option value="" [selected]="!value()">{{ placeholder() }}</option>
-      }
-      @for (option of options(); track option.value) {
-        <option [value]="option.value" [selected]="option.value === value()">
-          {{ option.label }}
-        </option>
-      }
-    </select>
+      <span class="select-value">{{ selectedOption()?.label ?? placeholder() }}</span>
+    </button>
     <div class="select-icon">
       <l8c-icon [name]="'chevron-down'"></l8c-icon>
     </div>
   </div>
 
+  @if (open()) {
+    <ul
+      #list
+      class="select-list"
+      popover="manual"
+      role="listbox"
+      tabindex="-1"
+      [id]="listId"
+      [attr.aria-label]="ariaLabel() || null"
+      [attr.aria-labelledby]="ariaLabel() || !label() ? null : labelId"
+      (mousedown)="$event.preventDefault()"
+    >
+      @for (entry of entries(); track entry.value; let index = $index) {
+        <li
+          class="select-option"
+          role="option"
+          [id]="optionId(index)"
+          [class.active]="index === activeIndex()"
+          [class.placeholder]="index === 0 && offersPlaceholder()"
+          [attr.aria-selected]="entry.value === value()"
+          [attr.aria-disabled]="entry.disabled || null"
+          (mousemove)="hover(index)"
+          (click)="pick(entry)"
+        >
+          <span class="option-label">{{ entry.label }}</span>
+          @if (entry.value === value()) {
+            <l8c-icon class="option-check" [name]="'check'" [size]="16" />
+          }
+        </li>
+      }
+    </ul>
+  }
+
   @if (error()) {
-    <span class="error-message">{{ error() }}</span>
+    <span class="error-message" [id]="errorId">{{ error() }}</span>
   }
 </div>

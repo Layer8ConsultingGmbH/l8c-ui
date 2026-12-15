@@ -938,6 +938,7 @@ export class L8cTableComponent<T = any> {
     const target = event.target as HTMLElement;
     const isField =
       target instanceof HTMLSelectElement ||
+      target.getAttribute('role') === 'combobox' ||
       (target instanceof HTMLInputElement && !NO_FIELD_INPUT_TYPES.includes(target.type));
     const modified = event.shiftKey || event.altKey || event.ctrlKey || event.metaKey;
     if (event.key === 'Enter' && isField && !modified) {

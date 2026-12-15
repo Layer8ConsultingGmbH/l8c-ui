@@ -1,27 +1,56 @@
 ﻿import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { L8cSelectComponent } from './select.component';
 import { COMPACT_FIELD } from '@l8c/ui/internal';
 import { SelectOption } from './select.model';
 import { spyOnConsoleWarn } from '../../testing/console-warn';
 
+const OPTIONS: SelectOption[] = [
+  { value: 'cp', label: 'Customer portal' },
+  { value: 'cs', label: 'Customer survey' },
+  { value: 'gl', label: 'Go-live' },
+  { value: 'in', label: 'Internal', disabled: true },
+  { value: 'wr', label: 'Website relaunch' },
+];
+
 describe('L8cSelectComponent', () => {
   let component: L8cSelectComponent;
   let fixture: ComponentFixture<L8cSelectComponent>;
+  let changed: string[];
+  let chosen: string[];
+  let formValues: string[];
 
-  const options: SelectOption[] = [
-    { value: 'de', label: 'German' },
-    { value: 'en', label: 'English' },
-  ];
+  const field = (): HTMLButtonElement => fixture.nativeElement.querySelector('[role="combobox"]');
+  const list = (): HTMLElement | null => fixture.nativeElement.querySelector('[role="listbox"]');
+  const entries = (): HTMLElement[] =>
+    Array.from(fixture.nativeElement.querySelectorAll('[role="option"]'));
+  const labels = (): string[] => entries().map((entry) => entry.textContent!.trim());
+  const active = (): string | null => {
+    const id = field().getAttribute('aria-activedescendant');
+    return id ? document.getElementById(id)!.textContent!.trim() : null;
+  };
+  const selected = (): string[] =>
+    entries()
+      .filter((entry) => entry.getAttribute('aria-selected') === 'true')
+      .map((entry) => entry.textContent!.trim());
 
-  function selectElement(): HTMLSelectElement {
-    return fixture.nativeElement.querySelector('select');
+  function set(inputs: Record<string, unknown>): void {
+    for (const [name, value] of Object.entries(inputs)) {
+      fixture.componentRef.setInput(name, value);
+    }
+    fixture.detectChanges();
   }
 
-  function selectValue(value: string) {
-    selectElement().value = value;
-    selectElement().dispatchEvent(new Event('change'));
+  function press(key: string, init: KeyboardEventInit = {}): KeyboardEvent {
+    const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init });
+    field().dispatchEvent(event);
+    fixture.detectChanges();
+    return event;
+  }
+
+  function open(): void {
+    field().click();
     fixture.detectChanges();
   }
 
@@ -29,160 +58,553 @@ describe('L8cSelectComponent', () => {
     return new Promise((resolve) => setTimeout(resolve, 0));
   }
 
-  function press(key: string, init: KeyboardEventInit = {}): KeyboardEvent {
-    const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init });
-    selectElement().dispatchEvent(event);
-    return event;
-  }
-
-  function step(key: string, value: string): void {
-    press(key);
-    selectValue(value);
-  }
-
-  function leave(): void {
-    selectElement().dispatchEvent(new Event('blur'));
-    fixture.detectChanges();
-  }
-
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [L8cSelectComponent],
-    }).compileComponents();
-
+    await TestBed.configureTestingModule({ imports: [L8cSelectComponent] }).compileComponents();
     fixture = TestBed.createComponent(L8cSelectComponent);
     component = fixture.componentInstance;
-    fixture.componentRef.setInput('options', options);
+    changed = [];
+    chosen = [];
+    formValues = [];
+    component.valueChange.subscribe((value) => changed.push(value));
+    component.valueChosen.subscribe((value) => chosen.push(value));
+    component.registerOnChange((value: string) => formValues.push(value));
+    document.body.appendChild(fixture.nativeElement);
+    fixture.componentRef.setInput('options', OPTIONS);
     fixture.detectChanges();
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
+  afterEach(() => {
+    fixture.nativeElement.remove();
+    vi.restoreAllMocks();
   });
 
-  it('should render label and required indicator', () => {
-    fixture.componentRef.setInput('label', 'Language');
-    fixture.componentRef.setInput('required', true);
-    fixture.detectChanges();
+  describe('closed field', () => {
+    it('is a combobox button that opens a listbox and is collapsed', () => {
+      expect(fixture.nativeElement.querySelector('select')).toBeNull();
+      expect(field().tagName).toBe('BUTTON');
+      expect(field().type).toBe('button');
+      expect(field().getAttribute('aria-haspopup')).toBe('listbox');
+      expect(field().getAttribute('aria-expanded')).toBe('false');
+      expect(field().hasAttribute('aria-controls')).toBe(false);
+      expect(list()).toBeNull();
+    });
 
-    const label = fixture.nativeElement.querySelector('.select-label');
-    expect(label.textContent).toContain('Language');
-    expect(fixture.nativeElement.querySelector('.required-indicator')).toBeTruthy();
+    it('shows the label of the value, or the muted placeholder', () => {
+      set({ placeholder: 'Choose project' });
+      expect(field().textContent!.trim()).toBe('Choose project');
+      expect(field().classList).toContain('placeholder');
+
+      component.writeValue('gl');
+      fixture.detectChanges();
+
+      expect(field().textContent!.trim()).toBe('Go-live');
+      expect(field().classList).not.toContain('placeholder');
+    });
+
+    it('renders the label with a required indicator hidden from screen readers and names the field by it', () => {
+      set({ label: 'Project', required: true });
+
+      const label: HTMLElement = fixture.nativeElement.querySelector('.select-label');
+      expect(label.textContent).toContain('Project');
+      expect(label.querySelector('.required-indicator')!.getAttribute('aria-hidden')).toBe('true');
+      expect(field().getAttribute('aria-labelledby')).toBe(label.id);
+      expect(field().hasAttribute('aria-label')).toBe(false);
+      expect(field().getAttribute('aria-required')).toBe('true');
+    });
+
+    it('names the list like the field', () => {
+      set({ label: 'Project' });
+      open();
+
+      expect(list()!.getAttribute('aria-labelledby')).toBe(field().getAttribute('aria-labelledby'));
+
+      set({ ariaLabel: 'Project on Mon' });
+
+      expect(list()!.getAttribute('aria-label')).toBe('Project on Mon');
+      expect(list()!.hasAttribute('aria-labelledby')).toBe(false);
+    });
+
+    it('takes its name from ariaLabel before the label', () => {
+      set({ label: 'Project', ariaLabel: 'Project on Mon' });
+
+      expect(field().getAttribute('aria-label')).toBe('Project on Mon');
+      expect(field().hasAttribute('aria-labelledby')).toBe(false);
+    });
+
+    it('shows the error, marks the field invalid and describes it with the error', () => {
+      set({ error: 'Choose a project' });
+
+      const error: HTMLElement = fixture.nativeElement.querySelector('.error-message');
+      expect(error.textContent!.trim()).toBe('Choose a project');
+      expect(field().getAttribute('aria-invalid')).toBe('true');
+      expect(field().getAttribute('aria-describedby')).toBe(error.id);
+    });
   });
 
-  it('should render all options plus the placeholder option', () => {
-    fixture.componentRef.setInput('placeholder', 'Choose...');
-    fixture.detectChanges();
+  describe('opening', () => {
+    it('opens the list on a click, as wide as the field and at least 200px, and closes it on a second click', () => {
+      open();
 
-    const optionElements = fixture.nativeElement.querySelectorAll('option');
-    expect(optionElements.length).toBe(3);
-    expect(optionElements[0].textContent.trim()).toBe('Choose...');
-    expect(optionElements[1].textContent.trim()).toBe('German');
+      expect(field().getAttribute('aria-expanded')).toBe('true');
+      expect(field().getAttribute('aria-controls')).toBe(list()!.id);
+      expect(list()!.getAttribute('popover')).toBe('manual');
+      expect(getComputedStyle(list()!).minWidth).toBe('200px');
+      expect(list()!.style.maxHeight).toBe('320px');
+      expect(labels()).toEqual(OPTIONS.map((option) => option.label));
+
+      open();
+
+      expect(list()).toBeNull();
+      expect(field().getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('takes the focus with the click that opens the list', () => {
+      open();
+
+      expect(document.activeElement).toBe(field());
+    });
+
+    it.each([
+      { name: 'ArrowDown', key: 'ArrowDown', init: {} },
+      { name: 'Alt+ArrowDown', key: 'ArrowDown', init: { altKey: true } },
+      { name: 'Space', key: ' ', init: {} },
+    ])('opens the list on $name and keeps the key', ({ key, init }) => {
+      const event = press(key, init);
+
+      expect(event.defaultPrevented).toBe(true);
+      expect(list()).not.toBeNull();
+    });
+
+    it.each(['ArrowUp', 'Home', 'End', 'PageDown', 'g'])(
+      'does nothing on %s on the closed field and changes no value',
+      (key) => {
+        const event = press(key);
+
+        expect(event.defaultPrevented).toBe(false);
+        expect(list()).toBeNull();
+        expect(changed).toEqual([]);
+      },
+    );
+
+    it('leaves Enter on the closed field to the button, whose click opens the list', () => {
+      expect(press('Enter').defaultPrevented).toBe(false);
+      expect(list()).toBeNull();
+    });
+
+    it('keeps the click of Space on its keyup', () => {
+      const keyup = new KeyboardEvent('keyup', { key: ' ', bubbles: true, cancelable: true });
+      field().dispatchEvent(keyup);
+
+      expect(keyup.defaultPrevented).toBe(true);
+    });
+
+    it('does not open while disabled and closes when it becomes disabled', () => {
+      open();
+      component.setDisabledState(true);
+      fixture.detectChanges();
+
+      expect(list()).toBeNull();
+      expect(field().disabled).toBe(true);
+
+      press('ArrowDown');
+
+      expect(list()).toBeNull();
+    });
   });
 
-  it('should emit valueChange and call the registered onChange on selection', () => {
-    let emitted: string | undefined;
-    let cvaValue: string | undefined;
-    component.valueChange.subscribe((value) => (emitted = value));
-    component.registerOnChange((value: string) => (cvaValue = value));
+  describe('placeholder', () => {
+    it.each([
+      {
+        name: 'keeps the placeholder of a required field out of the list',
+        inputs: { placeholder: 'Choose project', required: true },
+        first: 'Customer portal',
+      },
+      {
+        name: 'offers the placeholder of an optional field as the first entry',
+        inputs: { placeholder: 'No project' },
+        first: 'No project',
+      },
+      { name: 'offers no empty entry without a placeholder', inputs: {}, first: 'Customer portal' },
+    ])('$name', ({ inputs, first }) => {
+      set(inputs);
+      open();
 
-    selectValue('en');
+      expect(labels()[0]).toBe(first);
+    });
 
-    expect(emitted).toBe('en');
-    expect(cvaValue).toBe('en');
-    expect(component.value()).toBe('en');
+    it('clears the value with the placeholder entry, reports it as a change and never as a choice', () => {
+      set({ placeholder: 'No project' });
+      component.writeValue('gl');
+      open();
+
+      entries()[0].click();
+      fixture.detectChanges();
+
+      expect(component.value()).toBe('');
+      expect(changed).toEqual(['']);
+      expect(formValues).toEqual(['']);
+      expect(chosen).toEqual([]);
+      expect(field().textContent!.trim()).toBe('No project');
+    });
+
+    it('marks the placeholder entry muted and selected while the value is empty', () => {
+      set({ placeholder: 'No project' });
+      open();
+
+      expect(entries()[0].classList).toContain('placeholder');
+      expect(selected()).toEqual(['No project']);
+      expect(entries()[0].querySelector('.option-check')).not.toBeNull();
+    });
   });
 
-  it.each([
-    {
-      name: 'should keep the selection when a placeholder exists',
-      inputs: { placeholder: 'Choose...' },
-    },
-    { name: 'should keep the selection when no placeholder exists', inputs: {} },
-    {
-      name: 'should keep the selection with resetAfterSelect but no placeholder',
-      inputs: { resetAfterSelect: true },
-    },
-  ])('$name', async ({ inputs }) => {
-    let cvaValue: string | undefined;
-    component.registerOnChange((value: string) => (cvaValue = value));
-    for (const [name, value] of Object.entries(inputs)) {
-      fixture.componentRef.setInput(name, value);
-    }
-    fixture.detectChanges();
+  describe('active entry', () => {
+    it.each([
+      {
+        name: 'none without a value',
+        inputs: { placeholder: 'Choose', required: true },
+        value: '',
+        result: null,
+      },
+      { name: 'the selected entry with a value', inputs: {}, value: 'gl', result: 'Go-live' },
+      {
+        name: 'the placeholder entry in an optional field without a value',
+        inputs: { placeholder: 'No project' },
+        value: '',
+        result: 'No project',
+      },
+    ])('is $name when the list opens', ({ inputs, value, result }) => {
+      set(inputs);
+      component.writeValue(value);
+      open();
 
-    selectValue('en');
-    await nextTask();
-    fixture.detectChanges();
+      expect(active()).toBe(result);
+    });
 
-    expect(component.value()).toBe('en');
-    expect(cvaValue).toBe('en');
-    expect(selectElement().value).toBe('en');
+    it('marks the active entry for the look and the selected one with aria-selected and a check', () => {
+      component.writeValue('gl');
+      open();
+      press('ArrowDown');
+
+      expect(fixture.nativeElement.querySelector('.select-option.active').textContent.trim()).toBe(
+        'Website relaunch',
+      );
+      expect(selected()).toEqual(['Go-live']);
+      expect(entries().map((entry) => !!entry.querySelector('.option-check'))).toEqual([
+        false,
+        false,
+        true,
+        false,
+        false,
+      ]);
+      expect(entries()[3].getAttribute('aria-disabled')).toBe('true');
+    });
+
+    it('follows a move of the pointer, but not onto a disabled entry', () => {
+      open();
+
+      entries()[1].dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
+      fixture.detectChanges();
+      expect(active()).toBe('Customer survey');
+
+      entries()[3].dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
+      fixture.detectChanges();
+      expect(active()).toBe('Customer survey');
+    });
   });
 
-  it('should select a value outside a form', () => {
-    selectValue('en');
+  describe('keys in the open list', () => {
+    it.each([
+      {
+        name: 'ArrowDown without an active entry goes to the first',
+        value: '',
+        keys: ['ArrowDown'],
+        result: 'Customer portal',
+      },
+      {
+        name: 'ArrowUp without an active entry goes to the first',
+        value: '',
+        keys: ['ArrowUp'],
+        result: 'Customer portal',
+      },
+      {
+        name: 'ArrowDown skips a disabled entry',
+        value: 'gl',
+        keys: ['ArrowDown'],
+        result: 'Website relaunch',
+      },
+      {
+        name: 'ArrowDown stops at the last entry',
+        value: 'wr',
+        keys: ['ArrowDown'],
+        result: 'Website relaunch',
+      },
+      { name: 'ArrowUp moves up', value: 'gl', keys: ['ArrowUp'], result: 'Customer survey' },
+      {
+        name: 'ArrowUp stops at the first entry',
+        value: 'cp',
+        keys: ['ArrowUp'],
+        result: 'Customer portal',
+      },
+      {
+        name: 'Home goes to the first entry',
+        value: 'wr',
+        keys: ['Home'],
+        result: 'Customer portal',
+      },
+      {
+        name: 'End goes to the last entry',
+        value: 'cp',
+        keys: ['End'],
+        result: 'Website relaunch',
+      },
+    ])('$name', ({ value, keys, result }) => {
+      component.writeValue(value);
+      open();
 
-    expect(component.value()).toBe('en');
+      const events = keys.map((key) => press(key));
+
+      expect(active()).toBe(result);
+      expect(events.every((event) => event.defaultPrevented)).toBe(true);
+    });
+
+    it.each([
+      { name: 'Enter', key: 'Enter' },
+      { name: 'Space', key: ' ' },
+    ])('picks the active entry with $name, closes and leaves the focus on the field', ({ key }) => {
+      field().focus();
+      press('ArrowDown');
+      press('ArrowDown');
+
+      const event = press(key);
+
+      expect(event.defaultPrevented).toBe(true);
+      expect(list()).toBeNull();
+      expect(component.value()).toBe('cp');
+      expect(changed).toEqual(['cp']);
+      expect(formValues).toEqual(['cp']);
+      expect(chosen).toEqual(['cp']);
+      expect(document.activeElement).toBe(field());
+    });
+
+    it('closes without a change on Enter without an active entry and keeps the Enter', () => {
+      open();
+
+      expect(press('Enter').defaultPrevented).toBe(true);
+      expect(list()).toBeNull();
+      expect(changed).toEqual([]);
+      expect(chosen).toEqual([]);
+    });
+
+    it('closes only the list on Escape, without a change, and keeps the key from everything around it', () => {
+      const around = vi.fn();
+      field().focus();
+      component.writeValue('gl');
+      open();
+      press('ArrowDown');
+      document.body.addEventListener('keydown', around);
+
+      const event = press('Escape');
+      document.body.removeEventListener('keydown', around);
+
+      expect(event.defaultPrevented).toBe(true);
+      expect(around).not.toHaveBeenCalled();
+      expect(list()).toBeNull();
+      expect(component.value()).toBe('gl');
+      expect(changed).toEqual([]);
+      expect(document.activeElement).toBe(field());
+    });
+
+    it('closes without a change on Tab and lets the focus move on', () => {
+      component.writeValue('gl');
+      open();
+      press('ArrowDown');
+
+      const event = press('Tab');
+
+      expect(event.defaultPrevented).toBe(false);
+      expect(list()).toBeNull();
+      expect(changed).toEqual([]);
+    });
+
+    it('leaves a key that the app handled before it', () => {
+      open();
+      fixture.nativeElement.addEventListener('keydown', (event: Event) => event.preventDefault(), {
+        capture: true,
+        once: true,
+      });
+
+      press('Enter');
+
+      expect(list()).not.toBeNull();
+    });
+  });
+
+  describe('typed letters', () => {
+    let now: number;
+
+    beforeEach(() => {
+      now = 10_000;
+      vi.spyOn(Date, 'now').mockImplementation(() => now);
+      open();
+    });
+
+    const type = (key: string, after = 100): KeyboardEvent => {
+      now += after;
+      return press(key);
+    };
+
+    it('jump to the entry that starts with them and form a prefix within one second', () => {
+      expect(type('c').defaultPrevented).toBe(true);
+      expect(active()).toBe('Customer portal');
+
+      type('u');
+      type('s');
+      type('t');
+      type('o');
+      type('m');
+      type('e');
+      type('r');
+      type(' ');
+      type('s');
+
+      expect(active()).toBe('Customer survey');
+      expect(list()).not.toBeNull();
+    });
+
+    it('move on to the next entry when the same letter comes again', () => {
+      type('c');
+      type('c');
+
+      expect(active()).toBe('Customer survey');
+    });
+
+    it('start a new prefix after one second', () => {
+      type('g');
+      type('c', 1000);
+
+      expect(active()).toBe('Customer portal');
+    });
+
+    it('let Space pick once the typing has paused', () => {
+      type('g');
+      type(' ', 1000);
+
+      expect(list()).toBeNull();
+      expect(chosen).toEqual(['gl']);
+    });
+
+    it('ignore a letter with Ctrl', () => {
+      expect(type('c', 100).defaultPrevented).toBe(true);
+      const event = press('a', { ctrlKey: true });
+
+      expect(event.defaultPrevented).toBe(false);
+      expect(active()).toBe('Customer portal');
+    });
+  });
+
+  describe('pointer', () => {
+    it('picks an entry with a click and keeps the focus on the field', () => {
+      field().focus();
+      open();
+      const mousedown = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+      entries()[2].dispatchEvent(mousedown);
+
+      entries()[2].click();
+      fixture.detectChanges();
+
+      expect(mousedown.defaultPrevented).toBe(true);
+      expect(component.value()).toBe('gl');
+      expect(chosen).toEqual(['gl']);
+      expect(list()).toBeNull();
+      expect(document.activeElement).toBe(field());
+    });
+
+    it('does not pick a disabled entry', () => {
+      open();
+
+      entries()[3].click();
+      fixture.detectChanges();
+
+      expect(list()).not.toBeNull();
+      expect(changed).toEqual([]);
+      expect(chosen).toEqual([]);
+    });
+
+    it('closes without a change on a press outside', () => {
+      open();
+
+      document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+      fixture.detectChanges();
+
+      expect(list()).toBeNull();
+      expect(changed).toEqual([]);
+    });
+  });
+
+  describe('a choice', () => {
+    it('reports a pick of the value the field has as a choice, not as a change', () => {
+      component.writeValue('gl');
+      open();
+
+      press('Enter');
+
+      expect(changed).toEqual([]);
+      expect(formValues).toEqual([]);
+      expect(chosen).toEqual(['gl']);
+    });
+
+    it('closes the list before it reports, so a dialog that a choice opens keeps the focus', () => {
+      const dialogButton = document.createElement('button');
+      document.body.appendChild(dialogButton);
+      component.valueChosen.subscribe(() => dialogButton.focus());
+      field().focus();
+      open();
+      press('ArrowDown');
+
+      press('Enter');
+
+      expect(chosen).toEqual(['cp']);
+      expect(document.activeElement).toBe(dialogButton);
+      dialogButton.remove();
+    });
+
+    it('reports a value of an empty option as a choice when there is no placeholder', () => {
+      set({ options: [{ value: '', label: 'Every team' }, ...OPTIONS] });
+      component.writeValue('gl');
+      open();
+
+      entries()[0].click();
+
+      expect(changed).toEqual(['']);
+      expect(chosen).toEqual(['']);
+    });
   });
 
   describe('resetAfterSelect', () => {
-    function addPicker(): { changed: string[]; chosen: string[]; cvaValues: string[] } {
-      const changed: string[] = [];
-      const chosen: string[] = [];
-      const cvaValues: string[] = [];
-      component.valueChange.subscribe((value) => changed.push(value));
-      component.valueChosen.subscribe((value) => chosen.push(value));
-      component.registerOnChange((value: string) => cvaValues.push(value));
-      fixture.componentRef.setInput('placeholder', 'Add language...');
-      fixture.componentRef.setInput('resetAfterSelect', true);
-      fixture.detectChanges();
-      return { changed, chosen, cvaValues };
-    }
-
-    it('reports the selection, then returns to the placeholder', async () => {
-      const { changed, cvaValues } = addPicker();
-
-      selectValue('en');
-      expect(component.value()).toBe('en');
+    it('reports the choice, then returns to the placeholder', async () => {
+      set({ placeholder: 'Add member', resetAfterSelect: true });
+      open();
+      entries()[2].click();
+      expect(component.value()).toBe('cs');
 
       await nextTask();
       fixture.detectChanges();
 
-      expect(changed).toEqual(['en']);
-      expect(cvaValues).toEqual(['en', '']);
-      expect(component.value()).toBe('');
-      expect(selectElement().value).toBe('');
+      expect(changed).toEqual(['cs']);
+      expect(chosen).toEqual(['cs']);
+      expect(formValues).toEqual(['cs', '']);
+      expect(field().textContent!.trim()).toBe('Add member');
     });
 
-    it('keeps a value the keys stepped to until Enter chooses it, then returns to the placeholder', async () => {
-      const { chosen, cvaValues } = addPicker();
+    it('keeps the choice without a placeholder', async () => {
+      set({ resetAfterSelect: true });
+      open();
+      entries()[1].click();
 
-      step('ArrowDown', 'de');
-      step('ArrowDown', 'en');
       await nextTask();
-      fixture.detectChanges();
 
-      expect(selectElement().value).toBe('en');
-
-      press('Enter');
-      await nextTask();
-      fixture.detectChanges();
-
-      expect(chosen).toEqual(['en']);
-      expect(cvaValues).toEqual(['de', 'en', '']);
-      expect(selectElement().value).toBe('');
-    });
-
-    it('returns to the placeholder without a choice when the focus leaves a value the keys stepped to', () => {
-      const { chosen, cvaValues } = addPicker();
-
-      step('ArrowDown', 'de');
-      leave();
-
-      expect(chosen).toEqual([]);
-      expect(cvaValues).toEqual(['de', '']);
-      expect(selectElement().value).toBe('');
+      expect(component.value()).toBe('cs');
+      expect(formValues).toEqual(['cs']);
     });
 
     it('reads a bare resetAfterSelect attribute', () => {
@@ -191,241 +613,134 @@ describe('L8cSelectComponent', () => {
     });
   });
 
-  describe('valueChosen', () => {
-    let changed: string[];
-    let chosen: string[];
+  describe('focus', () => {
+    it('tracks the focus and reports touched when it leaves', () => {
+      let touched = false;
+      component.registerOnTouched(() => (touched = true));
 
-    beforeEach(() => {
-      changed = [];
-      chosen = [];
-      component.valueChange.subscribe((value) => changed.push(value));
-      component.valueChosen.subscribe((value) => chosen.push(value));
-    });
-
-    it('reports a value chosen in the open list', () => {
-      selectValue('en');
-
-      expect(changed).toEqual(['en']);
-      expect(chosen).toEqual(['en']);
-    });
-
-    it.each(['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft', 'Home', 'End', 'PageDown', 'e'])(
-      'reports a step with %s on the closed select as a change only',
-      (key) => {
-        step(key, 'en');
-
-        expect(changed).toEqual(['en']);
-        expect(chosen).toEqual([]);
-      },
-    );
-
-    it('chooses the value the keys stepped to with Enter, which goes no further, and leaves the next Enter alone', () => {
-      step('ArrowDown', 'de');
-      step('ArrowDown', 'en');
-
-      const enter = press('Enter');
-      const next = press('Enter');
-
-      expect(changed).toEqual(['de', 'en']);
-      expect(chosen).toEqual(['en']);
-      expect(enter.defaultPrevented).toBe(true);
-      expect(next.defaultPrevented).toBe(false);
-    });
-
-    it('chooses nothing with Enter after the keys stepped back to the placeholder, and lets that Enter go on', () => {
-      fixture.componentRef.setInput('placeholder', 'Choose...');
+      field().dispatchEvent(new FocusEvent('focus'));
       fixture.detectChanges();
+      expect(component.isFocused()).toBe(true);
+      expect(fixture.nativeElement.querySelector('.select-wrapper').classList).toContain('focused');
 
-      step('ArrowDown', 'de');
-      step('ArrowUp', '');
-
-      const enter = press('Enter');
-
-      expect(changed).toEqual(['de', '']);
-      expect(chosen).toEqual([]);
-      expect(enter.defaultPrevented).toBe(false);
-    });
-
-    it('reports no choice of the placeholder in the open list', () => {
-      fixture.componentRef.setInput('placeholder', 'Choose...');
+      field().dispatchEvent(new FocusEvent('blur'));
       fixture.detectChanges();
-
-      selectValue('en');
-      selectValue('');
-
-      expect(changed).toEqual(['en', '']);
-      expect(chosen).toEqual(['en']);
+      expect(component.isFocused()).toBe(false);
+      expect(touched).toBe(true);
     });
 
-    it.each([
-      { name: 'Shift+Enter', init: { shiftKey: true } },
-      { name: 'Ctrl+Enter', init: { ctrlKey: true } },
-    ])('does not choose the value the keys stepped to with $name', ({ init }) => {
-      step('ArrowDown', 'en');
+    it('closes the list without a change when the focus moves to another control', () => {
+      const other = document.createElement('input');
+      document.body.appendChild(other);
+      open();
 
-      const enter = press('Enter', init);
+      field().dispatchEvent(new FocusEvent('blur', { relatedTarget: other }));
+      fixture.detectChanges();
+      other.remove();
 
-      expect(chosen).toEqual([]);
-      expect(enter.defaultPrevented).toBe(false);
+      expect(list()).toBeNull();
+      expect(changed).toEqual([]);
+    });
+  });
+
+  describe('value', () => {
+    it('shows a value written before its option arrives once the option is there', () => {
+      set({ options: [], placeholder: 'Choose project' });
+      component.writeValue('wr');
+      fixture.detectChanges();
+      expect(field().textContent!.trim()).toBe('Choose project');
+
+      set({ options: OPTIONS });
+
+      expect(field().textContent!.trim()).toBe('Website relaunch');
     });
 
-    it.each([
-      { name: 'Alt+ArrowDown', key: 'ArrowDown', init: { altKey: true } },
-      { name: 'F4', key: 'F4', init: {} },
-      { name: 'Space', key: ' ', init: {} },
-    ])('reports a value chosen in the list that $name opened', ({ key, init }) => {
-      press(key, init);
-      selectValue('en');
+    it('reads null as the empty value', () => {
+      component.writeValue('cs');
+      component.writeValue(null);
 
-      expect(chosen).toEqual(['en']);
-    });
-
-    it('reports a value chosen in a list that an arrow key opened instead of stepping', async () => {
-      press('ArrowDown');
-      await nextTask();
-      selectValue('en');
-
-      expect(chosen).toEqual(['en']);
-    });
-
-    it('does not choose a value the keys stepped to once the focus left it', () => {
-      step('ArrowDown', 'en');
-      leave();
-
-      const enter = press('Enter');
-
-      expect(chosen).toEqual([]);
-      expect(enter.defaultPrevented).toBe(false);
-      expect(component.value()).toBe('en');
-    });
-
-    it.each([
-      {
-        name: 'keeps a value the keys stepped to that the app writes back unchanged',
-        written: 'en',
-        result: ['en'],
-      },
-      {
-        name: 'drops a value the keys stepped to that the app writes over',
-        written: 'de',
-        result: [],
-      },
-    ])('$name', ({ written, result }) => {
-      step('ArrowDown', 'en');
-      component.writeValue(written);
-
-      press('Enter');
-
-      expect(chosen).toEqual(result);
+      expect(component.value()).toBe('');
     });
   });
 
   describe('in a reactive form', () => {
     @Component({
       imports: [L8cSelectComponent, ReactiveFormsModule],
-      template: `<l8c-select
-        [formControl]="control"
-        [options]="options"
-        placeholder="Choose..."
-      />`,
+      template: `<l8c-select [formControl]="control" [options]="options" placeholder="Choose" />`,
     })
-    class HostComponent {
+    class ReactiveHostComponent {
       readonly control = new FormControl('');
-      readonly options = options;
+      readonly options = OPTIONS;
     }
 
-    it('keeps the chosen value in the control and shows the placeholder only without one', async () => {
-      const host = TestBed.createComponent(HostComponent);
+    it('keeps the chosen value in the control and shows the value the control sets', () => {
+      const host = TestBed.createComponent(ReactiveHostComponent);
       host.detectChanges();
-      const select: HTMLSelectElement = host.nativeElement.querySelector('select');
-      expect(select.value).toBe('');
-      expect(select.selectedOptions[0].textContent?.trim()).toBe('Choose...');
+      const combobox: HTMLButtonElement = host.nativeElement.querySelector('[role="combobox"]');
 
-      select.value = 'de';
-      select.dispatchEvent(new Event('change'));
-      await nextTask();
+      combobox.click();
+      host.detectChanges();
+      host.nativeElement.querySelectorAll('[role="option"]')[3].click();
       host.detectChanges();
 
-      expect(host.componentInstance.control.value).toBe('de');
-      expect(select.value).toBe('de');
+      expect(host.componentInstance.control.value).toBe('gl');
+      expect(combobox.textContent!.trim()).toBe('Go-live');
 
       host.componentInstance.control.setValue('');
       host.detectChanges();
-      expect(select.selectedOptions[0].textContent?.trim()).toBe('Choose...');
+      expect(combobox.textContent!.trim()).toBe('Choose');
+
+      host.componentInstance.control.disable();
+      host.detectChanges();
+      expect(combobox.disabled).toBe(true);
     });
   });
 
-  it('should apply a value written before the options arrive', () => {
-    fixture.componentRef.setInput('options', []);
-    fixture.detectChanges();
-    component.writeValue('en');
-    fixture.detectChanges();
+  describe('with ngModel', () => {
+    @Component({
+      imports: [L8cSelectComponent, FormsModule],
+      template: `<l8c-select [(ngModel)]="value" [options]="options" required />`,
+    })
+    class NgModelHostComponent {
+      value = 'cs';
+      readonly options = OPTIONS;
+    }
 
-    fixture.componentRef.setInput('options', options);
-    fixture.detectChanges();
+    it('shows the bound value and writes a pick back', async () => {
+      const host = TestBed.createComponent(NgModelHostComponent);
+      host.detectChanges();
+      await host.whenStable();
+      host.detectChanges();
+      const combobox: HTMLButtonElement = host.nativeElement.querySelector('[role="combobox"]');
+      expect(combobox.textContent!.trim()).toBe('Customer survey');
 
-    expect(selectElement().value).toBe('en');
+      combobox.click();
+      host.detectChanges();
+      host.nativeElement.querySelectorAll('[role="option"]')[4].click();
+
+      expect(host.componentInstance.value).toBe('wr');
+    });
   });
 
-  it('should update the value via writeValue', () => {
-    component.writeValue('de');
-    expect(component.value()).toBe('de');
-
-    component.writeValue(null as unknown as string);
-    expect(component.value()).toBe('');
-  });
-
-  it('should disable the select via setDisabledState', () => {
-    component.setDisabledState(true);
-    fixture.detectChanges();
-
-    expect(selectElement().disabled).toBe(true);
-    expect(component.disabled()).toBe(true);
-  });
-
-  it('should track focus state and call onTouched on blur', () => {
-    let touched = false;
-    component.registerOnTouched(() => (touched = true));
-
-    selectElement().dispatchEvent(new Event('focus'));
-    fixture.detectChanges();
-    expect(component.isFocused()).toBe(true);
-
-    selectElement().dispatchEvent(new Event('blur'));
-    fixture.detectChanges();
-    expect(component.isFocused()).toBe(false);
-    expect(touched).toBe(true);
-  });
-
-  it('should show the error message', () => {
-    fixture.componentRef.setInput('error', 'Required field');
-    fixture.detectChanges();
-
-    const error = fixture.nativeElement.querySelector('.error-message');
-    expect(error.textContent.trim()).toBe('Required field');
-  });
   describe('input validation', () => {
     const warn = spyOnConsoleWarn();
 
-    it('renders no options for a non-array and drops empty entries', () => {
-      fixture.componentRef.setInput('options', 'de,en' as unknown as SelectOption[]);
-      fixture.detectChanges();
-      expect(fixture.nativeElement.querySelectorAll('option').length).toBe(0);
+    it('lists no options for a non-array and drops empty entries', () => {
+      set({ options: 'de,en' as unknown as SelectOption[] });
+      open();
+      expect(entries().length).toBe(0);
 
-      fixture.componentRef.setInput('options', [options[0], null] as unknown as SelectOption[]);
-      fixture.detectChanges();
-      expect(fixture.nativeElement.querySelectorAll('option').length).toBe(1);
+      set({ options: [OPTIONS[0], null] as unknown as SelectOption[] });
+      expect(entries().length).toBe(1);
       expect(warn).toHaveBeenCalledTimes(2);
     });
 
     it('reads a bare required attribute and rejects other text', () => {
-      fixture.componentRef.setInput('required', '');
-      fixture.detectChanges();
-      expect(selectElement().required).toBe(true);
+      set({ required: '' });
+      expect(field().getAttribute('aria-required')).toBe('true');
 
-      fixture.componentRef.setInput('required', 'nope');
-      fixture.detectChanges();
-      expect(selectElement().required).toBe(false);
+      set({ required: 'nope' });
+      expect(field().hasAttribute('aria-required')).toBe(false);
       expect(warn).toHaveBeenCalledTimes(1);
     });
   });

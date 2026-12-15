@@ -1,3 +1,5 @@
+@use '../../styles/picker';
+
 .select-container {
   display: flex;
   flex-direction: column;
@@ -55,34 +57,40 @@
   }
 }
 
+// A button in the box of the native select it replaced; its line keeps the field 39px high with the
+// border at 16px text. The placeholder is muted
 .select-field {
+  display: block;
   width: 100%;
+  margin: 0;
   padding: 0.5rem 2.5rem 0.5rem 1rem;
   border: none;
   background: transparent;
   color: var(--text);
+  font-family: inherit;
   font-size: var(--font-size-base, 1rem);
+  font-weight: var(--font-weight-normal, 400);
+  line-height: calc(1em + 5px);
+  text-align: left;
   outline: none;
   cursor: pointer;
-  appearance: none;
   box-sizing: border-box;
-  font-family: inherit;
 
-  option {
-    background: var(--surface-2, #0f1726);
-    color: var(--text);
-    padding: 8px;
+  &.placeholder {
+    color: var(--text-muted);
   }
 
   &:disabled {
     cursor: default;
   }
+}
 
-  // The placeholder option reads muted
-  &:invalid,
-  option[value=''] {
-    color: var(--text-muted);
-  }
+.select-value {
+  display: block;
+  min-height: 1lh;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .select-icon {
@@ -98,6 +106,7 @@
   width: 1.25rem;
   height: 1.25rem;
   line-height: 0;
+  transition: transform var(--transition-fast, 0.15s);
 
   ::ng-deep l8c-icon {
     display: block;
@@ -110,6 +119,76 @@
     width: 100%;
     height: 100%;
   }
+}
+
+// The chevron points up while the list is open
+.select-wrapper.open .select-icon {
+  transform: translateY(-50%) rotate(180deg);
+}
+
+// The list of the design system in the top layer: as wide as the field and at least 200px, at most
+// 320px high with its border, less in a small window; it takes nothing from a cell, a dialog or a
+// page around it
+.select-list {
+  @include picker.panel;
+  min-width: 200px;
+  max-height: 320px;
+  padding: 4px;
+  list-style: none;
+  overflow-x: hidden;
+  overflow-y: auto;
+  font-weight: var(--font-weight-normal, 400);
+  line-height: var(--line-height-normal, 1.5);
+  text-align: left;
+  white-space: normal;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+// The active entry (pointer or keys) has the light primary fill with a line inside its rounded
+// corners; the selected one is semibold with a check in the primary color
+.select-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm, 4px);
+  color: var(--text);
+  font-size: var(--font-size-sm, 0.875rem);
+  cursor: pointer;
+
+  &.placeholder {
+    color: var(--text-muted);
+  }
+
+  &.active {
+    background: var(--text-hover, rgba(42, 122, 184, 0.1));
+    outline: 1px solid var(--text-hover-border, rgba(42, 122, 184, 0.45));
+    outline-offset: -1px;
+  }
+
+  &[aria-selected='true'] {
+    font-weight: var(--font-weight-semibold, 600);
+  }
+
+  &[aria-disabled='true'] {
+    color: var(--text-faint, #5b6678);
+    cursor: default;
+  }
+}
+
+.option-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.option-check {
+  display: flex;
+  flex-shrink: 0;
+  color: var(--primary);
 }
 
 .error-message {

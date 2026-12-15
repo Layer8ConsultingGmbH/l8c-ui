@@ -1883,6 +1883,15 @@ describe('L8cTableComponent row editing', () => {
   const editButton = (id: number): HTMLButtonElement => query(`[data-edit="${id}"] button`);
   const addButton = (day: string): HTMLButtonElement => query(`[data-add="${day}"] button`);
   const editing = (selector = ''): HTMLElement => query(`tr.editing ${selector}`.trim());
+  const typeField = (): HTMLButtonElement => query('tr.editing [role="combobox"]');
+  const chooseType = async (label: string): Promise<void> => {
+    typeField().click();
+    host.detectChanges();
+    all('tr.editing [role="option"]')
+      .find((option) => option.textContent!.trim() === label)!
+      .click();
+    await settle();
+  };
   const confirmButton = (): HTMLButtonElement => query('.edit-confirm button');
   const liveRegion = (): HTMLElement => query('.table-container > [role="status"]');
   const question = (): HTMLDialogElement => query('l8c-confirm-dialog dialog');
@@ -1997,7 +2006,7 @@ describe('L8cTableComponent row editing', () => {
     expect(editing().getAttribute('data-index')).toBe('0');
     const [type, time, hours, note, status, actions] = all('tr.editing > td');
     expect(editing('th').textContent!.trim()).toBe('Mon');
-    expect(type.querySelector('select')!.value).toBe('Project');
+    expect(type.querySelector('[role="combobox"]')!.textContent!.trim()).toBe('Project');
     expect(
       Array.from(time.querySelectorAll<HTMLInputElement>('.edit-stack input.segment')).map(
         (segment) => segment.value,
@@ -2043,7 +2052,12 @@ describe('L8cTableComponent row editing', () => {
   });
 
   it.each([
-    { name: 'Enter in a field confirms', key: 'Enter', field: 'select', event: 'confirm 1' },
+    {
+      name: 'Enter in a field confirms',
+      key: 'Enter',
+      field: '[role="combobox"]',
+      event: 'confirm 1',
+    },
     {
       name: 'Enter in a time field confirms',
       key: 'Enter',
@@ -2064,7 +2078,7 @@ describe('L8cTableComponent row editing', () => {
     },
   ])('$name and puts the focus back on Edit', async ({ key, field, event }) => {
     await click(editButton(1));
-    expect(document.activeElement).toBe(editing('select'));
+    expect(document.activeElement).toBe(typeField());
 
     const pressed = press(editing(field), key);
 
@@ -2076,7 +2090,7 @@ describe('L8cTableComponent row editing', () => {
 
   it.each([
     { name: 'Shift+Enter in a field', field: 'l8c-input input', init: { shiftKey: true } },
-    { name: 'Ctrl+Enter in a field', field: 'select', init: { ctrlKey: true } },
+    { name: 'Ctrl+Enter in a field', field: '[role="combobox"]', init: { ctrlKey: true } },
     { name: 'Enter on a button', field: '.clock-button', init: {} },
   ])('should do nothing on $name', async ({ field, init }) => {
     await click(editButton(1));
@@ -2097,21 +2111,29 @@ describe('L8cTableComponent row editing', () => {
     expect(app.events).toEqual(['edit 1']);
   });
 
-  it('should leave the Enter with which l8c-select chooses a value the keys stepped to and confirm on the next Enter', async () => {
+  it('should leave Enter and Escape in the open list of l8c-select to the list and confirm with Enter on its closed field', async () => {
     await click(editButton(1));
-    const type = editing('select') as HTMLSelectElement;
-    press(type, 'ArrowDown');
-    type.value = 'Training';
-    type.dispatchEvent(new Event('change'));
-    await settle();
 
-    const choosing = press(editing('select'), 'Enter');
+    expect(press(typeField(), 'ArrowDown').defaultPrevented).toBe(true);
+    press(typeField(), 'ArrowDown');
+    const choosing = press(typeField(), 'Enter');
+    await settle();
 
     expect(choosing.defaultPrevented).toBe(true);
     expect(app.events).toEqual(['edit 1']);
     expect(app.draft()!.type).toBe('Training');
+    expect(editing('[role="listbox"]')).toBeNull();
 
-    const confirming = press(editing('select'), 'Enter');
+    press(typeField(), ' ');
+    expect(editing('[role="listbox"]')).not.toBeNull();
+    const closing = press(typeField(), 'Escape');
+
+    expect(closing.defaultPrevented).toBe(true);
+    expect(editing('[role="listbox"]')).toBeNull();
+    expect(app.events).toEqual(['edit 1']);
+    expect(document.activeElement).toBe(typeField());
+
+    const confirming = press(typeField(), 'Enter');
 
     expect(confirming.defaultPrevented).toBe(true);
     expect(app.events).toEqual(['edit 1', 'confirm 1']);
@@ -2188,7 +2210,7 @@ describe('L8cTableComponent row editing', () => {
       expect(query('.group-actions-cell').getAttribute('rowspan')).toBe('3');
       expect(confirmButton().disabled).toBe(!canConfirm);
 
-      press(editing('select'), 'Enter');
+      press(typeField(), 'Enter');
 
       expect(app.events).toEqual(canConfirm ? ['edit 1', 'confirm 1'] : ['edit 1']);
     },
@@ -2229,12 +2251,15 @@ describe('L8cTableComponent row editing', () => {
     expect(rows[2].hasAttribute('data-index')).toBe(false);
     expect(query('tbody th').getAttribute('rowspan')).toBe('3');
     expect(query('.group-actions-cell').getAttribute('rowspan')).toBe('3');
-    expect(editing('select').getAttribute('aria-label')).toBe('Type on Mon');
-    expect(editing('select').querySelectorAll('option').length).toBe(3);
+    expect(typeField().getAttribute('aria-label')).toBe('Type on Mon');
     expect(query('[data-add="Mon"]')).toBeNull();
     expect(all('.group-actions .edit-slot').length).toBe(2);
     expect(editing('.edit-slot l8c-button').title).toBe('Discard changes to new row in Mon');
-    expect(document.activeElement).toBe(editing('select'));
+    expect(document.activeElement).toBe(typeField());
+
+    await click(typeField());
+
+    expect(all('tr.editing [role="option"]').length).toBe(3);
   });
 
   it('should show no message and keep Confirm off while the new row equals its start values, also once a value is changed back', async () => {
@@ -2272,7 +2297,7 @@ describe('L8cTableComponent row editing', () => {
     expect(liveRegion().textContent!.trim()).toBe('Warning: No project on Mon');
     expect(confirmButton().disabled).toBe(true);
 
-    press(editing('select'), 'Enter');
+    press(typeField(), 'Enter');
     await click(editButton(3));
 
     expect(question().hasAttribute('open')).toBe(false);
@@ -2290,14 +2315,12 @@ describe('L8cTableComponent row editing', () => {
       }
       await update(() => app.message.set({ tone: 'warning', text: 'No time yet' }));
       await click(addButton('Mon'));
-      const type = editing('select') as HTMLSelectElement;
+      const type = typeField();
 
-      type.value = 'Training';
-      type.dispatchEvent(new Event('change'));
-      await settle();
+      await chooseType('Training');
 
       expect(app.draft()).toEqual({ ...EMPTY_ENTRY, id: 10, day: 'Mon', type: 'Training' });
-      expect(editing('select')).toBe(type);
+      expect(typeField()).toBe(type);
       expect(document.activeElement).toBe(type);
       expect(query('.edit-message-row')).toBeNull();
       expect(confirmButton().disabled).toBe(true);
@@ -2349,7 +2372,7 @@ describe('L8cTableComponent row editing', () => {
         expect(pressInOtherRows()).toEqual([false, false, false, false, false]);
         expect(app.events).toEqual(['edit 2']);
 
-        const inRowInEditingEvent = press(editing('select'), key);
+        const inRowInEditingEvent = press(editing('l8c-input input'), key);
 
         expect(inRowInEditingEvent.defaultPrevented).toBe(inRowInEditing !== null);
         expect(app.events).toEqual(inRowInEditing ? ['edit 2', inRowInEditing] : ['edit 2']);
@@ -2362,7 +2385,7 @@ describe('L8cTableComponent row editing', () => {
       const rows = all('tbody:last-of-type tr');
       expect(rows.length).toBe(2);
       expect(rows[1]).toBe(editing());
-      expect((editing('select') as HTMLSelectElement).value).toBe('Training');
+      expect(typeField().textContent!.trim()).toBe('Training');
       expect(document.activeElement).toBe(editing('l8c-time-picker input'));
       expect(query('.edit-message-row')).toBeNull();
       expect(confirmButton().disabled).toBe(true);
@@ -2385,7 +2408,7 @@ describe('L8cTableComponent row editing', () => {
         events: ['edit 1'],
         draft: { ...WEEK[0], note: 'Changed' },
         startValue: '',
-        focus: () => editing('select'),
+        focus: () => typeField(),
       },
       {
         answer: 'Discard changes',
@@ -2463,7 +2486,7 @@ describe('L8cTableComponent row editing', () => {
       expect(editing('th').hasAttribute('rowspan')).toBe(false);
       expect(editing('.group-actions-cell').textContent!.trim()).toBe('Book Wed');
       expect(startField()).toBeNull();
-      expect((editing('select') as HTMLSelectElement).value).toBe('Training');
+      expect(typeField().textContent!.trim()).toBe('Training');
       expect(editing('.edit-slot l8c-button').title).toBe('Discard changes to new row in Wed');
       expect(query('.edit-message-row')).toBeNull();
       expect(confirmButton().disabled).toBe(true);
@@ -2543,9 +2566,9 @@ describe('L8cTableComponent row editing', () => {
 
       expect(app.events).toEqual(['add to Wed with 1 rows']);
       expect(lastGroupRows()).toEqual([editing()]);
-      expect(document.activeElement).toBe(editing('select'));
+      expect(document.activeElement).toBe(typeField());
 
-      press(editing('select'), 'Escape');
+      press(typeField(), 'Escape');
       await settle();
 
       expect(startField()).not.toBeNull();
@@ -2564,7 +2587,7 @@ describe('L8cTableComponent row editing', () => {
       expect(startField()).not.toBeNull();
       expect(query('tr[data-index="4"] .start-type')).not.toBeNull();
 
-      press(editing('select'), 'Escape');
+      press(typeField(), 'Escape');
       await settle();
       await chooseTraining();
 
@@ -2592,20 +2615,13 @@ describe('L8cTableComponent row editing', () => {
   });
 
   describe('a choice in a new row that opens a dialog of the app', () => {
-    const choose = async (type: string): Promise<void> => {
-      const field = editing('select') as HTMLSelectElement;
-      field.value = type;
-      field.dispatchEvent(new Event('change'));
-      await settle();
-    };
-
     beforeEach(async () => {
       await click(addButton('Mon'));
-      await choose('Training');
+      await chooseType('Training');
     });
 
     it('should drop the row without changes and run the callback of the app at once', async () => {
-      await choose('Vacation');
+      await chooseType('Vacation');
 
       expect(question().hasAttribute('open')).toBe(false);
       expect(app.events).toEqual(['add to Mon with 2 rows', 'discard 10', 'dialog for Mon']);
@@ -2618,7 +2634,7 @@ describe('L8cTableComponent row editing', () => {
         events: ['add to Mon with 2 rows'],
         draft: { ...EMPTY_ENTRY, id: 10, day: 'Mon', type: 'Training', note: 'Lunch' },
         type: 'Training',
-        focus: () => editing('select'),
+        focus: () => typeField(),
       },
       {
         answer: 'Discard changes',
@@ -2632,7 +2648,7 @@ describe('L8cTableComponent row editing', () => {
       async ({ answer, events, draft, type, focus }) => {
         await update(() => app.set({ note: 'Lunch' }));
 
-        await choose('Vacation');
+        await chooseType('Vacation');
 
         expect(question().hasAttribute('open')).toBe(true);
         expect(app.events).toEqual(['add to Mon with 2 rows']);
@@ -2641,7 +2657,7 @@ describe('L8cTableComponent row editing', () => {
 
         expect(app.events).toEqual(events);
         expect(app.draft()).toEqual(draft);
-        expect((editing('select') as HTMLSelectElement | null)?.value).toBe(type);
+        expect(typeField()?.textContent?.trim()).toBe(type);
         expect(document.activeElement).toBe(focus());
       },
     );
@@ -2650,7 +2666,7 @@ describe('L8cTableComponent row editing', () => {
   it('should put the focus back on the plus when the new row is discarded', async () => {
     await click(addButton('Tue'));
 
-    press(editing('select'), 'Escape');
+    press(typeField(), 'Escape');
 
     expect(app.events).toEqual(['add to Tue with 1 rows', 'discard 9']);
     expect(document.activeElement).toBe(addButton('Tue'));
@@ -2700,7 +2716,7 @@ describe('L8cTableComponent row editing', () => {
       expect(app.events).toEqual(events);
       expect(editing().getAttribute('data-index')).toBe(editingIndex);
       expect(app.draft()!.note).toBe(note);
-      expect(document.activeElement).toBe(editing('select'));
+      expect(document.activeElement).toBe(typeField());
     },
   );
 
