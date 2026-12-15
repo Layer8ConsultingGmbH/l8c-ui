@@ -78,6 +78,10 @@ export class L8cButtonComponent implements AfterViewChecked {
   active = input<boolean, BooleanInput>(false, { transform: booleanInput('l8c-button', 'active') });
   /** Fully rounded ends; an icon-only button becomes round. Only the shape changes */
   pill = input<boolean, BooleanInput>(false, { transform: booleanInput('l8c-button', 'pill') });
+  /** Soft shadow in the accent color under the button, kept on hover; none while disabled */
+  raised = input<boolean, BooleanInput>(false, {
+    transform: booleanInput('l8c-button', 'raised'),
+  });
   ariaLabel = input<string | undefined, StringInput>(undefined, {
     transform: optionalStringInput('l8c-button', 'ariaLabel'),
   });
