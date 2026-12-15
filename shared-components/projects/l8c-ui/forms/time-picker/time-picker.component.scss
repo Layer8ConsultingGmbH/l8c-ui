@@ -70,6 +70,8 @@
   padding: 4px;
 }
 
+// The look of the options of the design system, as in the list of l8c-select: hover in the light
+// primary fill, the selected time semibold in the stronger fill with a primary border
 .time-option {
   display: block;
   width: 100%;
@@ -81,12 +83,12 @@
   font-family: var(--font-family);
   font-size: var(--font-size-sm, 0.875rem);
   font-variant-numeric: tabular-nums;
-  text-align: left;
+  text-align: center;
   cursor: pointer;
   outline: none;
 
   &:hover {
-    background: var(--surface-2);
+    background: var(--text-hover, rgba(42, 122, 184, 0.1));
   }
 
   &:focus-visible {
@@ -94,8 +96,9 @@
   }
 
   &.selected {
-    background: var(--primary);
-    color: var(--on-primary, #ffffff);
+    background: var(--text-active, rgba(42, 122, 184, 0.16));
+    border-color: var(--text-active-border, var(--primary));
+    font-weight: var(--font-weight-semibold, 600);
   }
 }
 
