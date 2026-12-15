@@ -79,6 +79,75 @@ describe('picker popover', () => {
     expect(panel.style.left).toBe(`${PANEL_GAP}px`);
   });
 
+  describe('with height limits', () => {
+    const limits = { max: 320, min: 120 };
+
+    function content(height: number): void {
+      Object.defineProperty(panel, 'scrollHeight', { configurable: true, value: height - 2 });
+      Object.defineProperty(panel, 'offsetHeight', { configurable: true, value: height });
+      Object.defineProperty(panel, 'clientHeight', { configurable: true, value: height - 2 });
+    }
+
+    it.each([
+      {
+        name: 'keeps the limit where the content fits below',
+        viewport: 800,
+        field: { top: 100, bottom: 136 },
+        height: 200,
+        placement: 'below',
+        top: 136 + PANEL_GAP,
+        maxHeight: 320,
+      },
+      {
+        name: 'opens above with the limited height of a long content where there is more room',
+        viewport: 800,
+        field: { top: 600, bottom: 636 },
+        height: 1000,
+        placement: 'above',
+        top: 600 - PANEL_GAP - 320,
+        maxHeight: 320,
+      },
+      {
+        name: 'fits the room of the larger side where neither side has room for the limit',
+        viewport: 300,
+        field: { top: 140, bottom: 176 },
+        height: 1000,
+        placement: 'above',
+        top: PANEL_GAP,
+        maxHeight: 140 - 2 * PANEL_GAP,
+      },
+      {
+        name: 'keeps the least height in a very small viewport',
+        viewport: 250,
+        field: { top: 100, bottom: 136 },
+        height: 1000,
+        placement: 'below',
+        top: 136 + PANEL_GAP,
+        maxHeight: 120,
+      },
+    ])('$name', ({ viewport, field, height, placement, top, maxHeight }) => {
+      vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(viewport);
+      rect(anchor, { ...field, left: 200, width: 120 });
+      rect(panel, { width: 200, height: Math.min(height, 320) });
+      content(height);
+
+      positionPanel(anchor, panel, limits);
+
+      expect(panel.dataset['placement']).toBe(placement);
+      expect(panel.style.top).toBe(`${top}px`);
+      expect(panel.style.maxHeight).toBe(`${maxHeight}px`);
+    });
+
+    it('sets no height without limits', () => {
+      rect(anchor, { top: 100, bottom: 136, left: 200, width: 260 });
+      rect(panel, { width: 284, height: 320 });
+
+      positionPanel(anchor, panel);
+
+      expect(panel.style.maxHeight).toBe('');
+    });
+  });
+
   it('shows the popover when the browser supports it and tolerates a failure', () => {
     const show = vi.fn();
     (panel as HTMLElement & { showPopover: () => void }).showPopover = show;

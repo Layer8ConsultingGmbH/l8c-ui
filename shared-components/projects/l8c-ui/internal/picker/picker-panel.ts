@@ -8,7 +8,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { showPanel } from './picker-popover';
+import { PanelHeightLimits, showPanel } from './picker-popover';
 
 export interface PickerPanelElements {
   /** The element the panel sits at and is as wide as */
@@ -18,6 +18,8 @@ export interface PickerPanelElements {
   trigger: () => HTMLElement | undefined;
   /** Runs after every closing, also after a click outside */
   closed?: () => void;
+  /** For a panel whose content scrolls, see `positionPanel` */
+  heightLimits?: PanelHeightLimits;
 }
 
 export interface PickerPanel {
@@ -61,7 +63,7 @@ export function pickerPanel(elements: PickerPanelElements): PickerPanel {
           const anchor = elements.anchor();
           const panel = elements.panel();
           if (anchor && panel && isOpen()) {
-            stopFollowing = showPanel(anchor, panel);
+            stopFollowing = showPanel(anchor, panel, elements.heightLimits);
           }
         },
         { injector },

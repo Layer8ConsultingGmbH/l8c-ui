@@ -1,8 +1,18 @@
 /** Space between the field and the panel, and to the viewport edges */
 export const PANEL_GAP = 6;
 
-/** Places `panel` below `anchor`, or above when there is more room, as wide as the anchor and inside the viewport */
-export function positionPanel(anchor: HTMLElement, panel: HTMLElement): void {
+/** Heights in px of a panel whose content scrolls: `max` with its border, and `min` where neither side of the anchor has room for all of it */
+export interface PanelHeightLimits {
+  max: number;
+  min: number;
+}
+
+/** Places `panel` below `anchor`, or above when there is more room, as wide as the anchor and inside the viewport; `limits` set its `max-height` */
+export function positionPanel(
+  anchor: HTMLElement,
+  panel: HTMLElement,
+  limits?: PanelHeightLimits,
+): void {
   const field = anchor.getBoundingClientRect();
   panel.style.width = `${Math.round(field.width)}px`;
   const size = panel.getBoundingClientRect();
@@ -11,9 +21,19 @@ export function positionPanel(anchor: HTMLElement, panel: HTMLElement): void {
 
   const spaceBelow = viewportHeight - field.bottom - PANEL_GAP;
   const spaceAbove = field.top - PANEL_GAP;
-  const above = size.height > spaceBelow && spaceAbove > spaceBelow;
+  const needed = limits
+    ? Math.min(limits.max, panel.scrollHeight + panel.offsetHeight - panel.clientHeight)
+    : size.height;
+  const above = needed > spaceBelow && spaceAbove > spaceBelow;
+  let height = size.height;
+  if (limits) {
+    const room = Math.floor((above ? spaceAbove : spaceBelow) - PANEL_GAP);
+    const maxHeight = needed <= room ? limits.max : Math.max(limits.min, room);
+    panel.style.maxHeight = `${maxHeight}px`;
+    height = Math.min(needed, maxHeight);
+  }
   const top = above
-    ? Math.max(PANEL_GAP, field.top - PANEL_GAP - size.height)
+    ? Math.max(PANEL_GAP, field.top - PANEL_GAP - height)
     : field.bottom + PANEL_GAP;
   const maxLeft = Math.max(PANEL_GAP, viewportWidth - size.width - PANEL_GAP);
   const left = Math.min(Math.max(PANEL_GAP, field.left), maxLeft);
@@ -24,7 +44,11 @@ export function positionPanel(anchor: HTMLElement, panel: HTMLElement): void {
 }
 
 /** Shows `panel` in the top layer at `anchor` and follows scroll and resize; returns the function that stops following */
-export function showPanel(anchor: HTMLElement, panel: HTMLElement): () => void {
+export function showPanel(
+  anchor: HTMLElement,
+  panel: HTMLElement,
+  limits?: PanelHeightLimits,
+): () => void {
   if (typeof panel.showPopover === 'function') {
     try {
       panel.showPopover();
@@ -32,9 +56,9 @@ export function showPanel(anchor: HTMLElement, panel: HTMLElement): () => void {
       // Already shown or not connected: the position below still applies
     }
   }
-  positionPanel(anchor, panel);
+  positionPanel(anchor, panel, limits);
 
-  const follow = (): void => positionPanel(anchor, panel);
+  const follow = (): void => positionPanel(anchor, panel, limits);
   // Capture catches scrolling of any ancestor, not only the window
   document.addEventListener('scroll', follow, true);
   window.addEventListener('resize', follow);
