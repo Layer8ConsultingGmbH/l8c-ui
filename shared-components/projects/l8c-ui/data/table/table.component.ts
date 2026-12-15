@@ -38,7 +38,6 @@ import {
   optionalFunctionInput,
   optionalStringInput,
   stringInput,
-  warnInvalidInput,
   type BooleanInput,
   type CssLengthInput,
   type NumberInput,
@@ -58,11 +57,19 @@ const NO_FIELD_INPUT_TYPES = ['button', 'submit', 'reset', 'file', 'image'];
 import type { StatusTone } from '@l8c/ui/feedback/status';
 
 import {
+  columnStateInput,
+  editMessageInput,
+  editRowInput,
+  labelsInput,
+  rowsChoiceInput,
+  withLabels,
+} from './table-inputs';
+
+import {
   CellBadge,
   CellType,
   ColumnSort,
   PageableData,
-  TABLE_EDIT_MESSAGE_TONES,
   TableAddRowRequest,
   TableColumn,
   TableColumnMenuLabels,
@@ -111,90 +118,6 @@ function setStyleProperty(element: HTMLElement, name: string, value: string): vo
 
 function keyOfRow(row: unknown): string {
   return String((row as { id?: unknown } | null)?.id ?? '');
-}
-
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function columnStateInput(value: TableColumnState | null | undefined): TableColumnState | null {
-  if (value === null || value === undefined) {
-    return null;
-  }
-  if (!isPlainObject(value) || !Array.isArray(value.order) || !Array.isArray(value.hidden)) {
-    warnInvalidInput(
-      C,
-      'columnState',
-      value,
-      'expected { order, hidden }, using the default columns',
-    );
-    return null;
-  }
-  return value;
-}
-
-function labelsInput<L extends object>(
-  name: string,
-): (value: Partial<L> | null | undefined) => Partial<L> | null {
-  return (value) => {
-    if (value === null || value === undefined) {
-      return null;
-    }
-    if (!isPlainObject(value)) {
-      warnInvalidInput(C, name, value, 'expected an object of texts, using the defaults');
-      return null;
-    }
-    return value;
-  };
-}
-
-function withLabels<L extends object>(defaults: L, given: Partial<L> | null): L {
-  const labels = { ...defaults };
-  for (const [name, text] of Object.entries(given ?? {})) {
-    if (name in labels && typeof text === 'string') {
-      (labels as Record<string, string>)[name] = text;
-    }
-  }
-  return labels;
-}
-
-function editRowInput<T>(value: T | null | undefined): T | null {
-  if (value === null || value === undefined) {
-    return null;
-  }
-  if (!isPlainObject(value)) {
-    warnInvalidInput(C, 'editRow', value, 'expected a row object, editing no row');
-    return null;
-  }
-  return value;
-}
-
-function editMessageInput(value: TableEditMessage | null | undefined): TableEditMessage | null {
-  if (value === null || value === undefined) {
-    return null;
-  }
-  const valid =
-    isPlainObject(value) &&
-    TABLE_EDIT_MESSAGE_TONES.includes(value.tone) &&
-    typeof value.text === 'string' &&
-    (value.evenIfEmpty === undefined || typeof value.evenIfEmpty === 'boolean');
-  if (!valid) {
-    warnInvalidInput(
-      C,
-      'editMessage',
-      value,
-      'expected { tone: "error" | "warning", text, evenIfEmpty?: boolean }, showing no message',
-    );
-    return null;
-  }
-  return value;
-}
-
-function rowsChoiceInput<F extends (...args: never[]) => boolean>(
-  name: string,
-): (value: F | BooleanInput) => F | boolean {
-  const toBoolean = booleanInput(C, name);
-  return (value) => (typeof value === 'function' ? value : toBoolean(value));
 }
 
 const STATUS_TONES: Record<string, StatusTone> = {

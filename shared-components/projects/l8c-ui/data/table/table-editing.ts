@@ -51,10 +51,7 @@ export function sameTableRowValues(a: object, b: object): boolean {
   return [...keys].every((key) => Object.is(first[key], second[key]));
 }
 
-/**
- * Where a new row goes: at the end of the last group of its value, after the row with the group
- * action of its value while the groups are dissolved, else into a group of its own at the end
- */
+/** Where a new row goes: after the last row of its group value, else into a group of its own at the end */
 export function newTableRowPlace<T>(
   groups: readonly TableRowGroup<T>[],
   value: unknown,
@@ -75,11 +72,7 @@ export function newTableRowPlace<T>(
   return { index: groups.length, joinsGroup: false };
 }
 
-/**
- * The body by `tbody`: the rows, the new row in editing and the message line under the row in
- * editing. A new row hides the rows of its group value that `isPlaceholder` picks and stands in
- * the place of the first of them.
- */
+/** The body by `tbody`: rows, the new row in place of its group's placeholder rows, and the message line */
 export function tableBodyParts<T>(
   rows: readonly T[],
   groups: readonly TableRowGroup<T>[] | null,
