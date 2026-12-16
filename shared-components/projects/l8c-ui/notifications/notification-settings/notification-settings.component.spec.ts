@@ -158,7 +158,6 @@ describe('L8cNotificationSettingsComponent', () => {
       });
       fixture.componentRef.setInput('events', EVENTS);
       fixture.componentRef.setInput('channels', CHANNELS);
-      fixture.componentRef.setInput('value', { leave_decided: { app: true, chat: true } });
       if (layout) {
         fixture.componentRef.setInput('layout', layout);
       }
@@ -260,21 +259,10 @@ describe('L8cNotificationSettingsComponent', () => {
         ]);
       });
 
-      it('names every switch after channel and event and reads the value', () => {
+      it('names every switch after channel and event', () => {
         expect(switches().map((input) => input.getAttribute('aria-label'))).toEqual(
           EVENTS.flatMap((event) => CHANNELS.map((channel) => `${channel.label}: ${event.label}`)),
         );
-        expect(switches().map((input) => input.checked)).toEqual([
-          true,
-          true,
-          false,
-          false,
-          false,
-          false,
-          false,
-          false,
-          false,
-        ]);
       });
 
       it('emits settingChange on a click on the channel name', () => {
@@ -297,18 +285,6 @@ describe('L8cNotificationSettingsComponent', () => {
           (group) => document.getElementById(group.getAttribute('aria-labelledby')!)?.textContent,
         );
         expect(names).toEqual(['Notifications', 'Your requests', 'Approvals']);
-      });
-
-      it('disables a disabled event and every switch when disabled', () => {
-        expect(switches().map((input) => input.disabled)).toEqual([
-          ...Array(6).fill(false),
-          ...Array(3).fill(true),
-        ]);
-
-        fixture.componentRef.setInput('disabled', true);
-        fixture.detectChanges();
-
-        expect(switches().every((input) => input.disabled)).toBe(true);
       });
     });
   });

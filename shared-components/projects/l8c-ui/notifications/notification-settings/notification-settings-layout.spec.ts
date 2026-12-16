@@ -14,11 +14,28 @@ describe('notification settings layout', () => {
   });
 
   it.each([
-    { name: 'shows blocks below the table width', width: 311, stacked: true },
-    { name: 'keeps the table at the table width', width: 312, stacked: false },
-    { name: 'keeps the table while there is no width to measure', width: 0, stacked: false },
-  ])('$name', ({ width, stacked }) => {
-    expect(notificationSettingsStacked('auto', width, 1)).toBe(stacked);
+    { name: 'shows blocks below the table width', layout: 'auto', width: 311, stacked: true },
+    { name: 'keeps the table at the table width', layout: 'auto', width: 312, stacked: false },
+    {
+      name: 'keeps the table while there is no width to measure',
+      layout: 'auto',
+      width: 0,
+      stacked: false,
+    },
+    {
+      name: 'keeps a forced table below the table width',
+      layout: 'table',
+      width: 100,
+      stacked: false,
+    },
+    {
+      name: 'keeps forced blocks above the table width',
+      layout: 'stacked',
+      width: 2000,
+      stacked: true,
+    },
+  ] as const)('$name', ({ layout, width, stacked }) => {
+    expect(notificationSettingsStacked(layout, width, 1)).toBe(stacked);
   });
 
   describe('inner width', () => {
