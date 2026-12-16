@@ -8,6 +8,13 @@ Guidelines for AI coding agents working in `l8c-ui`, the Angular component libra
 - Never commit or push on your own.
 - Suggest commit messages.
 
+## Issues and pull requests
+
+- No AI attribution: commits, pull request texts, comments, code and docs carry no co-author trailer naming an AI tool, no "Generated with" line, no link to an agent session and no note that an AI tool wrote or helped with them. Remove such lines when a tool adds them.
+- A pull request names the issues it completes with `Closes owner/repo#n` and the issues it only advances with `Part of owner/repo#n`.
+- A merged pull request does not by itself finish an issue. Before closing an issue, read its comments and its acceptance criteria; it stays open while its owner documents open points.
+- Do not close, edit or move issues and pull requests of other people; write a comment instead.
+
 ## Library rules
 
 - The library stays generic: a styling decision that belongs to one product goes into that application, not into a component.
