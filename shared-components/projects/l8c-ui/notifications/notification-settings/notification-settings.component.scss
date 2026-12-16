@@ -6,14 +6,19 @@
   overflow-x: auto;
 }
 
-.settings-table {
-  width: 100%;
-  border-collapse: collapse;
+.settings-table,
+.settings-blocks {
   font-family: var(--font-family, inherit);
   color: var(--text, #e6e9f2);
 }
 
+.settings-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
 caption,
+.caption,
 .group {
   padding: 1rem 0.75rem 0.35rem;
   text-align: left;
@@ -22,8 +27,12 @@ caption,
   font-weight: var(--font-weight-semibold, 600);
 }
 
-caption {
+caption,
+.caption {
   padding: 0 0.75rem 0.5rem;
+}
+
+caption {
   caption-side: top;
 }
 
@@ -76,6 +85,45 @@ caption {
 
 .channel {
   text-align: center;
+}
+
+// One block per event with a hairline above it, as between the rows of the table: the event across
+// the full width, under it one switch per channel in equal columns with the channel name above it
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs, 8px);
+  padding: 0.65rem 0.75rem;
+  border-top: 1px solid var(--border, rgba(255, 255, 255, 0.08));
+}
+
+.block-event {
+  font-size: var(--font-size-sm, 0.875rem);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+
+  .event-label {
+    display: flex;
+  }
+}
+
+.block-switches {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: var(--space-xs, 8px);
+
+  l8c-switch {
+    justify-self: start;
+    max-width: 100%;
+  }
+
+  ::ng-deep .switch {
+    flex-direction: column-reverse;
+    align-items: flex-start;
+    gap: 6px;
+    max-width: 100%;
+  }
 }
 
 // A small neutral pill, as the Design System Badge size sm

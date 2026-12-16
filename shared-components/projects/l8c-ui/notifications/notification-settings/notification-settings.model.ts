@@ -23,3 +23,8 @@ export interface NotificationSettingChange {
   channel: string;
   on: boolean;
 }
+
+export const NOTIFICATION_SETTINGS_LAYOUTS = ['auto', 'table', 'stacked'] as const;
+
+/** `auto` shows the table where it fits the width of the component and one block per event where not */
+export type NotificationSettingsLayout = (typeof NOTIFICATION_SETTINGS_LAYOUTS)[number];
