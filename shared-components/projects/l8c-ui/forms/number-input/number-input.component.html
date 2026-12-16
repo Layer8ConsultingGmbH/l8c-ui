@@ -8,6 +8,7 @@
       [class.allow-empty]="allowEmpty()"
       [class.disabled]="disabled()"
       [class.focused]="isFocused()"
+      [class.error]="error()"
     >
       <input
         type="text"
@@ -20,6 +21,8 @@
         [attr.aria-valuemin]="min()"
         [attr.aria-valuemax]="max()"
         [attr.aria-valuenow]="value()"
+        [attr.aria-invalid]="error() ? 'true' : null"
+        [attr.aria-describedby]="error() || hint() ? messageId : null"
         [disabled]="disabled()"
         [placeholder]="placeholder()"
         [value]="displayValue()"
@@ -56,7 +59,9 @@
       <span class="number-suffix">{{ suffix() }}</span>
     }
   </div>
-  @if (hint()) {
-    <p class="number-hint">{{ hint() }}</p>
+  @if (error(); as message) {
+    <p class="number-error" [id]="messageId">{{ message }}</p>
+  } @else if (hint()) {
+    <p class="number-hint" [id]="messageId">{{ hint() }}</p>
   }
 </div>

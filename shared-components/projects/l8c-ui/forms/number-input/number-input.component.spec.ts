@@ -1,7 +1,19 @@
-﻿import { ComponentFixture, TestBed } from '@angular/core/testing';
+﻿import { Component } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { L8cNumberInputComponent } from './number-input.component';
 import { COMPACT_FIELD } from '@l8c/ui/internal';
 import { spyOnConsoleWarn } from '../../testing/console-warn';
+
+const ERROR = 'Enter a whole number from 0 to 5.';
+
+@Component({
+  imports: [L8cNumberInputComponent],
+  template: `
+    <l8c-number-input label="Seats" error="${ERROR}" />
+    <l8c-number-input label="Guests" hint="Up to 5 per booking" />
+  `,
+})
+class TwoNumberInputsHostComponent {}
 
 describe('L8cNumberInputComponent', () => {
   let component: L8cNumberInputComponent;
@@ -200,13 +212,15 @@ describe('L8cNumberInputComponent', () => {
     expect(component.value()).toBe(5);
   });
 
-  it('should clamp the value to min and max', () => {
+  it('should clamp the value to min and max without a message', () => {
     fixture.componentRef.setInput('min', 0);
     fixture.componentRef.setInput('max', 10);
     fixture.detectChanges();
 
     typeValue('99');
     expect(component.value()).toBe(10);
+    expect(fixture.nativeElement.querySelector('.number-error')).toBeNull();
+    expect(field().hasAttribute('aria-invalid')).toBe(false);
 
     component.writeValue(0);
     fixture.detectChanges();
@@ -310,6 +324,103 @@ describe('L8cNumberInputComponent', () => {
     });
   });
 
+  it('draws the number and the suffix in --text', () => {
+    fixture.componentRef.setInput('suffix', 'people');
+    fixture.detectChanges();
+
+    expect(getComputedStyle(field()).color).toBe('var(--text)');
+    expect(getComputedStyle(fixture.nativeElement.querySelector('.number-suffix')).color).toBe(
+      'var(--text)',
+    );
+  });
+
+  describe('error', () => {
+    function box(): HTMLElement {
+      return fixture.nativeElement.querySelector('.number-input');
+    }
+
+    function message(): HTMLElement | null {
+      return fixture.nativeElement.querySelector('p');
+    }
+
+    function setInputs(inputs: { error?: string; hint?: string }) {
+      for (const [name, value] of Object.entries(inputs)) {
+        fixture.componentRef.setInput(name, value);
+      }
+      fixture.detectChanges();
+    }
+
+    it('shows the error under the field in place of the hint and marks the box', () => {
+      setInputs({ hint: 'Whole numbers only', error: ERROR });
+
+      expect(message()?.textContent?.trim()).toBe(ERROR);
+      expect(message()?.classList).toContain('number-error');
+      expect(getComputedStyle(message()!).color).toBe('var(--error, #f44336)');
+      expect(getComputedStyle(message()!).fontSize).toContain('--font-size-xs');
+      expect(fixture.nativeElement.querySelector('.number-hint')).toBeNull();
+      expect(box().classList).toContain('error');
+
+      setInputs({ error: '' });
+      expect(message()?.textContent?.trim()).toBe('Whole numbers only');
+      expect(box().classList).not.toContain('error');
+    });
+
+    it.each([
+      {
+        name: 'the error',
+        error: ERROR,
+        hint: 'Whole numbers only',
+        invalid: 'true',
+        text: ERROR,
+      },
+      {
+        name: 'the hint',
+        error: '',
+        hint: 'Whole numbers only',
+        invalid: null,
+        text: 'Whole numbers only',
+      },
+      { name: 'nothing', error: '', hint: undefined, invalid: null, text: undefined },
+    ])('is described by $name', ({ error, hint, invalid, text }) => {
+      setInputs({ error, hint });
+
+      const describedBy = field().getAttribute('aria-describedby');
+      expect(field().getAttribute('aria-invalid')).toBe(invalid);
+      expect(describedBy && document.getElementById(describedBy)?.textContent?.trim()).toBe(
+        text ?? null,
+      );
+    });
+
+    it('keeps the error look with the focus and adds the focus ring', () => {
+      setInputs({ error: ERROR });
+      field().dispatchEvent(new Event('focus'));
+      fixture.detectChanges();
+
+      expect(box().classList).toContain('focused');
+      expect(box().classList).toContain('error');
+      expect(getComputedStyle(box()).boxShadow).toContain('--shadow-focus');
+    });
+
+    it('gives two fields on one page different ids for the field and the message', () => {
+      const host = TestBed.createComponent(TwoNumberInputsHostComponent);
+      host.detectChanges();
+
+      const [first, second]: HTMLInputElement[] = Array.from(
+        host.nativeElement.querySelectorAll('input'),
+      );
+      expect(first.id).not.toBe(second.id);
+      expect(first.getAttribute('aria-describedby')).not.toBe(
+        second.getAttribute('aria-describedby'),
+      );
+      expect(
+        host.nativeElement.querySelector(`#${first.getAttribute('aria-describedby')}`).textContent,
+      ).toContain(ERROR);
+      expect(
+        host.nativeElement.querySelector(`#${second.getAttribute('aria-describedby')}`).textContent,
+      ).toContain('Up to 5 per booking');
+    });
+  });
+
   describe('allowEmpty', () => {
     let formValues: (number | null)[];
     let emitted: number[];
@@ -408,6 +519,7 @@ describe('L8cNumberInputComponent', () => {
         value: NaN,
         read: '',
       },
+      { name: 'reads an error that is no string as empty', input: 'error', value: NaN, read: '' },
     ] as const)('$name', ({ input, value, read }) => {
       fixture.componentRef.setInput(input, value);
       fixture.detectChanges();
@@ -439,5 +551,17 @@ describe('L8cNumberInputComponent size', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.classList.contains('compact')).toBe(compact);
+  });
+
+  it('keeps its compact height with an error under the field', () => {
+    TestBed.configureTestingModule({ providers: [{ provide: COMPACT_FIELD, useValue: true }] });
+    const fixture = TestBed.createComponent(L8cNumberInputComponent);
+    fixture.componentRef.setInput('error', ERROR);
+    fixture.detectChanges();
+
+    const box = fixture.nativeElement.querySelector('.number-input');
+    expect(getComputedStyle(box).height).toBe('32px');
+    expect(box.classList).toContain('error');
+    expect(fixture.nativeElement.querySelector('.number-error').textContent.trim()).toBe(ERROR);
   });
 });

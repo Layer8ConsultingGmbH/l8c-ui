@@ -20,15 +20,14 @@ import {
   StringInput,
   stringInput,
   injectCompactField,
+  injectFieldId,
 } from '@l8c/ui/internal';
 
-let nextId = 0;
-
 /**
- * Number field with a custom stepper, optional label, suffix and hint line; with
- * `allowEmpty` it can stay empty. It only takes digits, one leading minus (when
- * `min` allows a negative value) and, with `decimals` above 0, one decimal
- * separator (`.` or `,`).
+ * Number field with a custom stepper, optional label, suffix and a hint or error line;
+ * with `allowEmpty` it can stay empty. It only takes digits, one leading minus (when
+ * `min` allows a negative value) and, with `decimals` above 0, one decimal separator
+ * (`.` or `,`).
  */
 @Component({
   selector: 'l8c-number-input',
@@ -73,6 +72,10 @@ export class L8cNumberInputComponent implements ControlValueAccessor {
   hint = input<string | undefined, StringInput>(undefined, {
     transform: optionalStringInput('l8c-number-input', 'hint'),
   });
+  /** Shown under the field in place of the hint, marks the field invalid; default empty */
+  error = input<string, StringInput>('', {
+    transform: stringInput('l8c-number-input', 'error', ''),
+  });
   /** The field may stay empty: a form value `null` shows `placeholder`, clearing it gives `null` */
   allowEmpty = input<boolean, BooleanInput>(false, {
     transform: booleanInput('l8c-number-input', 'allowEmpty'),
@@ -97,7 +100,8 @@ export class L8cNumberInputComponent implements ControlValueAccessor {
   value = signal<number | null>(0);
   isFocused = signal<boolean>(false);
   private editingText = signal<string | null>(null);
-  protected readonly id = `l8c-number-input-${nextId++}`;
+  protected readonly id = injectFieldId('l8c-number-input');
+  protected readonly messageId = `${this.id}-message`;
 
   displayValue = computed(() => {
     const editing = this.editingText();
