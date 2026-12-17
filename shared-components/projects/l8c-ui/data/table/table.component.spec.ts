@@ -1054,7 +1054,7 @@ describe('L8cTableComponent', () => {
       render({ columns: TIMESHEET_COLUMNS, columnMenu: true, actionsLabel: { text: 'Actions' } });
 
       expect(component.actionsLabel()).toBeUndefined();
-      expect(fixture.nativeElement.querySelector('.actions-label')).toBeNull();
+      expect(fixture.nativeElement.querySelector('thead th[aria-label]')).toBeNull();
       expect(warn).toHaveBeenCalledTimes(1);
     });
 
@@ -3084,20 +3084,22 @@ describe('L8cTableComponent row editing', () => {
         [...cell.classList].sort(),
         cell.getAttribute('colspan'),
         cell.querySelector('.column-menu-button')?.getAttribute('aria-label') ?? null,
+        cell.textContent!.trim(),
+        getComputedStyle(cell).width,
       ];
       await update(() => setup(app));
       const before = look(query(field));
 
       expect(query(field).tagName).toBe(today);
-      expect(query('thead .actions-label')).toBeNull();
+      expect(all('thead th[aria-label]')).toEqual([]);
 
       await update(() => app.actionsLabel.set('Edit, delete or add a row'));
       const heading = query(field);
 
       expect(heading.tagName).toBe('TH');
+      expect(heading.getAttribute('aria-label')).toBe('Edit, delete or add a row');
+      expect(all('thead th[aria-label]')).toEqual([heading]);
       expect(all('thead tr > td')).toEqual([]);
-      expect(heading.querySelector('.actions-label')!.classList).toContain('visually-hidden');
-      expect(heading.textContent!.trim()).toBe('Edit, delete or add a row');
       expect(look(heading)).toEqual(before);
       expect(before[2]).toBe(gear ? 'Table settings' : null);
     },
@@ -3109,14 +3111,13 @@ describe('L8cTableComponent row editing', () => {
     await update(() => app.actionsLabel.set('Edit, delete or add a row in a dialog'));
 
     expect(app.dialogModes).toEqual([false, true]);
-    expect(query('thead .actions-label').textContent!.trim()).toBe(
+    expect(query('thead tr > :last-child').getAttribute('aria-label')).toBe(
       'Edit, delete or add a row in a dialog',
     );
 
     await update(() => app.actionsLabel.set(undefined));
 
-    expect(query('thead .actions-label')).toBeNull();
-    expect(query('thead tr > :last-child').textContent!.trim()).toBe('');
+    expect(all('thead th[aria-label]')).toEqual([]);
   });
 
   it('should leave a last action column with a title its own name', async () => {
@@ -3125,7 +3126,7 @@ describe('L8cTableComponent row editing', () => {
       app.actionsLabel.set('Edit, delete or add a row');
     });
 
-    expect(query('thead .actions-label')).toBeNull();
+    expect(all('thead th[aria-label]')).toEqual([]);
     expect(query('thead tr > :last-child').textContent!.trim()).toBe('Span');
   });
 

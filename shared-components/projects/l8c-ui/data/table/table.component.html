@@ -43,6 +43,7 @@
               [class.align-right]="column.align === 'right'"
               [class.column-menu-heading]="last && columnMenuPlace() === 'actions'"
               [class.sticky-actions]="last && rowActionsColumn() === 'column'"
+              [attr.aria-label]="(last && isRowActions(column) && actionsLabel()) || null"
               class="heading-cell"
             >
               <div class="heading-content">
@@ -53,9 +54,6 @@
                       [class.visually-hidden]="last && columnMenuPlace() === 'actions'"
                       >{{ column.label }}</span
                     >
-                    @if (last && actionsLabel() && isRowActions(column)) {
-                      <span class="actions-label visually-hidden">{{ actionsLabel() }}</span>
-                    }
                     @if (column.subtitle) {
                       <span class="heading-subtitle">{{ column.subtitle }}</span>
                     }
@@ -127,8 +125,8 @@
               [class.column-line]="columnLines()"
               [class.column-menu-heading]="columnMenuPlace() === 'row-actions'"
               [style.top]="headerTop()"
+              [attr.aria-label]="actionsLabel()"
             >
-              <span class="actions-label visually-hidden">{{ actionsLabel() }}</span>
               @if (columnMenuPlace() === 'row-actions') {
                 <ng-container *ngTemplateOutlet="columnMenuControl" />
               }
@@ -152,8 +150,8 @@
               [class.column-line]="columnLines()"
               [class.column-menu-heading]="columnMenuPlace() === 'group-actions'"
               [style.top]="headerTop()"
+              [attr.aria-label]="actionsLabel()"
             >
-              <span class="actions-label visually-hidden">{{ actionsLabel() }}</span>
               @if (columnMenuPlace() === 'group-actions') {
                 <ng-container *ngTemplateOutlet="columnMenuControl" />
               }
