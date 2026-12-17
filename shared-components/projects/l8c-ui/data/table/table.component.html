@@ -14,6 +14,7 @@
       [class.bordered]="bordered()"
       [class.compact]="compact()"
       [class.fixed-layout]="editOn()"
+      [class.row-actions-collapsed]="rowActionsCollapsed()"
       [style.min-width.px]="editTableMinWidth()"
     >
       @if (hasGroupActions() || editOn()) {
@@ -260,12 +261,16 @@
           class="body-cell"
         >
           @if (last && editOn() && rowActionsColumn() === 'column') {
-            <div class="row-actions">
-              <ng-container *ngTemplateOutlet="editSlot; context: { $implicit: item }" />
-              @if (!item.editing) {
-                <ng-container *ngTemplateOutlet="cellContent; context: { row: item.row, column }" />
-              }
-            </div>
+            @if (!rowActionsCollapsed()) {
+              <div class="row-actions">
+                <ng-container *ngTemplateOutlet="editSlot; context: { $implicit: item }" />
+                @if (!item.editing) {
+                  <ng-container
+                    *ngTemplateOutlet="cellContent; context: { row: item.row, column }"
+                  />
+                }
+              </div>
+            }
           } @else if (item.editing) {
             @if (!isRowActions(column)) {
               <ng-container *ngTemplateOutlet="editCell; context: { $implicit: column }" />
@@ -282,16 +287,18 @@
         [class.joins-group-actions]="hasGroupActions()"
         [class.column-line]="columnLines()"
       >
-        <div class="row-actions">
-          <ng-container *ngTemplateOutlet="editSlot; context: { $implicit: item }" />
-        </div>
+        @if (!rowActionsCollapsed()) {
+          <div class="row-actions">
+            <ng-container *ngTemplateOutlet="editSlot; context: { $implicit: item }" />
+          </div>
+        }
       </td>
     }
     @if (part && groupRow === 0 && hasGroupActions()) {
       <td
         [attr.rowspan]="part.items.length > 1 ? part.items.length : null"
-        [class.joins-row-actions]="groupActionsJoinRowActions()"
-        [class.column-line]="columnLines() && !groupActionsJoinRowActions()"
+        [class.joins-row-actions]="groupActionsBesideRowActions()"
+        [class.column-line]="columnLines() && !groupActionsBesideRowActions()"
         [class.adds-rows]="addRowOn()"
         class="body-cell group-actions-cell spans-group sticky-actions"
         (click)="$event.stopPropagation()"

@@ -424,11 +424,39 @@ export class L8cTableComponent<T = any> {
 
   protected readonly activeEditRow = computed(() => (this.editOn() ? this.editRow() : null));
 
-  protected readonly addedRowActionsWidth = computed(() =>
-    this.groupActionsJoinRowActions()
-      ? ADDED_ROW_ACTIONS_WIDTH_BESIDE_GROUP_ACTIONS
-      : ADDED_ROW_ACTIONS_WIDTH,
+  private readonly rowActionsShown = computed(
+    () => this.activeEditRow() !== null || this.displayData().some((row) => this.canEdit(row)),
   );
+
+  private readonly filtered = computed(() =>
+    Object.values(this.filterValues()).some((value) => value !== ''),
+  );
+
+  protected readonly rowActionsCollapsed = linkedSignal<
+    { besideGroupActions: boolean; shown: boolean; filtered: boolean },
+    boolean
+  >({
+    source: () => ({
+      besideGroupActions: this.editOn() && this.groupActionsJoinRowActions(),
+      shown: this.rowActionsShown(),
+      filtered: this.filtered(),
+    }),
+    computation: ({ besideGroupActions, shown, filtered }, previous) =>
+      besideGroupActions && !shown && (!filtered || previous?.value === true),
+  });
+
+  protected readonly groupActionsBesideRowActions = computed(
+    () => this.groupActionsJoinRowActions() && !this.rowActionsCollapsed(),
+  );
+
+  protected readonly addedRowActionsWidth = computed(() => {
+    if (this.rowActionsCollapsed()) {
+      return 0;
+    }
+    return this.groupActionsJoinRowActions()
+      ? ADDED_ROW_ACTIONS_WIDTH_BESIDE_GROUP_ACTIONS
+      : ADDED_ROW_ACTIONS_WIDTH;
+  });
 
   protected readonly editOriginal = computed(() => {
     const row = this.activeEditRow();
@@ -787,6 +815,9 @@ export class L8cTableComponent<T = any> {
   protected fixedColumnWidth(column: TableColumn): string | undefined {
     const holdsRowActions =
       this.rowActionsColumn() === 'column' && column === this.shownColumns().at(-1);
+    if (holdsRowActions && this.rowActionsCollapsed()) {
+      return '0px';
+    }
     if (!this.editOn() || column.cellType !== 'action') {
       return column.width;
     }
