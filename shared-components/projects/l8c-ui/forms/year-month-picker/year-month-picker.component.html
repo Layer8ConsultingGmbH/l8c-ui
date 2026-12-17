@@ -102,6 +102,7 @@
           [min]="min()"
           [max]="max()"
           [lang]="lang()"
+          [today]="today()"
           (cursorChange)="moveCursor($event)"
           (picked)="pickMonth($event)"
         />
@@ -111,6 +112,7 @@
           [selected]="selected().y"
           [min]="min()?.y ?? null"
           [max]="max()?.y ?? null"
+          [today]="today()"
           (cursorChange)="moveCursorToYear($event)"
           (picked)="pickYear($event)"
         />

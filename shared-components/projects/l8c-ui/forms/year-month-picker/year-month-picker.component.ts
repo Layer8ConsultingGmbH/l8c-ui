@@ -18,6 +18,7 @@ import {
   BooleanInput,
   StringInput,
   booleanInput,
+  isoDateInput,
   oneOf,
   optionalStringInput,
   stringInput,
@@ -34,6 +35,7 @@ import {
   monthIndex,
   pickerLangInput,
   pickerPanel,
+  pickerToday,
   yearBlockStart,
 } from '@l8c/ui/internal/picker';
 import {
@@ -95,6 +97,10 @@ export class L8cYearMonthPickerComponent implements ControlValueAccessor {
   /** Latest selectable year or month, same type as the value */
   readonly max = input<YearMonth | null, YearMonthValue | null | undefined>(null, {
     transform: boundInput('max'),
+  });
+  /** Day whose year or month is the current one, ISO; default the local current date */
+  readonly today = input<string | undefined, string | Date | null | undefined>(undefined, {
+    transform: isoDateInput(SELECTOR, 'today'),
   });
   /** Language of the month names; unknown languages fall back to English */
   readonly lang = input<PickerLang, PickerLang | string | null | undefined>('en', {
@@ -158,7 +164,7 @@ export class L8cYearMonthPickerComponent implements ControlValueAccessor {
     if (parsed) {
       return this.isMonth() ? parsed : { y: parsed.y, m: 0 };
     }
-    return this.today();
+    return this.current();
   });
   protected readonly display = computed(() => {
     const selected = this.selected();
@@ -172,7 +178,7 @@ export class L8cYearMonthPickerComponent implements ControlValueAccessor {
   protected readonly nextDisabled = computed(
     () => this.disabled() || this.isOut(this.neighbour(1)),
   );
-  protected readonly currentDisabled = computed(() => this.isOut(this.today()));
+  protected readonly currentDisabled = computed(() => this.isOut(this.current()));
 
   private readonly blockStart = computed(() => yearBlockStart(this.cursor().y));
 
@@ -318,13 +324,13 @@ export class L8cYearMonthPickerComponent implements ControlValueAccessor {
   }
 
   protected pickCurrent(): void {
-    this.emit(this.today());
+    this.emit(this.current());
     this.popover.close(true);
   }
 
-  private today(): YearMonth {
-    const now = new Date();
-    return { y: now.getFullYear(), m: this.isMonth() ? now.getMonth() : 0 };
+  private current(): YearMonth {
+    const today = pickerToday(this.today());
+    return { y: today.getFullYear(), m: this.isMonth() ? today.getMonth() : 0 };
   }
 
   private neighbour(direction: 1 | -1): YearMonth {

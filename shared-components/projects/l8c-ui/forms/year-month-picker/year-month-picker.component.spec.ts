@@ -16,6 +16,7 @@ import { spyOnConsoleWarn } from '../../testing/console-warn';
       [lang]="lang()"
       [min]="min()"
       [max]="max()"
+      [today]="today()"
       [stepper]="stepper()"
       [currentLabel]="currentLabel()"
       [formControl]="control"
@@ -28,6 +29,7 @@ class HostComponent {
   lang = signal('en');
   min = signal<YearMonthValue | undefined>(undefined);
   max = signal<YearMonthValue | undefined>(undefined);
+  today = signal<string | undefined>(undefined);
   stepper = signal(true);
   currentLabel = signal<string | undefined>(undefined);
 }
@@ -65,12 +67,25 @@ describe('L8cYearMonthPickerComponent', () => {
     host.control.setValue(value);
     fixture.detectChanges();
   };
+  const showWithoutValue = (kind: YearMonthPickerKind, today?: string) => {
+    vi.stubEnv('TZ', 'Pacific/Kiritimati');
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-31T16:00:00Z') });
+    host.kind.set(kind);
+    host.today.set(today);
+    host.control.setValue(null);
+    fixture.detectChanges();
+  };
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({ imports: [HostComponent] }).compileComponents();
     fixture = TestBed.createComponent(HostComponent);
     host = fixture.componentInstance;
     fixture.detectChanges();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
   });
 
   describe('value', () => {
@@ -92,16 +107,62 @@ describe('L8cYearMonthPickerComponent', () => {
       fixture.detectChanges();
       expect(trigger().textContent!.trim()).toBe('Dezember 2026');
     });
+  });
 
-    it('shows the current year or month without a value', () => {
-      const now = new Date();
-      host.control.setValue(null);
-      fixture.detectChanges();
-      expect(trigger().textContent!.trim()).toBe(String(now.getFullYear()));
+  describe('today', () => {
+    type Row = {
+      name: string;
+      kind: YearMonthPickerKind;
+      today?: string;
+      shown: string;
+      marked: string;
+      filled: YearMonthValue;
+    };
 
-      useMonths(null);
-      expect(trigger().textContent!.trim()).toContain(String(now.getFullYear()));
+    it.each<Row>([
+      {
+        name: 'month of the bound today',
+        kind: 'month',
+        today: '2026-12-31',
+        shown: 'December 2026',
+        marked: 'Dec',
+        filled: '2026-12',
+      },
+      {
+        name: 'local month without today',
+        kind: 'month',
+        shown: 'January 2027',
+        marked: 'Jan',
+        filled: '2027-01',
+      },
+      {
+        name: 'year of the bound today',
+        kind: 'year',
+        today: '2026-12-31',
+        shown: '2026',
+        marked: '2026',
+        filled: 2026,
+      },
+      {
+        name: 'local year without today',
+        kind: 'year',
+        shown: '2027',
+        marked: '2027',
+        filled: 2027,
+      },
+    ])('shows, marks and fills the $name', async ({ kind, today, shown, marked, filled }) => {
+      showWithoutValue(kind, today);
+      expect(trigger().textContent!.trim()).toBe(shown);
       expect(host.control.value).toBeNull();
+
+      await open();
+      const current = Array.from<HTMLElement>(
+        fixture.nativeElement.querySelectorAll('.option.current'),
+      ).map((option) => option.textContent!.trim());
+      expect(current).toEqual([marked]);
+
+      click(q<HTMLButtonElement>('.calendar-footer .text-action')!);
+      expect(host.control.value).toBe(filled);
     });
   });
 
@@ -316,6 +377,12 @@ describe('L8cYearMonthPickerComponent', () => {
       host.kind.set('week' as unknown as YearMonthPickerKind);
       fixture.detectChanges();
       expect(trigger().textContent!.trim()).toBe('2026');
+      expect(warn).toHaveBeenCalledTimes(1);
+    });
+
+    it('ignores a today that is no ISO date and shows the local year', () => {
+      showWithoutValue('year', '2026-02-30');
+      expect(trigger().textContent!.trim()).toBe('2027');
       expect(warn).toHaveBeenCalledTimes(1);
     });
 
