@@ -22,7 +22,7 @@
             <col [style.width]="fixedColumnWidth(column)" />
           }
           @if (rowActionsColumn() === 'added') {
-            <col class="row-actions-column" />
+            <col class="row-actions-column" [style.width.px]="addedRowActionsWidth()" />
           }
           @if (hasGroupActions()) {
             <col [style.width]="groupActionsColumnWidth()" />

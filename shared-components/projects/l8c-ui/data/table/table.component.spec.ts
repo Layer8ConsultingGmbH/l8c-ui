@@ -570,6 +570,57 @@ class ActionsEdgeHostComponent {
   readonly stickyHeader = signal(false);
 }
 
+const BLOCK_COLUMNS: TableColumn[] = [
+  { key: 'day', label: 'Day', width: '96px' },
+  { key: 'type', label: 'Type', width: '120px' },
+  { key: 'status', label: 'Status', filterable: true },
+  { key: 'actions', label: '', cellType: 'action' },
+];
+
+const isOpen = (row: Entry): boolean => row.status === 'Open';
+
+@Component({
+  imports: [L8cTableComponent],
+  template: `
+    <l8c-table
+      [columns]="columns()"
+      [data]="data()"
+      [groupBy]="groupBy()"
+      [canEditRow]="canEditRow()"
+      [canAddRow]="canAddRow()"
+      [columnLines]="columnLines()"
+      columnMenu
+      [editRow]="draft()"
+      (addRowRequested)="add($event)"
+      (editDiscarded)="draft.set(null)"
+      (filterChanged)="statusFilter.set($event.value)"
+    >
+      <ng-template #cellTemplate let-row="row">
+        <button type="button" class="delete">Delete {{ row.id }}</button>
+      </ng-template>
+    </l8c-table>
+  `,
+})
+class ActionBlockHostComponent {
+  readonly columns = signal(BLOCK_COLUMNS);
+  readonly rows = signal(WEEK);
+  readonly statusFilter = signal('');
+  readonly data = computed(() =>
+    this.rows().filter((row) => row.status.includes(this.statusFilter())),
+  );
+  readonly groupBy = signal<string | undefined>('day');
+  readonly canEditRow = signal<boolean | ((row: Entry) => boolean)>(isOpen);
+  readonly canAddRow = signal(true);
+  readonly columnLines = signal(true);
+  readonly draft = signal<Entry | null>(null);
+  private readonly table = viewChild.required<L8cTableComponent<Entry>>(L8cTableComponent);
+  readonly widthNeeded = computed(() => this.table().editWidthNeeded());
+
+  add({ value }: TableAddRowRequest<Entry>): void {
+    this.draft.set({ ...EMPTY_ENTRY, day: String(value), status: 'Open' });
+  }
+}
+
 describe('L8cTableComponent', () => {
   let component: L8cTableComponent;
   let fixture: ComponentFixture<L8cTableComponent>;
@@ -3080,7 +3131,7 @@ describe('L8cTableComponent row editing', () => {
 
     expect(query('col.row-actions-column')).not.toBeNull();
     expect(query('.row-actions-heading').getAttribute('colspan')).toBe('2');
-    expect(query('table').style.minWidth).toBe('716px');
+    expect(query('table').style.minWidth).toBe('712px');
     expect(all('td.row-actions-cell [data-edit]').length).toBe(3);
 
     await click(editButton(1));
@@ -3433,4 +3484,92 @@ describe('L8cTableComponent actions at the right edge', () => {
 
     expect(scrollBy).toHaveBeenCalledWith({ left: 28 });
   });
+});
+
+describe('L8cTableComponent action block', () => {
+  let host: ComponentFixture<ActionBlockHostComponent>;
+  let app: ActionBlockHostComponent;
+
+  const query = <E extends Element = HTMLElement>(selector: string): E =>
+    host.nativeElement.querySelector(selector);
+  const all = (selector: string): HTMLElement[] =>
+    Array.from(host.nativeElement.querySelectorAll(selector));
+  const update = async (change: (app: ActionBlockHostComponent) => void): Promise<void> => {
+    change(app);
+    host.detectChanges();
+    await host.whenStable();
+    host.detectChanges();
+  };
+  const block = () => ({
+    columns: all('colgroup col')
+      .slice(3)
+      .map((col) => col.style.width),
+    widthNeeded: app.widthNeeded(),
+  });
+  const paddings = (selector: string): { left: string; right: string } => {
+    const style = getComputedStyle(query(selector));
+    return { left: style.paddingLeft, right: style.paddingRight };
+  };
+
+  beforeEach(async () => {
+    host = TestBed.createComponent(ActionBlockHostComponent);
+    app = host.componentInstance;
+    await update(() => {});
+  });
+
+  it.each<{
+    name: string;
+    setup: (app: ActionBlockHostComponent) => void;
+    columns: string[];
+    widthNeeded: number;
+  }>([
+    {
+      name: 'Edit and the row actions beside the plus',
+      setup: () => {},
+      columns: ['64px', '36px'],
+      widthNeeded: 398,
+    },
+    {
+      name: 'Edit alone beside the plus',
+      setup: (app) => app.columns.set(BLOCK_COLUMNS.slice(0, -1)),
+      columns: ['32px', '36px'],
+      widthNeeded: 366,
+    },
+    {
+      name: 'Edit and the row actions without a group action',
+      setup: (app) => app.groupBy.set(undefined),
+      columns: ['68px'],
+      widthNeeded: 366,
+    },
+    {
+      name: 'Edit alone without a group action',
+      setup: (app) => {
+        app.groupBy.set(undefined);
+        app.columns.set(BLOCK_COLUMNS.slice(0, -1));
+      },
+      columns: ['36px'],
+      widthNeeded: 334,
+    },
+  ])('should give $name their width: $columns', async ({ setup, columns, widthNeeded }) => {
+    await update(setup);
+
+    expect(block()).toEqual({ columns, widthNeeded });
+  });
+
+  it.each([
+    { lines: true, plusRight: '4px' },
+    { lines: false, plusRight: '3px' },
+  ])(
+    'should keep Edit, the row actions and the plus 4px apart, column lines $lines',
+    async ({ lines, plusRight }) => {
+      await update((app) => app.columnLines.set(lines));
+
+      expect(paddings('tr[data-index="0"] td.row-actions-cell')).toEqual({
+        left: '3px',
+        right: '0px',
+      });
+      expect(paddings('td.group-actions-cell')).toEqual({ left: '4px', right: plusRight });
+      expect(getComputedStyle(query('.row-actions')).gap).toBe('4px');
+    },
+  );
 });

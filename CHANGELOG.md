@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- `l8c-table` with editing in place: Edit, the row actions and the plus stand 4px apart, also across the border between the row actions and the plus (was about 7px there). Beside the group action the row actions get 64px without a `width` of their own (was 68px) and the column of Edit 32px (was 36px), so the block of Edit, one action and the plus is 100px wide (was 104px). The first button stands 4px from the left edge of the block, its line included, and the plus 4px from its right edge, also without `columnLines`.
 - `l8c-notification-settings` narrower than its table shows blocks instead of a table that scrolls sideways, because `layout` defaults to `auto`. Set `layout="table"` to keep the table.
 - `l8c-number-input` draws the number and the suffix in `--text`, like the value of `l8c-input` (was `--text-muted`).
 - `l8c-number-input`: the ids of the field and of its hint or error are counted per application, so they are the same in a server render and after hydration.
