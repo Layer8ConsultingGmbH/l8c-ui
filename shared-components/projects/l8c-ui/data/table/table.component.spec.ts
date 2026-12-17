@@ -299,6 +299,7 @@ const UNTITLED_ACTION_COLUMN: TableColumn = { key: 'more', label: '', cellType: 
       [stickyHeader]="stickyHeader()"
       [columnMenu]="columnMenu()"
       [columnState]="columnState()"
+      [actionsLabel]="actionsLabel()"
       (editRowRequested)="edit($event)"
       (addRowRequested)="add($event)"
       (editDialogChange)="dialogModes.push($event)"
@@ -386,6 +387,7 @@ class RowEditingHostComponent {
   readonly stickyHeader = signal(false);
   readonly columnMenu = signal(false);
   readonly columnState = signal<TableColumnState | null>(null);
+  readonly actionsLabel = signal<string | undefined>(undefined);
   readonly types = [
     { value: 'Project', label: 'Project' },
     { value: 'Training', label: 'Training' },
@@ -1045,6 +1047,14 @@ describe('L8cTableComponent', () => {
       expect(
         fixture.nativeElement.querySelector('.column-menu-button').getAttribute('aria-label'),
       ).toBe('Table settings');
+      expect(warn).toHaveBeenCalledTimes(1);
+    });
+
+    it('gives the header field of the actions no name for an actionsLabel that is no text and warns', () => {
+      render({ columns: TIMESHEET_COLUMNS, columnMenu: true, actionsLabel: { text: 'Actions' } });
+
+      expect(component.actionsLabel()).toBeUndefined();
+      expect(fixture.nativeElement.querySelector('.actions-label')).toBeNull();
       expect(warn).toHaveBeenCalledTimes(1);
     });
 
@@ -2979,6 +2989,144 @@ describe('L8cTableComponent row editing', () => {
 
     expect(app.events).toEqual(['add to Tue with 1 rows in a dialog']);
     expect(editing()).toBeNull();
+  });
+
+  it('should say that Edit and the plus open a dialog while they ask for one, following the width', () => {
+    const popups = (): (string | null)[] =>
+      all('[data-edit] button, [data-add] button').map((button) =>
+        button.getAttribute('aria-haspopup'),
+      );
+
+    expect(popups()).toEqual([null, null, null, null, null]);
+
+    resize(900, 800);
+
+    expect(popups()).toEqual(['dialog', 'dialog', 'dialog', 'dialog', 'dialog']);
+
+    resize(800, 800);
+
+    expect(popups()).toEqual([null, null, null, null, null]);
+  });
+
+  it('should never say that the X of the row in editing opens a dialog', async () => {
+    await click(editButton(1));
+    resize(900, 800);
+
+    expect(editing('.edit-slot button').hasAttribute('aria-haspopup')).toBe(false);
+    expect(editButton(2).getAttribute('aria-haspopup')).toBe('dialog');
+  });
+
+  it.each<{
+    name: string;
+    setup: (app: RowEditingHostComponent) => void;
+    field: string;
+    today: string;
+    gear: boolean;
+  }>([
+    {
+      name: 'the last column, an action column without a title',
+      setup: () => {},
+      field: 'thead tr > :last-child',
+      today: 'TH',
+      gear: false,
+    },
+    {
+      name: 'the last column with the gear of the column menu',
+      setup: (page) => page.columnMenu.set(true),
+      field: 'thead tr > :last-child',
+      today: 'TH',
+      gear: true,
+    },
+    {
+      name: 'the column the table adds for Edit',
+      setup: (page) => page.columns.set(WEEK_COLUMNS.slice(0, -1)),
+      field: '.row-actions-heading',
+      today: 'TD',
+      gear: false,
+    },
+    {
+      name: 'the column the table adds for Edit with the gear',
+      setup: (page) => {
+        page.columns.set(WEEK_COLUMNS.slice(0, -1));
+        page.columnMenu.set(true);
+      },
+      field: '.row-actions-heading',
+      today: 'TD',
+      gear: true,
+    },
+    {
+      name: 'the group action of a table without editing',
+      setup: (page) => {
+        page.columns.set(WEEK_COLUMNS.slice(0, -1));
+        page.canEditRow.set(false);
+        page.canAddRow.set(false);
+      },
+      field: '.group-actions-heading',
+      today: 'TD',
+      gear: false,
+    },
+    {
+      name: 'the group action with the gear',
+      setup: (page) => {
+        page.columns.set(WEEK_COLUMNS.slice(0, -1));
+        page.canEditRow.set(false);
+        page.canAddRow.set(false);
+        page.columnMenu.set(true);
+      },
+      field: '.group-actions-heading',
+      today: 'TD',
+      gear: true,
+    },
+  ])(
+    'should name the header field above the actions with actionsLabel, for screen readers only: $name',
+    async ({ setup, field, today, gear }) => {
+      const look = (cell: HTMLElement): unknown[] => [
+        [...cell.classList].sort(),
+        cell.getAttribute('colspan'),
+        cell.querySelector('.column-menu-button')?.getAttribute('aria-label') ?? null,
+      ];
+      await update(() => setup(app));
+      const before = look(query(field));
+
+      expect(query(field).tagName).toBe(today);
+      expect(query('thead .actions-label')).toBeNull();
+
+      await update(() => app.actionsLabel.set('Edit, delete or add a row'));
+      const heading = query(field);
+
+      expect(heading.tagName).toBe('TH');
+      expect(all('thead tr > td')).toEqual([]);
+      expect(heading.querySelector('.actions-label')!.classList).toContain('visually-hidden');
+      expect(heading.textContent!.trim()).toBe('Edit, delete or add a row');
+      expect(look(heading)).toEqual(before);
+      expect(before[2]).toBe(gear ? 'Table settings' : null);
+    },
+  );
+
+  it('should rename the header field when the app passes the name of the other mode, and leave it as before without a name', async () => {
+    await update(() => app.actionsLabel.set('Edit, delete or add a row'));
+    resize(900, 800);
+    await update(() => app.actionsLabel.set('Edit, delete or add a row in a dialog'));
+
+    expect(app.dialogModes).toEqual([false, true]);
+    expect(query('thead .actions-label').textContent!.trim()).toBe(
+      'Edit, delete or add a row in a dialog',
+    );
+
+    await update(() => app.actionsLabel.set(undefined));
+
+    expect(query('thead .actions-label')).toBeNull();
+    expect(query('thead tr > :last-child').textContent!.trim()).toBe('');
+  });
+
+  it('should leave a last action column with a title its own name', async () => {
+    await update(() => {
+      app.columns.set([...WEEK_COLUMNS.slice(0, -1), SPAN_COLUMN]);
+      app.actionsLabel.set('Edit, delete or add a row');
+    });
+
+    expect(query('thead .actions-label')).toBeNull();
+    expect(query('thead tr > :last-child').textContent!.trim()).toBe('Span');
   });
 
   it('should put a new row right after the row with the group action while sorting dissolves the groups', async () => {

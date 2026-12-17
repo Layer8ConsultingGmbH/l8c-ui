@@ -53,6 +53,9 @@
                       [class.visually-hidden]="last && columnMenuPlace() === 'actions'"
                       >{{ column.label }}</span
                     >
+                    @if (last && actionsLabel() && isRowActions(column)) {
+                      <span class="actions-label visually-hidden">{{ actionsLabel() }}</span>
+                    }
                     @if (column.subtitle) {
                       <span class="heading-subtitle">{{ column.subtitle }}</span>
                     }
@@ -117,7 +120,20 @@
               }
             </th>
           }
-          @if (rowActionsColumn() === 'added') {
+          @if (rowActionsColumn() === 'added' && actionsLabel()) {
+            <th
+              class="heading-cell row-actions-heading sticky-actions"
+              [attr.colspan]="hasGroupActions() ? 2 : null"
+              [class.column-line]="columnLines()"
+              [class.column-menu-heading]="columnMenuPlace() === 'row-actions'"
+              [style.top]="headerTop()"
+            >
+              <span class="actions-label visually-hidden">{{ actionsLabel() }}</span>
+              @if (columnMenuPlace() === 'row-actions') {
+                <ng-container *ngTemplateOutlet="columnMenuControl" />
+              }
+            </th>
+          } @else if (rowActionsColumn() === 'added') {
             <td
               class="heading-cell row-actions-heading sticky-actions"
               [attr.colspan]="hasGroupActions() ? 2 : null"
@@ -130,7 +146,19 @@
               }
             </td>
           }
-          @if (hasGroupActions() && !groupActionsJoinRowActions()) {
+          @if (hasGroupActions() && !groupActionsJoinRowActions() && actionsLabel()) {
+            <th
+              class="heading-cell group-actions-heading sticky-actions"
+              [class.column-line]="columnLines()"
+              [class.column-menu-heading]="columnMenuPlace() === 'group-actions'"
+              [style.top]="headerTop()"
+            >
+              <span class="actions-label visually-hidden">{{ actionsLabel() }}</span>
+              @if (columnMenuPlace() === 'group-actions') {
+                <ng-container *ngTemplateOutlet="columnMenuControl" />
+              }
+            </th>
+          } @else if (hasGroupActions() && !groupActionsJoinRowActions()) {
             <td
               class="heading-cell group-actions-heading sticky-actions"
               [class.column-line]="columnLines()"
@@ -313,6 +341,7 @@
                   size="mini"
                   tone="primary"
                   [ariaLabel]="addTitle(part.group)"
+                  [ariaHaspopup]="editDialog() ? 'dialog' : null"
                   [attr.title]="addTitle(part.group)"
                   [attr.data-add]="groupKey(part.group.value)"
                   (clicked)="startAdd(part.group)"
@@ -366,6 +395,7 @@
         size="mini"
         tone="primary"
         [ariaLabel]="editTitle(item.row)"
+        [ariaHaspopup]="editDialog() ? 'dialog' : null"
         [attr.title]="editTitle(item.row)"
         [attr.data-edit]="rowKey(item.row)"
         (clicked)="startEdit(item.row)"
