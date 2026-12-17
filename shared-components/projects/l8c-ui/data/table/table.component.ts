@@ -225,6 +225,10 @@ export class L8cTableComponent<T = any> {
     Partial<TableColumnMenuLabels> | null,
     Partial<TableColumnMenuLabels> | null | undefined
   >(null, { transform: labelsInput<TableColumnMenuLabels>('columnMenuLabels') });
+  /** Name of the header field above the row actions and the group action, for screen readers only */
+  actionsLabel = input<string | undefined, StringInput>(undefined, {
+    transform: optionalStringInput(C, 'actionsLabel'),
+  });
   /** The row in editing with the values typed so far, kept by the app; an id not in `data` is a new row */
   editRow = input<T | null, T | null | undefined>(null, { transform: editRowInput });
   /** Edit (pencil) as the first row action: true for every row, or the rows a function picks. Default off */

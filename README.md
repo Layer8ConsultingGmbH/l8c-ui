@@ -523,6 +523,16 @@ saveColumns(state: TableColumnState | null): void {
 }
 ```
 
+**Name of the actions header** (`actionsLabel`): the header field above the row actions and the group action shows no title, at most the gear of the column menu. `actionsLabel` names it for screen readers and shows nowhere, for example "Edit, delete or add a row". The field is then a column header (`th`) with the text visually hidden, so screen readers read the name with the actions in the rows below; the gear keeps its own name. It applies to the last column when it is an action column without a title, to the column the table adds for Edit and to the header cell of the group action, with or without the column menu; a last action column with a title keeps its title as its name. The app passes the text that fits the mode, for example another one while Edit and the plus open its dialog (see `editDialogChange` under *Editing in place*). Without `actionsLabel` the field is as before.
+
+```html
+<l8c-table
+  …
+  [actionsLabel]="editsInDialog() ? 'Edit, delete or add a row in a dialog' : 'Edit, delete or add a row'"
+  (editDialogChange)="editsInDialog.set($event)"
+/>
+```
+
 **Editing in place** (`canEditRow`, `canAddRow`, `editRow`): Edit turns a row into fields, a plus adds a row to a group, and Confirm in the row saves it. Off by default: without `canEditRow`, and without `canAddRow` together with `groupBy`, the table renders as before. Import `L8cTableEditDirective` next to `L8cTableComponent`.
 
 - **The app keeps the row in editing.** `editRow` is that row with the values typed so far, `null` while no row is edited. Its `id` tells which row it is: an id that is in `data` edits that row, any other id is a new row. The fields call the app's setters, and the app passes the new `editRow`; the table keeps no copy. The app checks the row and passes the result as `editMessage`, saves it on `editConfirmed`, and ends editing by passing `null`, after Confirm as after `editDiscarded`.
