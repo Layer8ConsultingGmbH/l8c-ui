@@ -38,6 +38,7 @@ import {
   pickerLang,
   pickerLangInput,
   pickerPanel,
+  pickerToday,
   toIsoDate,
   yearBlockStart,
 } from '@l8c/ui/internal/picker';
@@ -110,6 +111,10 @@ export class L8cDatePickerComponent implements ControlValueAccessor {
   max = input<string | undefined, string | Date | null | undefined>(undefined, {
     transform: isoDateInput(SELECTOR, 'max'),
   });
+  /** Day marked as today and filled by the Today button, ISO; default the local current date */
+  today = input<string | undefined, string | Date | null | undefined>(undefined, {
+    transform: isoDateInput(SELECTOR, 'today'),
+  });
   /** Language of month names and weekdays; unknown languages fall back to English */
   lang = input<PickerLang, PickerLang | string | null | undefined>('en', {
     transform: pickerLangInput(SELECTOR),
@@ -156,7 +161,7 @@ export class L8cDatePickerComponent implements ControlValueAccessor {
 
   protected readonly id = `l8c-date-picker-${nextId++}`;
   protected readonly view = signal<DatePickerView>('days');
-  protected readonly cursor = signal<Date>(startOfDay(new Date()));
+  protected readonly cursor = signal<Date>(pickerToday());
 
   protected readonly language = computed(() => pickerLang(this.lang()));
   protected readonly weekdays = computed(() => WEEKDAYS[this.language()]);
@@ -168,7 +173,7 @@ export class L8cDatePickerComponent implements ControlValueAccessor {
     const width = this.width();
     return typeof width === 'number' ? `${width}px` : width;
   });
-  protected readonly todayDisabled = computed(() => this.isOutOfRange(startOfDay(new Date())));
+  protected readonly todayDisabled = computed(() => this.isOutOfRange(this.todayDate()));
 
   private readonly yearBlockStart = computed(() => yearBlockStart(this.cursor().getFullYear()));
 
@@ -219,7 +224,7 @@ export class L8cDatePickerComponent implements ControlValueAccessor {
   protected readonly days = computed<CalendarDay[]>(() => {
     const cursor = this.cursor();
     const selected = this.selectedDate();
-    const today = startOfDay(new Date());
+    const today = this.todayDate();
     const first = new Date(cursor.getFullYear(), cursor.getMonth(), 1);
     const start = new Date(first);
     start.setDate(1 - ((first.getDay() + 6) % 7));
@@ -288,7 +293,7 @@ export class L8cDatePickerComponent implements ControlValueAccessor {
     if (this.isOpen() || this.disabled()) {
       return;
     }
-    this.cursor.set(this.selectedDate() ?? startOfDay(new Date()));
+    this.cursor.set(this.selectedDate() ?? this.todayDate());
     this.view.set('days');
     this.popover.open();
     this.focusCursor();
@@ -424,7 +429,7 @@ export class L8cDatePickerComponent implements ControlValueAccessor {
   }
 
   protected pickToday(): void {
-    this.pick(startOfDay(new Date()));
+    this.pick(this.todayDate());
   }
 
   protected clear(): void {
@@ -460,6 +465,10 @@ export class L8cDatePickerComponent implements ControlValueAccessor {
     this.onChange(value);
   }
 
+  private todayDate(): Date {
+    return pickerToday(this.today());
+  }
+
   private isOutOfRange(date: Date): boolean {
     const min = parseIsoDate(this.min());
     const max = parseIsoDate(this.max());
@@ -491,10 +500,6 @@ export class L8cDatePickerComponent implements ControlValueAccessor {
       { injector: this.injector },
     );
   }
-}
-
-function startOfDay(date: Date): Date {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
 }
 
 function sameDay(a: Date | null, b: Date | null): boolean {

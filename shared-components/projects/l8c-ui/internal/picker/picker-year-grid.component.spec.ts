@@ -10,6 +10,7 @@ import { L8cPickerYearGridComponent } from './picker-year-grid.component';
       [selected]="selected()"
       [min]="min()"
       [max]="max()"
+      [today]="today()"
       (cursorChange)="moved.push($event)"
       (picked)="picked.push($event)"
     />
@@ -20,6 +21,7 @@ class HostComponent {
   selected = signal<number | null>(null);
   min = signal<number | null>(null);
   max = signal<number | null>(null);
+  today = signal<string | undefined>(undefined);
   moved: number[] = [];
   picked: number[] = [];
 }
@@ -63,6 +65,14 @@ describe('L8cPickerYearGridComponent', () => {
     expect(cell(2020).classList).toContain('selected');
     expect(cell(2020).getAttribute('aria-selected')).toBe('true');
     expect(cell(2021).getAttribute('aria-selected')).toBe('false');
+  });
+
+  it('marks the year of today as current', () => {
+    host.today.set('2019-12-31');
+    fixture.detectChanges();
+
+    expect(cells().filter((button) => button.classList.contains('current'))).toEqual([cell(2019)]);
+    expect(cell(2019).getAttribute('aria-current')).toBe('date');
   });
 
   it.each([

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { YEARS_PER_VIEW, yearBlockStart } from './picker-calendar';
+import { pickerToday } from './picker-date-format';
 import { optionGridKeyAction } from './option-grid-keys';
 
 /** The block of twelve years around the cursor as a grid of three columns, for the panels of the pickers. */
@@ -20,6 +21,8 @@ export class L8cPickerYearGridComponent {
   readonly selected = input<number | null>(null);
   readonly min = input<number | null>(null);
   readonly max = input<number | null>(null);
+  /** The day whose year is marked as current, ISO; default the local current date */
+  readonly today = input<string | undefined>(undefined);
 
   /** The cursor after a key moved it, also into another block */
   readonly cursorChange = output<number>();
@@ -29,7 +32,7 @@ export class L8cPickerYearGridComponent {
     const start = yearBlockStart(this.cursor());
     const cursor = this.cursor();
     const selected = this.selected();
-    const currentYear = new Date().getFullYear();
+    const currentYear = pickerToday(this.today()).getFullYear();
     return Array.from({ length: YEARS_PER_VIEW }, (_, index) => {
       const year = start + index;
       return {

@@ -6,6 +6,7 @@ import {
   formatDate,
   parseIsoDate,
   pickerLang,
+  pickerToday,
   toIsoDate,
 } from './picker-date-format';
 
@@ -74,6 +75,20 @@ describe('date-format', () => {
       expect(parseIsoDate('')).toBeNull();
       expect(parseIsoDate(null)).toBeNull();
       expect(parseIsoDate(undefined)).toBeNull();
+    });
+  });
+
+  describe('pickerToday', () => {
+    afterEach(() => vi.useRealTimers());
+
+    it.each([
+      { name: 'the given ISO date', today: '2026-12-17', is: '2026-12-17' },
+      { name: 'the local current date without one', today: undefined, is: '2026-12-18' },
+    ])('is $name at midnight', ({ today, is }) => {
+      vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 18, 6, 30) });
+      const date = pickerToday(today);
+      expect(toIsoDate(date)).toBe(is);
+      expect([date.getHours(), date.getMinutes()]).toEqual([0, 0]);
     });
   });
 

@@ -13,6 +13,7 @@ import { YearMonth } from './picker-year-month';
       [max]="max()"
       [lang]="lang()"
       [fullNames]="fullNames()"
+      [today]="today()"
       (cursorChange)="moved.push($event)"
       (picked)="picked.push($event)"
     />
@@ -25,6 +26,7 @@ class HostComponent {
   max = signal<YearMonth | null>(null);
   lang = signal<'en' | 'de'>('en');
   fullNames = signal(false);
+  today = signal<string | undefined>(undefined);
   moved: YearMonth[] = [];
   picked: YearMonth[] = [];
 }
@@ -36,6 +38,8 @@ describe('L8cPickerMonthGridComponent', () => {
   const grid = (): HTMLElement => fixture.nativeElement.querySelector('l8c-picker-month-grid');
   const cells = (): HTMLButtonElement[] => Array.from(grid().querySelectorAll('.option'));
   const cell = (month: number): HTMLButtonElement => cells()[month];
+  const current = (): HTMLButtonElement[] =>
+    cells().filter((button) => button.classList.contains('current'));
   const press = (key: string): KeyboardEvent => {
     const event = new KeyboardEvent('keydown', { key, cancelable: true, bubbles: true });
     cell(host.cursor().m).dispatchEvent(event);
@@ -86,6 +90,17 @@ describe('L8cPickerMonthGridComponent', () => {
     host.cursor.set({ y: 2027, m: 4 });
     fixture.detectChanges();
     expect(cell(2).classList).not.toContain('selected');
+  });
+
+  it('marks the month of today as current only in its year', () => {
+    host.today.set('2026-02-14');
+    fixture.detectChanges();
+    expect(current()).toEqual([cell(1)]);
+    expect(cell(1).getAttribute('aria-current')).toBe('date');
+
+    host.cursor.set({ y: 2027, m: 4 });
+    fixture.detectChanges();
+    expect(current()).toEqual([]);
   });
 
   it('names the months in full with the year only with fullNames', () => {

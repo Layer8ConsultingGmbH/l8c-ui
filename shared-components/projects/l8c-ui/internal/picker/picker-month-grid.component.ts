@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { MONTHS, MONTHS_LONG, PickerLang } from './picker-date-format';
+import { MONTHS, MONTHS_LONG, PickerLang, pickerToday } from './picker-date-format';
 import { optionGridKeyAction } from './option-grid-keys';
 import { YearMonth, fromMonthIndex, monthIndex } from './picker-year-month';
 
@@ -26,6 +26,8 @@ export class L8cPickerMonthGridComponent {
   readonly lang = input<PickerLang>('en');
   /** Screen readers hear the full month name with the year instead of the short label */
   readonly fullNames = input(false);
+  /** The day whose month is marked as current, ISO; default the local current date */
+  readonly today = input<string | undefined>(undefined);
 
   /** The cursor after a key moved it, also into another year */
   readonly cursorChange = output<YearMonth>();
@@ -34,7 +36,7 @@ export class L8cPickerMonthGridComponent {
   protected readonly months = computed(() => {
     const cursor = this.cursor();
     const selected = this.selected();
-    const today = new Date();
+    const today = pickerToday(this.today());
     const lang = this.lang();
     const fullNames = this.fullNames();
     return MONTHS[lang].map((label, index) => ({
