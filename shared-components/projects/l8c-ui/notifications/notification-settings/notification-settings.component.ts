@@ -1,19 +1,38 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  afterRenderEffect,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { L8cSwitchComponent } from '@l8c/ui/forms/switch';
 import {
   BooleanInput,
   StringInput,
   arrayInput,
   booleanInput,
+  injectFieldId,
+  oneOf,
   optionalStringInput,
   stringInput,
   warnInvalidInput,
 } from '@l8c/ui/internal';
 
 import {
+  notificationSettingsInnerWidth,
+  notificationSettingsStacked,
+} from './notification-settings-layout';
+import {
+  NOTIFICATION_SETTINGS_LAYOUTS,
   NotificationSettingChange,
   NotificationSettingsChannel,
   NotificationSettingsEvent,
+  NotificationSettingsLayout,
   NotificationSettingsValue,
 } from './notification-settings.model';
 const SELECTOR = 'l8c-notification-settings';
@@ -36,15 +55,17 @@ function settingsValue(
 
 /**
  * Which notifications a person gets (Design System NotificationSettings): one row per event and
- * one `l8c-switch` per channel, events with a `group` under that heading. A change is emitted
- * as `settingChange`; a switch turns only when the app applies it to `value`.
+ * one `l8c-switch` per channel, events with a `group` under that heading. Where the table does
+ * not fit its own width, one block per event with a labelled switch per channel. A change is
+ * emitted as `settingChange`; a switch turns only when the app applies it to `value`.
  */
 @Component({
   selector: 'l8c-notification-settings',
-  imports: [L8cSwitchComponent],
+  imports: [L8cSwitchComponent, NgTemplateOutlet],
   templateUrl: './notification-settings.component.html',
   styleUrls: ['./notification-settings.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[attr.data-layout]': "stacked() ? 'stacked' : 'table'" },
 })
 export class L8cNotificationSettingsComponent {
   events = input<
@@ -74,8 +95,23 @@ export class L8cNotificationSettingsComponent {
   caption = input<string | undefined, StringInput>(undefined, {
     transform: optionalStringInput(SELECTOR, 'caption'),
   });
+  /** Default `auto`: the table where its own width holds 200px plus 112px per channel, else blocks */
+  layout = input<NotificationSettingsLayout, NotificationSettingsLayout | null | undefined>(
+    'auto',
+    {
+      transform: oneOf(SELECTOR, 'layout', NOTIFICATION_SETTINGS_LAYOUTS, 'auto'),
+    },
+  );
 
   settingChange = output<NotificationSettingChange>();
+
+  protected readonly id = injectFieldId(SELECTOR);
+
+  private readonly width = signal(0);
+
+  protected readonly stacked = computed(() =>
+    notificationSettingsStacked(this.layout(), this.width(), this.channels().length),
+  );
 
   protected groups = computed(() => {
     const groups: { name: string; events: NotificationSettingsEvent[] }[] = [];
@@ -90,6 +126,26 @@ export class L8cNotificationSettingsComponent {
     }
     return groups;
   });
+
+  constructor() {
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    afterRenderEffect({
+      read: (onCleanup) => {
+        if (this.layout() !== 'auto') {
+          return;
+        }
+        const measure = (): void => this.width.set(notificationSettingsInnerWidth(host));
+        measure();
+        // jsdom has no ResizeObserver
+        if (typeof ResizeObserver === 'undefined') {
+          return;
+        }
+        const observer = new ResizeObserver(measure);
+        observer.observe(host, { box: 'border-box' });
+        onCleanup(() => observer.disconnect());
+      },
+    });
+  }
 
   protected isOn(event: string, channel: string): boolean {
     return this.value()[event]?.[channel] === true;
