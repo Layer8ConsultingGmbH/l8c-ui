@@ -3034,6 +3034,7 @@ describe('L8cTableComponent row editing', () => {
         cell.getAttribute('colspan'),
         cell.querySelector('.column-menu-button')?.getAttribute('aria-label') ?? null,
         cell.textContent!.trim(),
+        getComputedStyle(cell).width,
       ];
       await update(() => setup(app));
       const before = look(query(field));
