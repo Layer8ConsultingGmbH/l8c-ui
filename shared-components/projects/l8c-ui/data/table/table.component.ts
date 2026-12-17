@@ -583,7 +583,7 @@ export class L8cTableComponent<T = any> {
     this.compact() ? this.compactFieldInjector : null,
   );
 
-  private editDialog: boolean | null = null;
+  protected readonly editDialog = signal<boolean | null>(null);
   private afterQuestion: { start: () => void; keep?: () => void } | null = null;
   private focusFieldOnStart = false;
   private editBefore: { key: string; isNew: boolean; group: string } | null = null;
@@ -602,7 +602,7 @@ export class L8cTableComponent<T = any> {
     afterRenderEffect({
       read: (onCleanup) => {
         if (!this.editOn()) {
-          this.editDialog = null;
+          this.editDialog.set(null);
           return;
         }
         const container = this.tableContainer()?.nativeElement;
@@ -820,7 +820,7 @@ export class L8cTableComponent<T = any> {
 
   protected startEdit(row: T): void {
     this.startEditing(() => {
-      const dialog = this.editDialog === true;
+      const dialog = this.editDialog() === true;
       this.focusFieldOnStart = !dialog;
       this.editRowRequested.emit({ row, dialog });
     });
@@ -829,7 +829,7 @@ export class L8cTableComponent<T = any> {
   protected startAdd(group: TableRowGroup<T>): void {
     const rows = group.rowsForGroupAction ?? [];
     this.startEditing(() => {
-      const dialog = this.editDialog === true;
+      const dialog = this.editDialog() === true;
       this.focusFieldOnStart = !dialog;
       this.addRowRequested.emit({ rows, value: group.value, dialog });
     });
@@ -1150,8 +1150,8 @@ export class L8cTableComponent<T = any> {
   }
 
   private setEditDialog(dialog: boolean): void {
-    if (dialog !== this.editDialog) {
-      this.editDialog = dialog;
+    if (dialog !== untracked(this.editDialog)) {
+      this.editDialog.set(dialog);
       this.editDialogChange.emit(dialog);
     }
   }

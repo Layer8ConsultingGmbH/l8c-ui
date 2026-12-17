@@ -2930,6 +2930,31 @@ describe('L8cTableComponent row editing', () => {
     expect(editing()).toBeNull();
   });
 
+  it('should say that Edit and the plus open a dialog while they ask for one, following the width', () => {
+    const popups = (): (string | null)[] =>
+      all('[data-edit] button, [data-add] button').map((button) =>
+        button.getAttribute('aria-haspopup'),
+      );
+
+    expect(popups()).toEqual([null, null, null, null, null]);
+
+    resize(900, 800);
+
+    expect(popups()).toEqual(['dialog', 'dialog', 'dialog', 'dialog', 'dialog']);
+
+    resize(800, 800);
+
+    expect(popups()).toEqual([null, null, null, null, null]);
+  });
+
+  it('should never say that the X of the row in editing opens a dialog', async () => {
+    await click(editButton(1));
+    resize(900, 800);
+
+    expect(editing('.edit-slot button').hasAttribute('aria-haspopup')).toBe(false);
+    expect(editButton(2).getAttribute('aria-haspopup')).toBe('dialog');
+  });
+
   it('should put a new row right after the row with the group action while sorting dissolves the groups', async () => {
     await click(query('[aria-label="Sort by Hours"]'));
     expect(all('tbody tr').map((row) => row.getAttribute('data-index'))).toEqual(['0', '1', '2']);

@@ -10,12 +10,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - `l8c-notification-settings`: new `layout` input, `auto` (default), `table` or `stacked` (Layer8 Design System v0.5.45 NotificationSettings). `auto` keeps the table where the width of the component itself holds 200px for the event column and 112px per channel (312px with one channel, 424px with two, 536px with three) and shows one block per event below that: the label with its tag and description across the full width, under it one switch per channel in equal columns with the channel name as its visible label above it, so a click on the name switches too. Every switch keeps the name "channel: event", each group is a `group` named by its heading and a `caption` names the whole list; nothing scrolls sideways. The width is the layout width of the host less borders and padding, observed with a `ResizeObserver` on its border box and read before the first paint, so a scrollbar inside the component does not change the layout; the host carries `data-layout="table"` or `"stacked"`. `table` and `stacked` force one layout. Where the table fits, it renders as before.
 - `l8c-number-input`: new `error` input (default empty), the error of `l8c-input` and `l8c-time-picker` (Layer8 Design System v0.5.41 NumberInput). The border of the box turns `--error` and keeps it while the field has the focus, which then shows the focus ring (`--shadow-focus`); the message stands under the field in `--font-size-xs` and `--error`, in place of the hint. The field gets `aria-invalid="true"` and `aria-describedby` pointing to the message, or to the hint while there is no error. In a row that `l8c-table` edits the field keeps its compact height. A typed number stays within `min` and `max` without a message, as before.
+- `l8c-button`: new `ariaHaspopup` input, `dialog`, `menu`, `listbox`, `tree`, `grid` or `true`, which sets `aria-haspopup` on the button, so screen readers say what it opens. Without it the button has no `aria-haspopup`, as before. Exports `ButtonPopup`.
 
 ### Changed
 
 - `l8c-notification-settings` narrower than its table shows blocks instead of a table that scrolls sideways, because `layout` defaults to `auto`. Set `layout="table"` to keep the table.
 - `l8c-number-input` draws the number and the suffix in `--text`, like the value of `l8c-input` (was `--text-muted`).
 - `l8c-number-input`: the ids of the field and of its hint or error are counted per application, so they are the same in a server render and after hydration.
+- `l8c-table`: while Edit and the plus ask for the app's dialog (`editDialogChange` with `true`), the buttons of the pencil and the plus have `aria-haspopup="dialog"`, so screen readers say that they open a dialog. In row mode they have none, and the X of the row in editing never has it. The attribute follows the mode without a reload.
 
 ## [3.0.0] - 2026-12-15
 

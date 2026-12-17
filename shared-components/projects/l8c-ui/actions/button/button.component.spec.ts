@@ -158,6 +158,18 @@ describe('L8cButtonComponent', () => {
     expect(button().getAttribute('aria-label')).toBe('Save changes');
   });
 
+  it('should give the button the aria-haspopup of ariaHaspopup and none without it', () => {
+    expect(button().hasAttribute('aria-haspopup')).toBe(false);
+
+    fixture.componentRef.setInput('ariaHaspopup', 'dialog');
+    fixture.detectChanges();
+    expect(button().getAttribute('aria-haspopup')).toBe('dialog');
+
+    fixture.componentRef.setInput('ariaHaspopup', null);
+    fixture.detectChanges();
+    expect(button().hasAttribute('aria-haspopup')).toBe(false);
+  });
+
   it('should emit clicked on click', () => {
     let clicked = false;
     component.clicked.subscribe(() => (clicked = true));
@@ -274,6 +286,14 @@ describe('L8cButtonComponent', () => {
       fixture.detectChanges();
 
       expect(fixture.nativeElement.querySelector('l8c-icon')).toBeNull();
+      expect(warn).toHaveBeenCalledTimes(1);
+    });
+
+    it('ignores an unknown kind of popup', () => {
+      fixture.componentRef.setInput('ariaHaspopup', 'popover' as unknown as 'menu');
+      fixture.detectChanges();
+
+      expect(button().hasAttribute('aria-haspopup')).toBe(false);
       expect(warn).toHaveBeenCalledTimes(1);
     });
 
