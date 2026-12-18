@@ -17,6 +17,10 @@
   display: flex;
   align-items: center;
   gap: 0.25rem;
+
+  .required-indicator {
+    color: var(--error, #f44336);
+  }
 }
 
 .number-input-row {

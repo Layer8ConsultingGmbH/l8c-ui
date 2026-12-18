@@ -289,9 +289,12 @@ With `allowEmpty` the field can stay empty, so "nothing entered" and `0` look di
 
 `error` shows the error of `l8c-input` and `l8c-time-picker`: the border of the box turns `--error` and keeps it while the field has the focus, which then shows the focus ring (`--shadow-focus`), and the message stands under the field in `--font-size-xs` and `--error`, in place of the hint, which returns once `error` is empty again. The field gets `aria-invalid="true"`, and the line under it, the error or else the hint, is its description (`aria-describedby`). The component only shows the error; the app decides when, for example when the field is left or the form is saved, and clears it once the value is right. A typed number stays within `min` and `max` without a message: 6 in a field with `max="5"` becomes 5. In a row that `l8c-table` edits the field keeps its compact height and shows the error under it in the cell. The number and the suffix are drawn in `--text`, like the value of `l8c-input`. The ids of the field and its message are unique per field and the same in a server render and after hydration.
 
+`required` marks the field like `l8c-input`: the label ends in a `*` in `--error`, and the field gets `required` and `aria-required="true"`. The star is hidden from screen readers, which take the required state from `aria-required`. The bare attribute `required` works too. The field stays 36px high. The component shows no error for an empty required field by itself; the app sets `error` when it should show.
+
 ```html
 <l8c-number-input
   label="Guests"
+  required
   allowEmpty
   min="0"
   max="5"

@@ -72,6 +72,10 @@ export class L8cNumberInputComponent implements ControlValueAccessor {
   hint = input<string | undefined, StringInput>(undefined, {
     transform: optionalStringInput('l8c-number-input', 'hint'),
   });
+  /** Shows the required marker of `l8c-input` after the label and sets `aria-required` */
+  required = input<boolean, BooleanInput>(false, {
+    transform: booleanInput('l8c-number-input', 'required'),
+  });
   /** Shown under the field in place of the hint, marks the field invalid; default empty */
   error = input<string, StringInput>('', {
     transform: stringInput('l8c-number-input', 'error', ''),
