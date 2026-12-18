@@ -42,6 +42,7 @@
               [class.align-right]="column.align === 'right'"
               [class.column-menu-heading]="last && columnMenuPlace() === 'actions'"
               [class.sticky-actions]="last && rowActionsColumn() === 'column'"
+              [attr.aria-label]="(last && isRowActions(column) && actionsLabel()) || null"
               class="heading-cell"
             >
               <div class="heading-content">
@@ -116,7 +117,20 @@
               }
             </th>
           }
-          @if (rowActionsColumn() === 'added') {
+          @if (rowActionsColumn() === 'added' && actionsLabel()) {
+            <th
+              class="heading-cell row-actions-heading sticky-actions"
+              [attr.colspan]="hasGroupActions() ? 2 : null"
+              [class.column-line]="columnLines()"
+              [class.column-menu-heading]="columnMenuPlace() === 'row-actions'"
+              [style.top]="headerTop()"
+              [attr.aria-label]="actionsLabel()"
+            >
+              @if (columnMenuPlace() === 'row-actions') {
+                <ng-container *ngTemplateOutlet="columnMenuControl" />
+              }
+            </th>
+          } @else if (rowActionsColumn() === 'added') {
             <td
               class="heading-cell row-actions-heading sticky-actions"
               [attr.colspan]="hasGroupActions() ? 2 : null"
@@ -129,7 +143,19 @@
               }
             </td>
           }
-          @if (hasGroupActions() && !groupActionsJoinRowActions()) {
+          @if (hasGroupActions() && !groupActionsJoinRowActions() && actionsLabel()) {
+            <th
+              class="heading-cell group-actions-heading sticky-actions"
+              [class.column-line]="columnLines()"
+              [class.column-menu-heading]="columnMenuPlace() === 'group-actions'"
+              [style.top]="headerTop()"
+              [attr.aria-label]="actionsLabel()"
+            >
+              @if (columnMenuPlace() === 'group-actions') {
+                <ng-container *ngTemplateOutlet="columnMenuControl" />
+              }
+            </th>
+          } @else if (hasGroupActions() && !groupActionsJoinRowActions()) {
             <td
               class="heading-cell group-actions-heading sticky-actions"
               [class.column-line]="columnLines()"
@@ -306,6 +332,7 @@
                   size="mini"
                   tone="primary"
                   [ariaLabel]="addTitle(part.group)"
+                  [ariaHaspopup]="editDialog() ? 'dialog' : null"
                   [attr.title]="addTitle(part.group)"
                   [attr.data-add]="groupKey(part.group.value)"
                   (clicked)="startAdd(part.group)"
@@ -359,6 +386,7 @@
         size="mini"
         tone="primary"
         [ariaLabel]="editTitle(item.row)"
+        [ariaHaspopup]="editDialog() ? 'dialog' : null"
         [attr.title]="editTitle(item.row)"
         [attr.data-edit]="rowKey(item.row)"
         (clicked)="startEdit(item.row)"

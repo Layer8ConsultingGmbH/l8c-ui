@@ -15,6 +15,7 @@ import {
   BooleanInput,
   booleanInput,
   oneOf,
+  optionalOneOf,
   optionalStringInput,
   StringInput,
   warnInvalidInput,
@@ -22,10 +23,12 @@ import {
 
 import {
   BUTTON_ACTIONS,
+  BUTTON_POPUPS,
   BUTTON_SIZES,
   BUTTON_TONES,
   ButtonAction,
   ButtonIconType,
+  ButtonPopup,
   ButtonSize,
   ButtonTone,
 } from './button.model';
@@ -84,6 +87,10 @@ export class L8cButtonComponent implements AfterViewChecked {
   });
   ariaLabel = input<string | undefined, StringInput>(undefined, {
     transform: optionalStringInput('l8c-button', 'ariaLabel'),
+  });
+  /** `aria-haspopup` of the button, the kind of popup it opens; without it the button has none */
+  ariaHaspopup = input<ButtonPopup | undefined, ButtonPopup | null | undefined>(undefined, {
+    transform: optionalOneOf('l8c-button', 'ariaHaspopup', BUTTON_POPUPS),
   });
 
   clicked = output<void>();
