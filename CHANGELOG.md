@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-12-18
+
 ### Added
 
 - `l8c-notification-settings`: new `layout` input, `auto` (default), `table` or `stacked` (Layer8 Design System v0.5.45 NotificationSettings). `auto` keeps the table where the width of the component itself holds 200px for the event column and 112px per channel (312px with one channel, 424px with two, 536px with three) and shows one block per event below that: the label with its tag and description across the full width, under it one switch per channel in equal columns with the channel name as its visible label above it, so a click on the name switches too. Every switch keeps the name "channel: event", each group is a `group` named by its heading and a `caption` names the whole list; nothing scrolls sideways. The width is the layout width of the host less borders and padding, observed with a `ResizeObserver` on its border box and read before the first paint, so a scrollbar inside the component does not change the layout; the host carries `data-layout="table"` or `"stacked"`. `table` and `stacked` force one layout. Where the table fits, it renders as before.
@@ -281,7 +283,9 @@ Deprecated on npm in favour of 1.0.1 because of incorrect peer dependency ranges
 
 - Initial public release with standalone components: button, card, input, number-input, checkbox, radio, select, dropdown, search-field, table, pagination, carousel, dialog, confirm-dialog, navigation-bar, side-nav, account-menu, product-switcher, icon and spinner.
 
-[Unreleased]: https://github.com/Layer8ConsultingGmbH/l8c-ui/compare/v2.1.0...HEAD
+[Unreleased]: https://github.com/Layer8ConsultingGmbH/l8c-ui/compare/v3.1.0...HEAD
+[3.1.0]: https://github.com/Layer8ConsultingGmbH/l8c-ui/compare/v3.0.0...v3.1.0
+[3.0.0]: https://github.com/Layer8ConsultingGmbH/l8c-ui/compare/v2.1.0...v3.0.0
 [2.1.0]: https://github.com/Layer8ConsultingGmbH/l8c-ui/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/Layer8ConsultingGmbH/l8c-ui/compare/v1.5.0...v2.0.0
 [1.5.0]: https://github.com/Layer8ConsultingGmbH/l8c-ui/compare/v1.4.0...v1.5.0

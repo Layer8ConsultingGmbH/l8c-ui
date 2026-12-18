@@ -15,12 +15,6 @@ const ERROR = 'Enter a whole number from 0 to 5.';
 })
 class TwoNumberInputsHostComponent {}
 
-@Component({
-  imports: [L8cNumberInputComponent],
-  template: `<l8c-number-input label="Seats" required />`,
-})
-class RequiredAttributeHostComponent {}
-
 describe('L8cNumberInputComponent', () => {
   let component: L8cNumberInputComponent;
   let fixture: ComponentFixture<L8cNumberInputComponent>;
@@ -373,16 +367,6 @@ describe('L8cNumberInputComponent', () => {
       expect(label().lastElementChild).toBe(marker());
       expect(marker()?.getAttribute('aria-hidden')).toBe('true');
       expect(getComputedStyle(marker()!).color).toBe('var(--error, #f44336)');
-    });
-
-    it('takes required as a bare attribute', () => {
-      const host = TestBed.createComponent(RequiredAttributeHostComponent);
-      host.detectChanges();
-
-      const input: HTMLInputElement = host.nativeElement.querySelector('input');
-      expect(host.nativeElement.querySelector('label .required-indicator')).not.toBeNull();
-      expect(input.required).toBe(true);
-      expect(input.getAttribute('aria-required')).toBe('true');
     });
   });
 

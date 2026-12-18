@@ -5,10 +5,7 @@ const FIELD_ID_COUNTS = new InjectionToken<Map<string, number>>('l8c field id co
   factory: () => new Map(),
 });
 
-/**
- * An id for one field, unique in the application: each application counts its fields from 0 in
- * the order they are created, so a server render and the page that hydrates it get the same ids
- */
+/** An id counted per application from 0, so a server render and its hydration get the same ids */
 export function injectFieldId(prefix: string): string {
   const counts = inject(FIELD_ID_COUNTS);
   const appId = inject(APP_ID);
