@@ -47,7 +47,10 @@ import {
 const C = 'l8c-table';
 let nextId = 0;
 const DEFAULT_SHOWING_ENTRIES_TEMPLATE = 'Showing {start} to {end} of {total} entries';
+const ROW_ACTIONS_WIDTH = 68;
+const ROW_ACTIONS_WIDTH_BESIDE_GROUP_ACTIONS = 64;
 const ADDED_ROW_ACTIONS_WIDTH = 36;
+const ADDED_ROW_ACTIONS_WIDTH_BESIDE_GROUP_ACTIONS = 32;
 const BOX_BORDERS_WIDTH = 2;
 const FOCUS_GAP_TO_ACTIONS = 8;
 const EDIT_MESSAGE_KEY = Symbol('edit message');
@@ -425,6 +428,40 @@ export class L8cTableComponent<T = any> {
 
   protected readonly activeEditRow = computed(() => (this.editOn() ? this.editRow() : null));
 
+  private readonly rowActionsShown = computed(
+    () => this.activeEditRow() !== null || this.displayData().some((row) => this.canEdit(row)),
+  );
+
+  private readonly filtered = computed(() =>
+    Object.values(this.filterValues()).some((value) => value !== ''),
+  );
+
+  protected readonly rowActionsCollapsed = linkedSignal<
+    { besideGroupActions: boolean; shown: boolean; filtered: boolean },
+    boolean
+  >({
+    source: () => ({
+      besideGroupActions: this.editOn() && this.groupActionsJoinRowActions(),
+      shown: this.rowActionsShown(),
+      filtered: this.filtered(),
+    }),
+    computation: ({ besideGroupActions, shown, filtered }, previous) =>
+      besideGroupActions && !shown && (!filtered || previous?.value === true),
+  });
+
+  protected readonly groupActionsBesideRowActions = computed(
+    () => this.groupActionsJoinRowActions() && !this.rowActionsCollapsed(),
+  );
+
+  protected readonly addedRowActionsWidth = computed(() => {
+    if (this.rowActionsCollapsed()) {
+      return 0;
+    }
+    return this.groupActionsJoinRowActions()
+      ? ADDED_ROW_ACTIONS_WIDTH_BESIDE_GROUP_ACTIONS
+      : ADDED_ROW_ACTIONS_WIDTH;
+  });
+
   protected readonly editOriginal = computed(() => {
     const row = this.activeEditRow();
     return row === null ? undefined : this.displayData().find((entry) => this.sameRow(entry, row));
@@ -565,7 +602,7 @@ export class L8cTableComponent<T = any> {
         sum + tableColumnPixels(this.fixedColumnWidth(column), TABLE_EDIT_COLUMN_MIN_WIDTH),
       0,
     );
-    const rowActions = this.rowActionsColumn() === 'added' ? ADDED_ROW_ACTIONS_WIDTH : 0;
+    const rowActions = this.rowActionsColumn() === 'added' ? this.addedRowActionsWidth() : 0;
     const groupActions = this.hasGroupActions()
       ? tableColumnPixels(this.groupActionsColumnWidth(), TABLE_EDIT_COLUMN_MIN_WIDTH)
       : 0;
@@ -780,7 +817,19 @@ export class L8cTableComponent<T = any> {
   }
 
   protected fixedColumnWidth(column: TableColumn): string | undefined {
-    return column.width ?? (this.editOn() && column.cellType === 'action' ? '68px' : undefined);
+    const holdsRowActions =
+      this.rowActionsColumn() === 'column' && column === this.shownColumns().at(-1);
+    if (holdsRowActions && this.rowActionsCollapsed()) {
+      return '0px';
+    }
+    if (!this.editOn() || column.cellType !== 'action') {
+      return column.width;
+    }
+    const width =
+      holdsRowActions && this.groupActionsJoinRowActions()
+        ? ROW_ACTIONS_WIDTH_BESIDE_GROUP_ACTIONS
+        : ROW_ACTIONS_WIDTH;
+    return column.width ?? `${width}px`;
   }
 
   protected isRowActions(column: TableColumn): boolean {

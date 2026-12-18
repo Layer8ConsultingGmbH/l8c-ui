@@ -722,10 +722,6 @@ $actions-edge: '.sticky-actions:not(.sticky-actions + .sticky-actions)';
     row-gap: 2px;
   }
 
-  col.row-actions-column {
-    width: 36px;
-  }
-
   tbody tr.body-row {
     td.body-cell,
     th.body-cell {
@@ -736,6 +732,43 @@ $actions-edge: '.sticky-actions:not(.sticky-actions + .sticky-actions)';
     td.group-actions-cell {
       padding: 4px;
     }
+
+    // Edit, the row actions and the plus stand 4px apart: beside the group action the row actions
+    // keep 4px to the left edge of the block, its line included, and the padding of the group
+    // action is the 4px between them
+    td.row-actions-cell.joins-group-actions {
+      padding-left: 3px;
+      padding-right: 0;
+    }
+  }
+
+  // While no row shows row actions, their column takes no width: the block is the group action
+  // alone with the line on its left, and the gear stands in the header cell above the plus
+  &.row-actions-collapsed {
+    tbody tr.body-row {
+      td.body-cell.row-actions-cell {
+        padding: 0;
+        border-left-width: 0;
+      }
+
+      td.group-actions-cell {
+        padding-left: 3px;
+      }
+    }
+
+    thead tr.heading-row .heading-cell.column-menu-heading {
+      padding-left: 3px;
+      padding-right: 4px;
+    }
+  }
+}
+
+// Without column lines the cells of the block have a right border, which takes 1px of the 4px at
+// its right
+.l8c-table:not(.column-lines) table.fixed-layout {
+  tbody tr.body-row td.group-actions-cell,
+  &.row-actions-collapsed thead tr.heading-row .heading-cell.column-menu-heading {
+    padding-right: 3px;
   }
 }
 

@@ -572,6 +572,57 @@ class ActionsEdgeHostComponent {
   readonly stickyHeader = signal(false);
 }
 
+const BLOCK_COLUMNS: TableColumn[] = [
+  { key: 'day', label: 'Day', width: '96px' },
+  { key: 'type', label: 'Type', width: '120px' },
+  { key: 'status', label: 'Status', filterable: true },
+  { key: 'actions', label: '', cellType: 'action' },
+];
+
+const isOpen = (row: Entry): boolean => row.status === 'Open';
+
+@Component({
+  imports: [L8cTableComponent],
+  template: `
+    <l8c-table
+      [columns]="columns()"
+      [data]="data()"
+      [groupBy]="groupBy()"
+      [canEditRow]="canEditRow()"
+      [canAddRow]="canAddRow()"
+      [columnLines]="columnLines()"
+      columnMenu
+      [editRow]="draft()"
+      (addRowRequested)="add($event)"
+      (editDiscarded)="draft.set(null)"
+      (filterChanged)="statusFilter.set($event.value)"
+    >
+      <ng-template #cellTemplate let-row="row">
+        <button type="button" class="delete">Delete {{ row.id }}</button>
+      </ng-template>
+    </l8c-table>
+  `,
+})
+class ActionBlockHostComponent {
+  readonly columns = signal(BLOCK_COLUMNS);
+  readonly rows = signal(WEEK);
+  readonly statusFilter = signal('');
+  readonly data = computed(() =>
+    this.rows().filter((row) => row.status.includes(this.statusFilter())),
+  );
+  readonly groupBy = signal<string | undefined>('day');
+  readonly canEditRow = signal<boolean | ((row: Entry) => boolean)>(isOpen);
+  readonly canAddRow = signal(true);
+  readonly columnLines = signal(true);
+  readonly draft = signal<Entry | null>(null);
+  private readonly table = viewChild.required<L8cTableComponent<Entry>>(L8cTableComponent);
+  readonly widthNeeded = computed(() => this.table().editWidthNeeded());
+
+  add({ value }: TableAddRowRequest<Entry>): void {
+    this.draft.set({ ...EMPTY_ENTRY, day: String(value), status: 'Open' });
+  }
+}
+
 describe('L8cTableComponent', () => {
   let component: L8cTableComponent;
   let fixture: ComponentFixture<L8cTableComponent>;
@@ -3229,7 +3280,7 @@ describe('L8cTableComponent row editing', () => {
 
     expect(query('col.row-actions-column')).not.toBeNull();
     expect(query('.row-actions-heading').getAttribute('colspan')).toBe('2');
-    expect(query('table').style.minWidth).toBe('716px');
+    expect(query('table').style.minWidth).toBe('712px');
     expect(all('td.row-actions-cell [data-edit]').length).toBe(3);
 
     await click(editButton(1));
@@ -3581,5 +3632,226 @@ describe('L8cTableComponent actions at the right edge', () => {
     query('.filter-input').dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
 
     expect(scrollBy).toHaveBeenCalledWith({ left: 28 });
+  });
+});
+
+describe('L8cTableComponent action block', () => {
+  let host: ComponentFixture<ActionBlockHostComponent>;
+  let app: ActionBlockHostComponent;
+
+  const query = <E extends Element = HTMLElement>(selector: string): E =>
+    host.nativeElement.querySelector(selector);
+  const all = (selector: string): HTMLElement[] =>
+    Array.from(host.nativeElement.querySelectorAll(selector));
+  const update = async (change: (app: ActionBlockHostComponent) => void): Promise<void> => {
+    change(app);
+    host.detectChanges();
+    await host.whenStable();
+    host.detectChanges();
+  };
+  const block = () => ({
+    columns: all('colgroup col')
+      .slice(3)
+      .map((col) => col.style.width),
+    widthNeeded: app.widthNeeded(),
+    collapsed: query('table').classList.contains('row-actions-collapsed'),
+  });
+  const rowActionsContent = (): string[] =>
+    all('td.row-actions-cell').map((cell) => cell.textContent!.trim());
+  const typeFilter = (value: string): Promise<void> =>
+    update(() => {
+      const input = query<HTMLInputElement>('.filter-input');
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+    });
+  const paddings = (selector: string): { left: string; right: string } => {
+    const style = getComputedStyle(query(selector));
+    return { left: style.paddingLeft, right: style.paddingRight };
+  };
+  const DONE_ONLY = WEEK.filter((row) => !isOpen(row));
+
+  beforeEach(async () => {
+    host = TestBed.createComponent(ActionBlockHostComponent);
+    app = host.componentInstance;
+    await update(() => {});
+  });
+
+  it.each<{
+    name: string;
+    setup: (app: ActionBlockHostComponent) => void;
+    columns: string[];
+    widthNeeded: number;
+  }>([
+    {
+      name: 'Edit and the row actions beside the plus',
+      setup: () => {},
+      columns: ['64px', '36px'],
+      widthNeeded: 398,
+    },
+    {
+      name: 'Edit alone beside the plus',
+      setup: (app) => app.columns.set(BLOCK_COLUMNS.slice(0, -1)),
+      columns: ['32px', '36px'],
+      widthNeeded: 366,
+    },
+    {
+      name: 'Edit and the row actions without a group action',
+      setup: (app) => app.groupBy.set(undefined),
+      columns: ['68px'],
+      widthNeeded: 366,
+    },
+    {
+      name: 'Edit alone without a group action',
+      setup: (app) => {
+        app.groupBy.set(undefined);
+        app.columns.set(BLOCK_COLUMNS.slice(0, -1));
+      },
+      columns: ['36px'],
+      widthNeeded: 334,
+    },
+  ])('should give $name their width: $columns', async ({ setup, columns, widthNeeded }) => {
+    await update(setup);
+
+    expect(block()).toEqual({ columns, widthNeeded, collapsed: false });
+  });
+
+  it.each([
+    { lines: true, plusRight: '4px' },
+    { lines: false, plusRight: '3px' },
+  ])(
+    'should keep Edit, the row actions and the plus 4px apart, column lines $lines',
+    async ({ lines, plusRight }) => {
+      await update((app) => app.columnLines.set(lines));
+
+      expect(paddings('tr[data-index="0"] td.row-actions-cell')).toEqual({
+        left: '3px',
+        right: '0px',
+      });
+      expect(paddings('td.group-actions-cell')).toEqual({ left: '4px', right: plusRight });
+      expect(getComputedStyle(query('.row-actions')).gap).toBe('4px');
+    },
+  );
+
+  it.each<{ name: string; setup: (app: ActionBlockHostComponent) => void }>([
+    { name: 'no row can be edited', setup: (app) => app.canEditRow.set(() => false) },
+    { name: 'no row of the data can be edited', setup: (app) => app.rows.set(DONE_ONLY) },
+    { name: 'only the plus is on', setup: (app) => app.canEditRow.set(false) },
+    {
+      name: 'the column of Edit has no row that can be edited',
+      setup: (app) => {
+        app.columns.set(BLOCK_COLUMNS.slice(0, -1));
+        app.rows.set(DONE_ONLY);
+      },
+    },
+  ])(
+    'should narrow the block to the plus, with the gear above it, while $name',
+    async ({ setup }) => {
+      await update(setup);
+
+      expect(block()).toEqual({ columns: ['0px', '36px'], widthNeeded: 334, collapsed: true });
+      expect(rowActionsContent().filter(Boolean)).toEqual([]);
+      expect(all('td.row-actions-cell button').length).toBe(0);
+      expect(query('thead .column-menu-heading').getAttribute('colspan')).toBe('2');
+      expect(query('thead .column-menu-heading .column-menu-button')).not.toBeNull();
+      expect(
+        all('td.group-actions-cell').map(({ classList }) => [
+          classList.contains('column-line'),
+          classList.contains('joins-row-actions'),
+        ]),
+      ).toEqual(all('td.group-actions-cell').map(() => [true, false]));
+      expect(all('[data-add]').length).toBeGreaterThan(0);
+    },
+  );
+
+  it.each([
+    { lines: true, right: '4px' },
+    { lines: false, right: '3px' },
+  ])(
+    'should fit the gear and the plus into 36px while the block is narrow, column lines $lines',
+    async ({ lines, right }) => {
+      await update((app) => {
+        app.columnLines.set(lines);
+        app.rows.set(DONE_ONLY);
+      });
+
+      expect(paddings('thead .column-menu-heading')).toEqual({ left: '3px', right });
+      expect(paddings('td.group-actions-cell')).toEqual({ left: '3px', right });
+      expect(getComputedStyle(query('td.row-actions-cell'))).toMatchObject({
+        paddingLeft: '0px',
+        paddingRight: '0px',
+        borderLeftWidth: '0px',
+      });
+    },
+  );
+
+  it.each<{ name: string; act: (app: ActionBlockHostComponent) => void }>([
+    { name: 'a row that can be edited comes', act: (app) => app.rows.set(WEEK) },
+    { name: 'canEditRow picks every row', act: (app) => app.canEditRow.set(true) },
+    {
+      name: 'the plus adds a row',
+      act: () => query<HTMLElement>('[data-add="Tue"] button').click(),
+    },
+  ])('should widen the block again when $name', async ({ act }) => {
+    await update((app) => app.rows.set(DONE_ONLY));
+
+    await update(act);
+
+    expect(block()).toEqual({ columns: ['64px', '36px'], widthNeeded: 398, collapsed: false });
+    expect(all('td.row-actions-cell .edit-slot').length).toBeGreaterThan(0);
+  });
+
+  it('should narrow the block again when the new row of the plus is discarded', async () => {
+    await update((app) => app.rows.set(DONE_ONLY));
+    await update(() => query<HTMLElement>('[data-add="Tue"] button').click());
+
+    expect(block().collapsed).toBe(false);
+
+    await update(() => query<HTMLElement>('tr.editing .edit-slot button').click());
+
+    expect(app.draft()).toBeNull();
+    expect(block()).toEqual({ columns: ['0px', '36px'], widthNeeded: 334, collapsed: true });
+  });
+
+  it('should keep the width while a filter hides every row that can be edited, and decide on the rows once it is cleared', async () => {
+    await typeFilter('Done');
+
+    expect(app.data()).toEqual(DONE_ONLY);
+    expect(block()).toEqual({ columns: ['64px', '36px'], widthNeeded: 398, collapsed: false });
+
+    await update((app) => app.rows.set(DONE_ONLY));
+    await typeFilter('');
+
+    expect(block()).toEqual({ columns: ['0px', '36px'], widthNeeded: 334, collapsed: true });
+
+    await typeFilter('Done');
+
+    expect(block().collapsed).toBe(true);
+
+    await update((app) => app.canEditRow.set(true));
+
+    expect(block().collapsed).toBe(false);
+  });
+
+  it('should keep the row actions where no group action stands beside them', async () => {
+    await update((app) => {
+      app.groupBy.set(undefined);
+      app.rows.set(DONE_ONLY);
+    });
+
+    expect(block()).toEqual({ columns: ['68px'], widthNeeded: 366, collapsed: false });
+    expect(rowActionsContent()).toEqual(['Delete 3']);
+  });
+
+  it('should leave the action block of a table without editing in place as before', async () => {
+    await update((app) => {
+      app.canEditRow.set(false);
+      app.canAddRow.set(false);
+      app.rows.set(DONE_ONLY);
+    });
+
+    expect(query('colgroup')).toBeNull();
+    expect(query('table').classList).not.toContain('row-actions-collapsed');
+    expect(app.widthNeeded()).toBeNull();
+    expect(all('.delete').map((button) => button.textContent!.trim())).toEqual(['Delete 3']);
   });
 });
