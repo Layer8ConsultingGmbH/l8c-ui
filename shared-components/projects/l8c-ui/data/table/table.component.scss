@@ -553,7 +553,7 @@ $actions-edge: '.sticky-actions:not(.sticky-actions + .sticky-actions)';
     }
   }
 
-  td.column-menu-heading:not(.group-actions-heading),
+  .column-menu-heading:is(.row-actions-heading, td:not(.group-actions-heading)),
   td.column-menu-cell {
     width: 1px;
   }

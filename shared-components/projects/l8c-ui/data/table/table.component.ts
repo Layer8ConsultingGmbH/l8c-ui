@@ -225,6 +225,10 @@ export class L8cTableComponent<T = any> {
     Partial<TableColumnMenuLabels> | null,
     Partial<TableColumnMenuLabels> | null | undefined
   >(null, { transform: labelsInput<TableColumnMenuLabels>('columnMenuLabels') });
+  /** Name of the header field above the row actions and the group action, for screen readers only */
+  actionsLabel = input<string | undefined, StringInput>(undefined, {
+    transform: optionalStringInput(C, 'actionsLabel'),
+  });
   /** The row in editing with the values typed so far, kept by the app; an id not in `data` is a new row */
   editRow = input<T | null, T | null | undefined>(null, { transform: editRowInput });
   /** Edit (pencil) as the first row action: true for every row, or the rows a function picks. Default off */
@@ -583,7 +587,7 @@ export class L8cTableComponent<T = any> {
     this.compact() ? this.compactFieldInjector : null,
   );
 
-  private editDialog: boolean | null = null;
+  protected readonly editDialog = signal<boolean | null>(null);
   private afterQuestion: { start: () => void; keep?: () => void } | null = null;
   private focusFieldOnStart = false;
   private editBefore: { key: string; isNew: boolean; group: string } | null = null;
@@ -602,7 +606,7 @@ export class L8cTableComponent<T = any> {
     afterRenderEffect({
       read: (onCleanup) => {
         if (!this.editOn()) {
-          this.editDialog = null;
+          this.editDialog.set(null);
           return;
         }
         const container = this.tableContainer()?.nativeElement;
@@ -820,7 +824,7 @@ export class L8cTableComponent<T = any> {
 
   protected startEdit(row: T): void {
     this.startEditing(() => {
-      const dialog = this.editDialog === true;
+      const dialog = this.editDialog() === true;
       this.focusFieldOnStart = !dialog;
       this.editRowRequested.emit({ row, dialog });
     });
@@ -829,7 +833,7 @@ export class L8cTableComponent<T = any> {
   protected startAdd(group: TableRowGroup<T>): void {
     const rows = group.rowsForGroupAction ?? [];
     this.startEditing(() => {
-      const dialog = this.editDialog === true;
+      const dialog = this.editDialog() === true;
       this.focusFieldOnStart = !dialog;
       this.addRowRequested.emit({ rows, value: group.value, dialog });
     });
@@ -1150,8 +1154,8 @@ export class L8cTableComponent<T = any> {
   }
 
   private setEditDialog(dialog: boolean): void {
-    if (dialog !== this.editDialog) {
-      this.editDialog = dialog;
+    if (dialog !== untracked(this.editDialog)) {
+      this.editDialog.set(dialog);
       this.editDialogChange.emit(dialog);
     }
   }
