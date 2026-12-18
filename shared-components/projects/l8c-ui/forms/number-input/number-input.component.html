@@ -1,6 +1,11 @@
 <div class="number-input-container">
   @if (label()) {
-    <label class="number-label" [for]="id">{{ label() }}</label>
+    <label class="number-label" [for]="id" [class.required]="required()">
+      {{ label() }}
+      @if (required()) {
+        <span class="required-indicator" aria-hidden="true">*</span>
+      }
+    </label>
   }
   <div class="number-input-row">
     <div
@@ -21,9 +26,11 @@
         [attr.aria-valuemin]="min()"
         [attr.aria-valuemax]="max()"
         [attr.aria-valuenow]="value()"
+        [attr.aria-required]="required() ? 'true' : null"
         [attr.aria-invalid]="error() ? 'true' : null"
         [attr.aria-describedby]="error() || hint() ? messageId : null"
         [disabled]="disabled()"
+        [required]="required()"
         [placeholder]="placeholder()"
         [value]="displayValue()"
         (keydown)="onKeydown($event)"
