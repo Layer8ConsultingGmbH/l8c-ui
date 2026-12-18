@@ -69,6 +69,12 @@ export function parseIsoDate(value: string | null | undefined): Date | null {
   return date;
 }
 
+/** The local date of the ISO date `today`, or the local current date without one, at midnight */
+export function pickerToday(today?: string | null): Date {
+  const now = new Date();
+  return parseIsoDate(today) ?? new Date(now.getFullYear(), now.getMonth(), now.getDate());
+}
+
 /** "07 Mar 2026" in the given language; "" for empty input, anything that is no ISO date unchanged */
 export function formatDate(value: string | Date | null | undefined, lang?: string | null): string {
   if (!value) {

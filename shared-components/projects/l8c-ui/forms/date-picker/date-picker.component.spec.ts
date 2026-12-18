@@ -13,6 +13,7 @@ import { spyOnConsoleWarn } from '../../testing/console-warn';
       [lang]="lang()"
       [min]="min()"
       [max]="max()"
+      [today]="today()"
       [todayLabel]="'Heute'"
       [clearLabel]="'Leeren'"
       [width]="width()"
@@ -25,6 +26,7 @@ class HostComponent {
   lang = signal('en');
   min = signal<string | Date | undefined>(undefined);
   max = signal<string | Date | undefined>(undefined);
+  today = signal<string | undefined>(undefined);
   width = signal<number | string>(260);
 }
 
@@ -53,6 +55,18 @@ describe('L8cDatePickerComponent', () => {
   };
   const keyOnGrid = (key: string, init: KeyboardEventInit = {}) =>
     keyOn('.calendar-grid', key, init);
+  const markedToday = (): (string | null)[] =>
+    Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('.day.today')).map((cell) =>
+      cell.getAttribute('data-date'),
+    );
+  const openOnToday = (now: string, today?: string) => {
+    vi.stubEnv('TZ', 'Pacific/Kiritimati');
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(now) });
+    host.control.setValue('');
+    host.today.set(today);
+    fixture.detectChanges();
+    openCalendar();
+  };
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({ imports: [HostComponent] }).compileComponents();
@@ -63,6 +77,8 @@ describe('L8cDatePickerComponent', () => {
 
   afterEach(() => {
     delete (HTMLElement.prototype as Partial<HTMLElement>).showPopover;
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
   });
 
   it('shows the value in the platform notation and is labelled', () => {
@@ -302,6 +318,66 @@ describe('L8cDatePickerComponent', () => {
     expect(host.control.value).toBe('2026-03-07');
   });
 
+  describe('today', () => {
+    const todayButton = (): HTMLButtonElement =>
+      fixture.nativeElement.querySelector('.calendar-footer button:last-child');
+    const currentOptions = (): (string | undefined)[] =>
+      Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('.option.current')).map(
+        (option) => option.textContent?.trim(),
+      );
+    const clickTitle = () => click(fixture.nativeElement.querySelector('.title-button'));
+
+    it.each([
+      { name: 'the bound today', today: '2026-12-17', iso: '2026-12-17' },
+      { name: 'the local date without today', today: undefined, iso: '2026-12-18' },
+    ])('marks $name and fills it with the today button', ({ today, iso }) => {
+      openOnToday('2026-12-17T16:00:00Z', today);
+
+      expect(markedToday()).toEqual([iso]);
+      expect(day(iso)!.getAttribute('aria-current')).toBe('date');
+      click(todayButton());
+      expect(host.control.value).toBe(iso);
+    });
+
+    it('moves the mark when today changes while the calendar is open', () => {
+      openOnToday('2026-12-17T16:00:00Z', '2026-12-16');
+
+      host.today.set('2026-12-17');
+      fixture.detectChanges();
+
+      expect(panel()).not.toBeNull();
+      expect(markedToday()).toEqual(['2026-12-17']);
+    });
+
+    it.each([
+      {
+        name: 'the bound today',
+        today: '2026-12-31',
+        shown: 'December 2026',
+        month: 'Dec',
+        year: '2026',
+      },
+      {
+        name: 'the local date without today',
+        today: undefined,
+        shown: 'January 2027',
+        month: 'Jan',
+        year: '2027',
+      },
+    ])(
+      'opens on the month of $name and marks its month and year',
+      ({ today, shown, month, year }) => {
+        openOnToday('2026-12-31T16:00:00Z', today);
+        expect(title()).toBe(shown);
+
+        clickTitle();
+        expect(currentOptions()).toEqual([month]);
+        clickTitle();
+        expect(currentOptions()).toEqual([year]);
+      },
+    );
+  });
+
   it('clears the value from the footer', () => {
     openCalendar();
 
@@ -333,17 +409,6 @@ describe('L8cDatePickerComponent', () => {
       expect(title()).toBe('March 2026');
       expect(field().getAttribute('aria-expanded')).toBe('true');
       expect(document.activeElement).toBe(day('2026-03-07'));
-    });
-
-    it('opens on today without a value', () => {
-      host.control.setValue('');
-      fixture.detectChanges();
-      picker().open();
-      fixture.detectChanges();
-
-      const today = new Date();
-      const month = new Intl.DateTimeFormat('en', { month: 'long' }).format(today);
-      expect(title()).toBe(`${month} ${today.getFullYear()}`);
     });
 
     it('does nothing while the picker is disabled or already open', () => {
@@ -414,6 +479,13 @@ describe('L8cDatePickerComponent', () => {
       host.min.set('10.03.2026');
       fixture.detectChanges();
       expect(day('2026-03-09')?.disabled).toBe(false);
+      expect(warn).toHaveBeenCalledTimes(1);
+    });
+
+    it('ignores a today that is no ISO date and marks the local date', () => {
+      openOnToday('2026-12-17T16:00:00Z', '17.12.2026');
+
+      expect(markedToday()).toEqual(['2026-12-18']);
       expect(warn).toHaveBeenCalledTimes(1);
     });
 
