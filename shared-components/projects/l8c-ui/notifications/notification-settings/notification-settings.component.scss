@@ -126,6 +126,16 @@ caption {
   }
 }
 
+// The row that switches all events of a channel: its label in semibold, and as the first block
+// without a hairline above it
+.all {
+  font-weight: var(--font-weight-semibold, 600);
+}
+
+.block-all {
+  border-top: 0;
+}
+
 // A small neutral pill, as the Design System Badge size sm
 .tag {
   display: inline-flex;

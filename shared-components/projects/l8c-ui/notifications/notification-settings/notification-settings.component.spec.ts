@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { L8cNotificationSettingsComponent } from './notification-settings.component';
 import {
   NotificationSettingChange,
+  NotificationSettingChannelChange,
   NotificationSettingsEvent,
   NotificationSettingsLayout,
 } from './notification-settings.model';
@@ -137,6 +138,123 @@ describe('L8cNotificationSettingsComponent', () => {
 
     expect(switches().length).toBe(6);
     expect(fixture.nativeElement.querySelector('caption').textContent.trim()).toBe('Notifications');
+  });
+
+  describe('all row', () => {
+    const ALL_DISABLED = EVENTS.map((event) => ({ ...event, disabled: true }));
+
+    const allSwitches = (): HTMLInputElement[] => switches().slice(0, CHANNELS.length);
+    const checked = (): boolean[] => allSwitches().map((input) => input.checked);
+
+    beforeEach(() => {
+      fixture.componentRef.setInput('channels', CHANNELS);
+      fixture.componentRef.setInput('allLabel', 'All notifications');
+      fixture.componentRef.setInput('value', {
+        leave_decided: { app: true, chat: true },
+        leave_waiting: { app: true },
+      });
+      fixture.detectChanges();
+    });
+
+    it.each([
+      { name: 'without allLabel', input: 'allLabel', value: undefined },
+      { name: 'without events', input: 'events', value: [] },
+    ])('shows no row $name', ({ input, value }) => {
+      fixture.componentRef.setInput(input, value);
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector('.all')).toBeNull();
+    });
+
+    it('shows a first row above the groups with one switch per channel', () => {
+      const bodies = fixture.nativeElement.querySelectorAll('tbody');
+
+      expect(bodies.length).toBe(3);
+      expect(bodies[0].querySelector('th[scope="row"].all').textContent.trim()).toBe(
+        'All notifications',
+      );
+      expect(bodies[0].querySelectorAll('td input[role="switch"]').length).toBe(3);
+    });
+
+    it('turns a channel on only when every event that is not disabled is on in it', () => {
+      expect(checked()).toEqual([true, false, false]);
+    });
+
+    it('reads every event when all events are disabled', () => {
+      fixture.componentRef.setInput('events', ALL_DISABLED);
+      fixture.detectChanges();
+      expect(checked()).toEqual([false, false, false]);
+
+      fixture.componentRef.setInput('value', {
+        leave_decided: { app: true },
+        leave_waiting: { app: true },
+        sick_reported: { app: true },
+      });
+      fixture.detectChanges();
+      expect(checked()).toEqual([true, false, false]);
+    });
+
+    it.each([
+      { name: 'on for a mixed channel', index: 1, change: { channel: 'chat', on: true } },
+      { name: 'off for a channel that is on', index: 0, change: { channel: 'app', on: false } },
+    ])('emits one channelChange, $name', ({ index, change }) => {
+      const channelChanges: NotificationSettingChannelChange[] = [];
+      const settingChanges: NotificationSettingChange[] = [];
+      component.channelChange.subscribe((entry) => channelChanges.push(entry));
+      component.settingChange.subscribe((entry) => settingChanges.push(entry));
+
+      allSwitches()[index].dispatchEvent(new Event('change'));
+
+      expect(channelChanges).toEqual([change]);
+      expect(settingChanges).toEqual([]);
+    });
+
+    it('turns a switch of the row only when the value follows the change', () => {
+      allSwitches()[1].dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+      expect(checked()).toEqual([true, false, false]);
+
+      fixture.componentRef.setInput('value', {
+        leave_decided: { app: true, chat: true },
+        leave_waiting: { app: true, chat: true },
+      });
+      fixture.detectChanges();
+      expect(checked()).toEqual([true, true, false]);
+    });
+
+    it.each([
+      { name: 'when disabled', input: 'disabled', value: true },
+      { name: 'when every event is disabled', input: 'events', value: ALL_DISABLED },
+    ])('locks the row $name', ({ input, value }) => {
+      expect(allSwitches().some((switchInput) => switchInput.disabled)).toBe(false);
+
+      fixture.componentRef.setInput(input, value);
+      fixture.detectChanges();
+
+      expect(allSwitches().every((switchInput) => switchInput.disabled)).toBe(true);
+    });
+
+    it('names every switch of the row after channel and label', () => {
+      expect(allSwitches().map((input) => input.getAttribute('aria-label'))).toEqual([
+        'In app: All notifications',
+        'Chat: All notifications',
+        'Email: All notifications',
+      ]);
+    });
+
+    it('shows the label above one labelled switch per channel as the first block', () => {
+      fixture.componentRef.setInput('layout', 'stacked');
+      fixture.detectChanges();
+
+      const first: HTMLElement = fixture.nativeElement.querySelector('.block');
+      expect(first.classList).toContain('block-all');
+      expect(first.querySelector('.block-event.all')?.textContent?.trim()).toBe(
+        'All notifications',
+      );
+      const labels = Array.from(first.querySelectorAll('.block-switches .switch-label'));
+      expect(labels.map((label) => label.textContent?.trim())).toEqual(['In app', 'Chat', 'Email']);
+      expect(fixture.nativeElement.querySelectorAll('.block').length).toBe(4);
+    });
   });
 
   describe('layout', () => {
@@ -312,6 +430,15 @@ describe('L8cNotificationSettingsComponent', () => {
       expect(component.channels()).toEqual([]);
       expect(component.value()).toEqual({});
       expect(warn).toHaveBeenCalledTimes(3);
+    });
+
+    it('ignores an allLabel that is no string', () => {
+      fixture.componentRef.setInput('allLabel', {} as unknown as string);
+      fixture.detectChanges();
+
+      expect(component.allLabel()).toBeUndefined();
+      expect(fixture.nativeElement.querySelector('.all')).toBeNull();
+      expect(warn).toHaveBeenCalledTimes(1);
     });
 
     it('falls back to the automatic layout for an unknown layout', () => {

@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- `l8c-notification-settings`: new `allLabel` input and `channelChange` output (`NotificationSettingChannelChange` with `channel` and `on`), the row of the Layer8 Design System NotificationSettings that switches all events of a channel at once. With `allLabel` the table gets a first row above the groups, the label in `--font-size-sm` and semibold with one switch per channel column; in the blocks it is the first block, without a hairline above it, with one labelled switch per channel. The switch of a channel is on only when every event that is not disabled is on in that channel, so a mixed channel shows off; when every event is disabled it reads all of them. A click emits one `channelChange` with the channel and the new state, and the switch turns only once the app applies it to `value`, like the switches of the events. The switches are named "channel: label" and are disabled with `disabled` or when every event is disabled. Without `allLabel`, or without events, nothing changes.
+
 ## [3.1.0] - 2026-12-18
 
 ### Added
