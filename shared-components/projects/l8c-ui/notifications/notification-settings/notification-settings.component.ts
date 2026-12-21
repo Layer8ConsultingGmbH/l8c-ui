@@ -30,6 +30,7 @@ import {
 import {
   NOTIFICATION_SETTINGS_LAYOUTS,
   NotificationSettingChange,
+  NotificationSettingChannelChange,
   NotificationSettingsChannel,
   NotificationSettingsEvent,
   NotificationSettingsLayout,
@@ -55,9 +56,9 @@ function settingsValue(
 
 /**
  * Which notifications a person gets (Design System NotificationSettings): one row per event and
- * one `l8c-switch` per channel, events with a `group` under that heading. Where the table does
- * not fit its own width, one block per event with a labelled switch per channel. A change is
- * emitted as `settingChange`; a switch turns only when the app applies it to `value`.
+ * one `l8c-switch` per channel, events with a `group` under that heading, with `allLabel` a first
+ * row that switches all events of a channel. Where the table does not fit its own width, blocks
+ * instead. Changes are emitted; a switch turns only when the app applies them to `value`.
  */
 @Component({
   selector: 'l8c-notification-settings',
@@ -95,6 +96,10 @@ export class L8cNotificationSettingsComponent {
   caption = input<string | undefined, StringInput>(undefined, {
     transform: optionalStringInput(SELECTOR, 'caption'),
   });
+  /** Label of a first row with one switch per channel for all its events; unset, no such row */
+  allLabel = input<string | undefined, StringInput>(undefined, {
+    transform: optionalStringInput(SELECTOR, 'allLabel'),
+  });
   /** Default `auto`: the table where its own width holds 200px plus 112px per channel, else blocks */
   layout = input<NotificationSettingsLayout, NotificationSettingsLayout | null | undefined>(
     'auto',
@@ -104,6 +109,8 @@ export class L8cNotificationSettingsComponent {
   );
 
   settingChange = output<NotificationSettingChange>();
+  /** From the `allLabel` row: set every event of `channel` that is not disabled to `on` */
+  channelChange = output<NotificationSettingChannelChange>();
 
   protected readonly id = injectFieldId(SELECTOR);
 
@@ -125,6 +132,17 @@ export class L8cNotificationSettingsComponent {
       group.events.push(event);
     }
     return groups;
+  });
+
+  protected readonly allShown = computed(() => !!this.allLabel() && this.events().length > 0);
+
+  protected readonly allDisabled = computed(
+    () => this.disabled() || this.events().every((event) => event.disabled),
+  );
+
+  private readonly allCounted = computed(() => {
+    const enabled = this.events().filter((event) => !event.disabled);
+    return enabled.length > 0 ? enabled : this.events();
   });
 
   constructor() {
@@ -157,6 +175,19 @@ export class L8cNotificationSettingsComponent {
       return;
     }
     this.settingChange.emit({ event, channel, on });
+    control.checked.set(current);
+  }
+
+  protected isAllOn(channel: string): boolean {
+    return this.allCounted().every((event) => this.isOn(event.key, channel));
+  }
+
+  protected toggleAll(channel: string, on: boolean, control: L8cSwitchComponent): void {
+    const current = this.isAllOn(channel);
+    if (on === current) {
+      return;
+    }
+    this.channelChange.emit({ channel, on });
     control.checked.set(current);
   }
 }

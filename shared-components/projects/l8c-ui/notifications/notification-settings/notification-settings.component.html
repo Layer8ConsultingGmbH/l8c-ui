@@ -24,6 +24,20 @@
   </l8c-switch>
 </ng-template>
 
+<ng-template #allSwitch let-channel>
+  <l8c-switch
+    #control
+    [checked]="isAllOn(channel.key)"
+    [disabled]="allDisabled()"
+    [ariaLabel]="channel.label + ': ' + allLabel()"
+    (checkedChange)="toggleAll(channel.key, $event, control)"
+  >
+    @if (stacked()) {
+      {{ channel.label }}
+    }
+  </l8c-switch>
+</ng-template>
+
 @if (stacked()) {
   <div
     class="settings-blocks"
@@ -32,6 +46,16 @@
   >
     @if (caption()) {
       <div class="caption" [id]="id + '-caption'">{{ caption() }}</div>
+    }
+    @if (allShown()) {
+      <div class="block block-all">
+        <div class="block-event all">{{ allLabel() }}</div>
+        <div class="block-switches">
+          @for (channel of channels(); track channel.key) {
+            <ng-container *ngTemplateOutlet="allSwitch; context: { $implicit: channel }" />
+          }
+        </div>
+      </div>
     }
     @for (group of groups(); track group.name; let index = $index) {
       <div
@@ -76,6 +100,18 @@
           }
         </tr>
       </thead>
+      @if (allShown()) {
+        <tbody>
+          <tr>
+            <th scope="row" class="cell event all">{{ allLabel() }}</th>
+            @for (channel of channels(); track channel.key) {
+              <td class="cell channel">
+                <ng-container *ngTemplateOutlet="allSwitch; context: { $implicit: channel }" />
+              </td>
+            }
+          </tr>
+        </tbody>
+      }
       @for (group of groups(); track group.name) {
         <tbody>
           @if (group.name) {

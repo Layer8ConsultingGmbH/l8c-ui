@@ -1,6 +1,7 @@
 export * from './notification-settings.component';
 export type {
   NotificationSettingChange,
+  NotificationSettingChannelChange,
   NotificationSettingsChannel,
   NotificationSettingsEvent,
   NotificationSettingsLayout,
