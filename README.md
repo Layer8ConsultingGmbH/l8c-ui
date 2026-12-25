@@ -92,7 +92,7 @@ import { L8cDatePickerComponent } from '@l8c/ui/forms/date-picker';
 | `l8c-select` / `l8c-dropdown` | Option pickers; `l8c-select` with `searchable` searches options the application loads |
 | `l8c-search-field` | Search input |
 | `l8c-table` | Data table with sorting and pageable data; rows can share a group cell and a group action, column lines, a sticky header, a column menu in which people show, hide and order the columns, and rows edited in place on request |
-| `l8c-pagination` | Pagination controls |
+| `l8c-pagination` | Page numbers with first, previous, next and last, an optional info text and the page size in an `l8c-select` |
 | `l8c-timeline` | Availability of a team over a period, one row per person: present, absent and requested on half days |
 | `l8c-carousel` / `l8c-carousel-slide` | Slide carousel |
 | `l8c-dialog` / `l8c-confirm-dialog` | Modal dialogs; the confirm dialog asks a question (`mode="confirm"`, cancel and confirm) or shows a message with a single close button (`mode="info"`) |
@@ -239,7 +239,7 @@ Give a `SideNavItem` or `SideNavSubItem` a `helpLink` (such as the matching user
 
 `l8c-navigation-bar` is one slim sticky row. Every bar sets `navigationBarType`: `item` steps through numbered positions, `action` shows `backLabel`, `doneLabel` and content marked `navActions`. Without a valid type the bar shows a red error row instead.
 
-The item bar fits itself to its width: fewer numbers first, then without the jump label, the count and the label. Once not all numbers fit, first and last buttons appear. `infoPositions` show an icon and take no number, `completedPositions` are muted and can be hidden with the visibility toggle, and `problemPositions` show in red.
+The item bar fits itself to its width: fewer numbers first, then without the jump label, the count and the label. Once not all numbers fit, first and last buttons appear. With `totalItems` 0 it shows `0 / 0` between the two disabled arrows. `infoPositions` show an icon and take no number, `completedPositions` are muted and can be hidden with the visibility toggle, and `problemPositions` show in red.
 
 Two bars can stack as one block, for example the numbers under a bar with the page actions. The bar does not detect when it is stuck; the page does, and sets:
 

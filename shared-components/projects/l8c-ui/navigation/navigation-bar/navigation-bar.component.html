@@ -62,6 +62,9 @@
       </button>
 
       <div class="navigation-items">
+        @if (showCount() && totalItems() === 0) {
+          <span class="navigation-count">0 / 0</span>
+        }
         @if (hasHiddenBefore()) {
           <button
             type="button"

@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- `l8c-navigation-bar` without items shows the count `0 / 0` between the arrows (was an empty gap), and both arrows are disabled whatever `activeItem` is. `showCount` off hides it too. With items the bar is as before.
+- `l8c-pagination`: the page size is an `l8c-select` with the same options, in its compact height of 32px, and opens the list of the library instead of the native one. `itemsPerPageLabel` still names the field for screen readers. A `pageSize` that is not among the options is shown as it is (was the first option). `onPageSizeChange` takes the new size as a string instead of the event of the native field. Tests and styles that reach for `select` or `option` inside `l8c-pagination` use `[role="combobox"]` and `[role="option"]`.
+
 ### Fixed
 
 - `l8c-status` and the badges of `l8c-table`: the text stands in the middle of the badge, next to its dot or icon (was up to 2.5px off at a device scale factor of 4, and different from row to row). The label is trimmed to the height of its capitals (`text-box`) and padded to whole pixels, so the distance above and below the capitals differs by at most 0.5px. With 12px text both badges are 25px high (were 25.84px and 24.05px); at every size the height changes by less than 1px. A browser without `text-box` shows the badge as before.

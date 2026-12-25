@@ -136,7 +136,7 @@ export function measureNavigationRow(
 
   const jumpLabelWidth = outerWidth(row.querySelector('.jump-label'));
   const jumpLabel = jumpLabelWidth > 0 ? jumpLabelWidth + jumpGap : known.jumpLabel;
-  const countWidth = outerWidth(row.querySelector('.navigation-count'));
+  const countWidth = outerWidth(row.querySelector(':not(.navigation-items) > .navigation-count'));
   const count = countWidth > 0 ? countWidth + jumpGap : known.count;
   const jumpTextWidth = (jumpLabelWidth > 0 ? jumpLabel : 0) + (countWidth > 0 ? count : 0);
   const jumpBlockWidth = outerWidth(jumpBlock);

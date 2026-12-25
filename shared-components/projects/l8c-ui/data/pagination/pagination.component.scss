@@ -24,39 +24,19 @@
   display: flex;
   align-items: center;
   gap: var(--space-xs, 8px);
-
-  label {
-    font-size: var(--font-size-xs, 0.75rem);
-    color: var(--text-muted, #98a3b8);
-    font-weight: var(--font-weight-normal, 400);
-    white-space: nowrap;
-  }
 }
 
-.page-size-select {
-  min-width: 60px;
-  // A minimum height, because a fixed one clips the value when the fluid font size grows
-  min-height: 28px;
-  box-sizing: border-box;
-  padding: 4px var(--space-xs, 8px);
+.page-size-label {
   font-size: var(--font-size-xs, 0.75rem);
+  color: var(--text-muted, #98a3b8);
   font-weight: var(--font-weight-normal, 400);
-  color: var(--text, #e6e9f2);
-  background-color: var(--surface, #121b2d);
-  border: 1px solid var(--border, rgba(255, 255, 255, 0.08));
-  border-radius: var(--radius-sm, 6px);
-  cursor: pointer;
-  transition: all 0.15s ease-in-out;
+  white-space: nowrap;
+}
 
-  &:hover {
-    border-color: var(--primary, #2a7ab8);
-  }
-
-  &:focus {
-    outline: none;
-    border-color: var(--primary, #2a7ab8);
-    box-shadow: 0 0 0 2px rgba(43, 111, 255, 0.1);
-  }
+// As wide as its value and never narrower than two digits need
+.page-size-select {
+  flex-shrink: 0;
+  min-width: 72px;
 }
 
 .pagination {

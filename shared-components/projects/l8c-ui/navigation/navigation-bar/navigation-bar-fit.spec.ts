@@ -132,6 +132,14 @@ describe('measureNavigationRow', () => {
     return measureNavigationRow(row, ASSUMED_PART_WIDTHS);
   }
 
+  it('should not take the count between the arrows for the one next to the jump field', () => {
+    const betweenArrows = '<span class="navigation-count">0 / 0</span>';
+    row.innerHTML = `<div class="navigation-items">${betweenArrows}</div>`;
+    Object.defineProperty(row.querySelector('.navigation-count'), 'offsetWidth', { value: 30 });
+
+    expect(measureNavigationRow(row, ASSUMED_PART_WIDTHS).count).toBe(ASSUMED_PART_WIDTHS.count);
+  });
+
   it('should keep the known widths of parts it cannot measure', () => {
     Object.defineProperty(row, 'clientWidth', { value: 640 });
 

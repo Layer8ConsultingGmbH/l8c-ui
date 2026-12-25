@@ -1,5 +1,8 @@
 ﻿import { ChangeDetectionStrategy, Component, computed, input, model, output } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { L8cSelectComponent, type SelectOption } from '@l8c/ui/forms/select';
 import {
+  COMPACT_FIELD,
   arrayInput,
   booleanInput,
   numberInput,
@@ -22,9 +25,11 @@ function isPositiveInteger(value: unknown): value is number {
 /** Page navigation with page numbers, an optional page size selector and an entries info text */
 @Component({
   selector: 'l8c-pagination',
+  imports: [FormsModule, L8cSelectComponent],
   templateUrl: './pagination.component.html',
   styleUrls: ['./pagination.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  viewProviders: [{ provide: COMPACT_FIELD, useValue: true }],
 })
 export class L8cPaginationComponent {
   /** Zero-based */
@@ -89,6 +94,10 @@ export class L8cPaginationComponent {
     return valid;
   });
 
+  protected pageSizeEntries = computed<SelectOption[]>(() =>
+    this.validPageSizeOptions().map((size) => ({ value: `${size}`, label: `${size}` })),
+  );
+
   visiblePages = computed(() => {
     const current = this.currentPage();
     const total = this.totalPages();
@@ -146,9 +155,8 @@ export class L8cPaginationComponent {
     this.goToPage(this.currentPage() + 1);
   }
 
-  onPageSizeChange(event: Event): void {
-    const select = event.target as HTMLSelectElement;
-    const newSize = parseInt(select.value, 10);
+  onPageSizeChange(size: string): void {
+    const newSize = parseInt(size, 10);
     if (!isPositiveInteger(newSize)) {
       return;
     }
