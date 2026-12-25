@@ -59,7 +59,7 @@ const STATUS_TONES: Record<string, StatusTone> = {
       [attr.data-status]="workflowStatus()"
     >
       <span class="status-dot"></span>
-      {{ status() }}
+      <span class="badge-label">{{ status() }}</span>
     </span>
   `,
   styleUrls: ['./status.component.scss'],

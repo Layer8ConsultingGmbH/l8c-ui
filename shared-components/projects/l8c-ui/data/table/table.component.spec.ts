@@ -729,6 +729,22 @@ describe('L8cTableComponent', () => {
     expect(badges[2].getAttribute('data-tone')).toBe('neutral');
   });
 
+  it('should keep the text of every badge in a label of its own, which the stylesheet centres', () => {
+    render({
+      columns: [
+        { key: 'name', label: 'Name', badge: () => ({ label: 'Hidden', icon: 'eye-off' }) },
+        { key: 'role', label: 'Role', valueTone: () => 'primary' },
+        { key: 'status', label: 'Status', cellType: 'status' },
+      ],
+      data: [{ name: 'Alex', role: 'Editor', status: 'Draft' }],
+    });
+
+    const labels = Array.from<HTMLElement>(
+      fixture.nativeElement.querySelectorAll('.badge > .badge-label'),
+    );
+    expect(labels.map((label) => label.textContent)).toEqual(['Hidden', 'Editor', 'Draft']);
+  });
+
   it('should render a copy button for textCopy cells', () => {
     render({
       columns: [{ key: 'link', label: 'Link', cellType: 'textCopy' }],

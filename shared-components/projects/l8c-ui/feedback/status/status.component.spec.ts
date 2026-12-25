@@ -31,6 +31,10 @@ describe('L8cStatusComponent', () => {
     expect(badge().querySelector('.status-dot')).toBeTruthy();
   });
 
+  it('keeps the text in a label of its own, which the stylesheet centres', () => {
+    expect(badge().querySelector('.badge-label')?.textContent).toBe('Draft');
+  });
+
   it('marks workflow statuses with data-status and no tone', () => {
     expect(badge().getAttribute('data-status')).toBe('draft');
     expect(badge().hasAttribute('data-tone')).toBe(false);

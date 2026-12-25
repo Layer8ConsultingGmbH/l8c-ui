@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- `l8c-status` and the badges of `l8c-table`: the text stands in the middle of the badge, next to its dot or icon (was up to 2.5px off at a device scale factor of 4, and different from row to row). The label is trimmed to the height of its capitals (`text-box`) and padded to whole pixels, so the distance above and below the capitals differs by at most 0.5px. With 12px text both badges are 25px high (were 25.84px and 24.05px); at every size the height changes by less than 1px. A browser without `text-box` shows the badge as before.
+
 ## [3.1.0] - 2026-12-18
 
 ### Added
