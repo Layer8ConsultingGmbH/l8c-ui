@@ -1155,6 +1155,201 @@ describe('L8cSelectComponent', () => {
     });
   });
 
+  describe('create entry', () => {
+    const createLabel = (text: string) => `Create “${text}”`;
+    let created: string[];
+
+    const searchInput = (): HTMLInputElement =>
+      fixture.nativeElement.querySelector('.search-input')!;
+    const createEntry = (): HTMLElement | null =>
+      fixture.nativeElement.querySelector('.select-create');
+    const searchActive = (): string | null => {
+      const id = searchInput().getAttribute('aria-activedescendant');
+      return id ? document.getElementById(id)!.textContent!.trim() : null;
+    };
+
+    function type(term: string, options: SelectOption[] = []): void {
+      searchInput().value = term;
+      searchInput().dispatchEvent(new Event('input'));
+      set({ options });
+    }
+
+    function pressInSearch(key: string): KeyboardEvent {
+      const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+      searchInput().dispatchEvent(event);
+      fixture.detectChanges();
+      return event;
+    }
+
+    beforeEach(() => {
+      created = [];
+      component.createRequested.subscribe((text) => created.push(text));
+      set({ searchable: true, placeholder: 'Select group', createLabel });
+    });
+
+    it('is the active and only entry without a match, in place of the note', () => {
+      open();
+      type(' Board ');
+
+      expect(labels()).toEqual(['Create “Board”']);
+      expect(searchActive()).toBe('Create “Board”');
+      expect(fixture.nativeElement.querySelector('.select-note')).toBeNull();
+    });
+
+    it.each([
+      { name: 'Enter', pickEntry: () => pressInSearch('Enter') },
+      { name: 'a click', pickEntry: () => createEntry()!.click() },
+    ])('reports the trimmed text once on $name and changes no value', ({ pickEntry }) => {
+      open();
+      type(' Board ');
+
+      pickEntry();
+      fixture.detectChanges();
+
+      expect(created).toEqual(['Board']);
+      expect(changed).toEqual([]);
+      expect(chosen).toEqual([]);
+      expect(formValues).toEqual([]);
+      expect(list()).toBeNull();
+      expect(document.activeElement).toBe(field());
+    });
+
+    it('keeps Enter from a form around the select', () => {
+      open();
+      type('Board');
+
+      expect(pressInSearch('Enter').defaultPrevented).toBe(true);
+    });
+
+    it('follows partial matches, of which the first stays active, and is reached with the arrow keys and End', () => {
+      open();
+      type('Customer', OPTIONS.slice(0, 2));
+
+      expect(labels()).toEqual(['Customer portal', 'Customer survey', 'Create “Customer”']);
+      expect(searchActive()).toBe('Customer portal');
+
+      pressInSearch('ArrowDown');
+      pressInSearch('ArrowDown');
+      expect(searchActive()).toBe('Create “Customer”');
+
+      pressInSearch('ArrowDown');
+      expect(searchActive()).toBe('Create “Customer”');
+
+      pressInSearch('Home');
+      expect(searchActive()).toBe('Customer portal');
+
+      pressInSearch('End');
+      pressInSearch('Enter');
+      expect(created).toEqual(['Customer']);
+    });
+
+    it('is an option of the listbox that is never selected', () => {
+      open();
+      type('Board');
+
+      expect(createEntry()!.parentElement).toBe(list());
+      expect(createEntry()!.getAttribute('role')).toBe('option');
+      expect(createEntry()!.getAttribute('aria-selected')).toBe('false');
+      expect(createEntry()!.id).toBe(searchInput().getAttribute('aria-activedescendant'));
+    });
+
+    it('becomes active under the pointer', () => {
+      open();
+      type('Customer', OPTIONS.slice(0, 2));
+
+      createEntry()!.dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
+      fixture.detectChanges();
+
+      expect(createEntry()!.classList.contains('active')).toBe(true);
+      expect(searchActive()).toBe('Create “Customer”');
+    });
+
+    it.each([
+      { name: 'an empty text', term: '', inputs: {} },
+      { name: 'spaces only', term: '  ', inputs: {} },
+      { name: 'the label of an option in another case', term: 'go-LIVE ', inputs: {} },
+      { name: 'a failed request', term: 'Board', inputs: { loadError: 'Failed' } },
+      { name: 'no createLabel', term: 'Board', inputs: { createLabel: null } },
+    ])('is hidden with $name', ({ term, inputs }) => {
+      set(inputs);
+      open();
+      type(term, OPTIONS);
+
+      expect(createEntry()).toBeNull();
+    });
+
+    it('is hidden for the label of an option beyond the shown ones', () => {
+      const groups = Array.from({ length: 12 }, (_, index) => ({
+        value: `g${index}`,
+        label: `Group ${index}`,
+      }));
+      open();
+      type('group 11', groups);
+
+      expect(createEntry()).toBeNull();
+    });
+
+    it('waits for the answer of a running request, which may hold the text', () => {
+      open();
+      set({ loading: true });
+      type('Board');
+
+      expect(createEntry()).toBeNull();
+      pressInSearch('Enter');
+      expect(created).toEqual([]);
+
+      set({ loading: false });
+      expect(searchActive()).toBe('Create “Board”');
+    });
+
+    it('keeps the active entry when the application passes a new function with the same label', () => {
+      open();
+      type('Customer', OPTIONS.slice(0, 2));
+      pressInSearch('ArrowDown');
+
+      set({ createLabel: (text: string) => `Create “${text}”` });
+
+      expect(searchActive()).toBe('Customer survey');
+    });
+
+    it('is gone with the text once the application has added and selected the option', () => {
+      const board = { value: 'bo', label: 'Board' };
+      component.createRequested.subscribe(() => {
+        fixture.componentRef.setInput('options', [...OPTIONS, board]);
+        component.writeValue(board.value);
+      });
+      open();
+      type('Board');
+      pressInSearch('Enter');
+
+      expect(field().textContent!.trim()).toBe('Board');
+
+      open();
+
+      expect(searchInput().value).toBe('');
+      expect(createEntry()).toBeNull();
+      expect(selected()).toEqual(['Board']);
+    });
+
+    it('works in an add picker, which keeps its placeholder', () => {
+      set({ resetAfterSelect: true });
+      open();
+      type('Board');
+      pressInSearch('Enter');
+
+      expect(created).toEqual(['Board']);
+      expect(field().textContent!.trim()).toBe('Select group');
+    });
+
+    it('needs the search mode', () => {
+      set({ searchable: false });
+      open();
+
+      expect(createEntry()).toBeNull();
+      expect(entries().length).toBe(OPTIONS.length + 1);
+    });
+  });
+
   describe('without search', () => {
     it('has no search input, reports no term and keeps the label of the options only', () => {
       let searched = 0;
@@ -1199,6 +1394,7 @@ describe('L8cSelectComponent', () => {
         read: '{shown} of {total} shown · type a more precise term for better matches',
       },
       { name: 'retryLabel', value: {}, read: 'Try again' },
+      { name: 'createLabel', value: 'Create', read: undefined },
     ])('reads an invalid $name as its default and warns', ({ name, value, read }) => {
       fixture.componentRef.setInput(name, value);
 

@@ -37,6 +37,16 @@ export function searchEntries(
   );
 }
 
+/** The trimmed `term` when it can become a new option; `""` when it is empty or the label of an option, ignoring case */
+export function creatableText(options: readonly SelectOption[], term: string): string {
+  const text = term.trim();
+  const wanted = text.toLocaleLowerCase();
+  const exists = options.some(
+    (option) => String(option.label).trim().toLocaleLowerCase() === wanted,
+  );
+  return exists ? '' : text;
+}
+
 /** The footer text of a search with more matches than shown: `{shown}` and `{total}` in `text` replaced by the numbers */
 export function searchMoreText(text: string, shown: number, total: number): string {
   return text.replaceAll('{shown}', String(shown)).replaceAll('{total}', String(total));

@@ -362,6 +362,29 @@ With `searchable`, `l8c-select` searches a list that the application loads from 
 - **Screen readers:** the search input is named by `searchLabel`, "Search", and points at the `listbox` with `aria-controls` and the active entry with `aria-activedescendant`. The list is `aria-busy` while `loading` is set; "Loading…", "No matches" and the line below the entries are announced as a status, a failed request as an alert.
 - **Texts:** `searchPlaceholder`, `searchLabel`, `loadingText`, `noResultsText`, `moreText` and `retryLabel` have English defaults; pass the texts of another language.
 
+**Creating an option:** with `createLabel`, a function that returns the label for the typed text, the list ends with an entry that offers to create it.
+
+```html
+<l8c-select
+  searchable
+  label="Group"
+  [createLabel]="createLabel"
+  [formControl]="group"
+  [options]="groups"
+  (searchRequested)="search($event)"
+  (createRequested)="createGroup($event)"
+/>
+```
+
+```ts
+createLabel = (text: string) => `Create “${text}”`;
+```
+
+- **When it shows:** while the trimmed text is not empty and equals the label of no option in `options`, ignoring case. Options that match in part stay listed above it. The select knows only the options it gets, so an application that loads its matches in parts lists an exact match first. It is hidden while `loading` is set and after a failed request, because the text may exist already.
+- **Look:** a 16px `plus` in `--primary` before the label, and a line in `--border` between the entry and the matches above it.
+- **A pick** with Enter or a click closes the list, puts the focus on the field, empties the text and emits the trimmed text once with `createRequested`. The value does not change: the application creates the option, adds it to `options` and sets the value, with `selectedLabel` while the option is not listed. In a picker with `resetAfterSelect` it adds the new option to its own selection instead.
+- **Keys and screen readers:** the entry is the last `option` of the `listbox`, reached with ArrowDown and End and announced through `aria-activedescendant` like the others. Without a match it is the active entry, so Enter creates the text; "No matches" does not show then.
+
 Without `searchable` the select ignores these inputs and reports no term. The `hint` of an option shows in both lists.
 
 ### Radio group

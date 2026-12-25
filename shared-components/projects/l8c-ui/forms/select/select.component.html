@@ -82,6 +82,20 @@
           }
         </li>
       }
+      @if (createEntry(); as create) {
+        <li
+          class="select-option select-create"
+          role="option"
+          aria-selected="false"
+          [id]="optionId(entries().length)"
+          [class.active]="entries().length === activeIndex()"
+          (mousemove)="hover(entries().length)"
+          (click)="pick(create)"
+        >
+          <l8c-icon class="create-icon" [name]="'plus'" [size]="16" />
+          <span class="option-label">{{ create.label }}</span>
+        </li>
+      }
     </ul>
   </ng-template>
 

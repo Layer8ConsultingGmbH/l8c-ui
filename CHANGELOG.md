@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- `l8c-select` with `searchable`: new `createLabel` input and `createRequested` output, an entry at the end of the list that offers to create the typed text, for example Create “Board”. It shows while the trimmed text is not empty and no option has it as its label, ignoring case, and not while `loading` or `loadError` is set; a pick closes the list and emits the trimmed text, and the application adds and selects the option. Without `createLabel` the select is as before.
+
 ## [3.1.0] - 2026-12-18
 
 ### Added

@@ -357,6 +357,27 @@
   color: var(--primary);
 }
 
+// The entry that creates the typed text: a plus in the primary color, and a hairline between it and
+// the matches above
+.select-option + .select-create {
+  position: relative;
+  margin-top: 9px;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -5px 0 auto;
+    height: 1px;
+    background: var(--border);
+  }
+}
+
+.create-icon {
+  display: flex;
+  flex-shrink: 0;
+  color: var(--primary);
+}
+
 .error-message {
   font-size: var(--font-size-xs, 0.75rem);
   color: var(--error, #f44336);

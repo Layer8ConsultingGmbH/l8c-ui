@@ -24,6 +24,7 @@ import {
   BooleanInput,
   booleanInput,
   NumberInput,
+  optionalFunctionInput,
   optionalNumberInput,
   optionalStringInput,
   stringInput,
@@ -37,6 +38,7 @@ import {
   SELECT_SEARCH_LIMIT,
   SELECT_TYPE_AHEAD_MS,
   SelectTypedText,
+  creatableText,
   nextEnabledEntry,
   scrollTopToReveal,
   searchEntries,
@@ -57,7 +59,7 @@ let nextId = 0;
  * Select with label, placeholder and error line, usable as a form control. The field is a combobox button
  * that opens the list of the design system in the top layer; the keys and typed letters drive the list while
  * the focus stays on the field. With `searchable` the list has a search input, and the application loads the
- * options for the term the select reports.
+ * options for the term the select reports; with `createLabel` it also offers to create the term.
  */
 @Component({
   selector: 'l8c-select',
@@ -151,6 +153,13 @@ export class L8cSelectComponent implements ControlValueAccessor {
   retryLabel = input<string, StringInput>('Try again', {
     transform: stringInput('l8c-select', 'retryLabel', 'Try again'),
   });
+  /** Search mode: the label of an entry at the end of the list that creates the typed text; no entry without it, for an empty text or for the label of an option, ignoring case */
+  createLabel = input<
+    ((text: string) => string) | undefined,
+    ((text: string) => string) | null | undefined
+  >(undefined, {
+    transform: optionalFunctionInput('l8c-select', 'createLabel'),
+  });
   /** Every new value from the list, also `""` of the placeholder entry; not for a pick of the current value */
   valueChange = output<string>();
   /** Every pick in the list, also of the current value; never the placeholder */
@@ -159,6 +168,8 @@ export class L8cSelectComponent implements ControlValueAccessor {
   searchRequested = output<string>();
   /** Search mode: the term of a failed request after a press on `retryLabel` */
   retryRequested = output<string>();
+  /** Search mode: the trimmed text of a pick of the `createLabel` entry; the value stays until the application sets it */
+  createRequested = output<string>();
 
   value = signal<string>('');
   isFocused = signal<boolean>(false);
@@ -181,6 +192,23 @@ export class L8cSelectComponent implements ControlValueAccessor {
     return this.loadError()
       ? []
       : searchEntries(this.options(), placeholder, this.required(), this.term());
+  });
+  private readonly newText = computed(() =>
+    this.searchable() && this.createLabel() && !this.loading() && !this.loadError()
+      ? creatableText(this.options(), this.term())
+      : '',
+  );
+  private readonly newLabel = computed(() => {
+    const text = this.newText();
+    return text && this.createLabel()?.(text);
+  });
+  protected readonly createEntry = computed<SelectOption | null>(() => {
+    const label = this.newLabel();
+    return label ? { value: '', label } : null;
+  });
+  private readonly reachableEntries = computed(() => {
+    const create = this.createEntry();
+    return create ? [...this.entries(), create] : this.entries();
   });
   protected readonly offersPlaceholder = computed(
     () => this.entries().length > this.shownOptionCount(),
@@ -209,7 +237,7 @@ export class L8cSelectComponent implements ControlValueAccessor {
     () => this.searchable() && this.loading() && !this.firstLoad(),
   );
   protected readonly noMatches = computed(
-    () => !this.loading() && !this.loadError() && this.entries().length === 0,
+    () => !this.loading() && !this.loadError() && this.reachableEntries().length === 0,
   );
   protected readonly moreShown = computed(() => {
     const shown = this.shownOptionCount();
@@ -218,7 +246,7 @@ export class L8cSelectComponent implements ControlValueAccessor {
     return more ? searchMoreText(this.moreText(), shown, total) : null;
   });
   protected readonly activeIndex = linkedSignal<SelectOption[] | null, number>({
-    source: () => (this.searchable() ? this.entries() : null),
+    source: () => (this.searchable() ? this.reachableEntries() : null),
     computation: (entries) => (entries ? untracked(() => this.startIndex()) : -1),
   });
 
@@ -350,13 +378,17 @@ export class L8cSelectComponent implements ControlValueAccessor {
   }
 
   protected hover(index: number): void {
-    if (!this.entries()[index]?.disabled) {
+    if (!this.reachableEntries()[index]?.disabled) {
       this.activeIndex.set(index);
     }
   }
 
   protected pick(entry: SelectOption): void {
     if (entry.disabled) {
+      return;
+    }
+    if (entry === this.createEntry()) {
+      this.requestCreate();
       return;
     }
     this.popover.close(true);
@@ -372,6 +404,13 @@ export class L8cSelectComponent implements ControlValueAccessor {
     if (this.resetAfterSelect() && this.placeholder()) {
       setTimeout(() => this.backToPlaceholder(), 0);
     }
+  }
+
+  private requestCreate(): void {
+    const text = this.newText();
+    this.popover.close(true);
+    this.term.set('');
+    this.createRequested.emit(text);
   }
 
   private openList(): void {
@@ -395,9 +434,10 @@ export class L8cSelectComponent implements ControlValueAccessor {
   }
 
   private startIndex(): number {
-    const entries = this.entries();
-    const selected = entries.findIndex((entry) => entry.value === this.value());
-    return selected >= 0 || !this.searchable() ? selected : nextEnabledEntry(entries, -1, 1);
+    const selected = this.entries().findIndex((entry) => entry.value === this.value());
+    return selected >= 0 || !this.searchable()
+      ? selected
+      : nextEnabledEntry(this.reachableEntries(), -1, 1);
   }
 
   private onFocusLeaving(event: FocusEvent): void {
@@ -430,7 +470,7 @@ export class L8cSelectComponent implements ControlValueAccessor {
   }
 
   private onListKeydown(event: KeyboardEvent): void {
-    const entries = this.entries();
+    const entries = this.reachableEntries();
     const active = this.activeIndex();
     switch (event.key) {
       case 'ArrowDown':
