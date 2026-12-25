@@ -1,6 +1,7 @@
 import {
   SELECT_SEARCH_LIMIT,
   SELECT_TYPE_AHEAD_MS,
+  creatableText,
   nextEnabledEntry,
   scrollTopToReveal,
   searchEntries,
@@ -101,6 +102,20 @@ describe('select list', () => {
       const entries = searchEntries(options, 'No group', required, term);
 
       expect(entries.map((entry) => entry.value)).toEqual(values);
+    });
+  });
+
+  describe('creatableText', () => {
+    it.each([
+      { name: 'trims the term', term: '  Board ', text: 'Board' },
+      { name: 'takes a part of a label', term: 'Customer', text: 'Customer' },
+      { name: 'is empty for an empty term', term: '', text: '' },
+      { name: 'is empty for spaces', term: '   ', text: '' },
+      { name: 'is empty for a label in another case', term: ' go-LIVE ', text: '' },
+      { name: 'is empty for a label with spaces around it', term: 'Website relaunch', text: '' },
+      { name: 'is empty for the label of a disabled option', term: 'internal', text: '' },
+    ])('$name', ({ term, text }) => {
+      expect(creatableText(OPTIONS, term)).toBe(text);
     });
   });
 
