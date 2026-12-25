@@ -8,12 +8,16 @@
   <div class="pagination-controls">
     @if (showPageSizeSelector()) {
       <div class="page-size-selector">
-        <label for="pageSize">{{ itemsPerPageLabel() }}</label>
-        <select id="pageSize" class="page-size-select" (change)="onPageSizeChange($event)">
-          @for (option of validPageSizeOptions(); track option) {
-            <option [value]="option" [selected]="option === safePageSize()">{{ option }}</option>
-          }
-        </select>
+        <span class="page-size-label">{{ itemsPerPageLabel() }}</span>
+        <l8c-select
+          class="page-size-select"
+          required
+          [ariaLabel]="itemsPerPageLabel()"
+          [placeholder]="safePageSize().toString()"
+          [options]="pageSizeEntries()"
+          [ngModel]="safePageSize().toString()"
+          (ngModelChange)="onPageSizeChange($event)"
+        />
       </div>
     }
 

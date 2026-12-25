@@ -1,3 +1,5 @@
+@use '../../styles/badge';
+
 // The opaque color of a row tinted with --primary at $alpha over the --surface of the table
 @function primary-over-surface($alpha) {
   @return color-mix(
@@ -195,7 +197,8 @@
             display: inline-flex;
             align-items: center;
             gap: 0.4em;
-            padding: 0.22em 0.65em;
+            @include badge.centred-label(0.22em);
+            padding-inline: 0.65em;
             border-radius: var(--radius-pill, 999px);
             font-size: var(--font-size-xs, 12px);
             font-weight: var(--font-weight-medium, 500);

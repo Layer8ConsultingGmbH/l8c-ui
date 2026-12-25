@@ -1,0 +1,18 @@
+// Puts the capitals of the label in the middle of its badge. The label box is trimmed to the capital
+// height and padded to whole pixels, so rounding moves the text and the border together. The badge
+// keeps the height its own line height and padding give it, to the nearest pixel. Without `text-box`
+// the badge keeps that padding and centres the line box of the font.
+@mixin centred-label($padding) {
+  padding-block: $padding;
+
+  @supports (text-box: trim-both cap alphabetic) {
+    padding-block: 0;
+
+    .badge-label {
+      --_cap: round(1cap, 1px);
+      --_space: round(calc(#{$padding} + (1lh - var(--_cap)) / 2), 1px);
+      text-box: trim-both cap alphabetic;
+      padding-block: calc(var(--_space) + var(--_cap) - 1cap) var(--_space);
+    }
+  }
+}

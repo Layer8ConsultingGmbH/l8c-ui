@@ -1,3 +1,5 @@
+@use '../../styles/badge';
+
 :host {
   display: inline-flex;
 }
@@ -7,7 +9,8 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4em;
-  padding: 0.22em 0.65em;
+  @include badge.centred-label(0.22em);
+  padding-inline: 0.65em;
   border-radius: var(--radius-pill, 999px);
   font-family: var(--font-family);
   font-size: var(--font-size-xs, 12px);

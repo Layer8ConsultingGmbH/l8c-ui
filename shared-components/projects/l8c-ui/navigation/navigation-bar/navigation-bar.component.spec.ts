@@ -130,6 +130,46 @@ describe('L8cNavigationBarComponent', () => {
     expect(selected).toEqual([2, 4]);
   });
 
+  describe('without items', () => {
+    const count = (): HTMLElement | null =>
+      fixture.nativeElement.querySelector('.navigation-count');
+    const step = (name: string): HTMLButtonElement =>
+      fixture.nativeElement.querySelector(`.${name}-item`);
+
+    beforeEach(() => {
+      fixture.componentRef.setInput('totalItems', 0);
+      fixture.detectChanges();
+    });
+
+    it('should show the count 0 / 0 once, between the arrows', () => {
+      expect(fixture.nativeElement.querySelectorAll('.navigation-count').length).toBe(1);
+      expect(count()!.textContent).toBe('0 / 0');
+      expect(step('previous').nextElementSibling!.contains(count())).toBe(true);
+      expect(step('next').previousElementSibling!.contains(count())).toBe(true);
+    });
+
+    it.each([1, 3])('should disable both arrows with activeItem %i', (active) => {
+      setActive(active);
+
+      expect([step('previous').disabled, step('next').disabled]).toEqual([true, true]);
+    });
+
+    it('should show no count when showCount is off', () => {
+      fixture.componentRef.setInput('showCount', false);
+      fixture.detectChanges();
+
+      expect(count()).toBeNull();
+    });
+
+    it('should move the count next to the jump field with the first item', () => {
+      fixture.componentRef.setInput('totalItems', 1);
+      fixture.detectChanges();
+
+      expect(count()!.textContent).toBe('1 / 1');
+      expect(count()!.parentElement!.classList.contains('jump-to')).toBe(true);
+    });
+  });
+
   describe('problem positions', () => {
     const marked = (): boolean[] => navItems().map((item) => item.classList.contains('problem'));
 

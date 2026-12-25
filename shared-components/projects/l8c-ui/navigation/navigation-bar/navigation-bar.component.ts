@@ -112,7 +112,7 @@ export class L8cNavigationBarComponent {
     transform: numberInput(C, 'maxVisibleItems', 10, { min: 1, integer: true }),
   });
 
-  /** Shows "active / total" of the numbered positions, unless the bar is too narrow */
+  /** Shows "active / total" of the numbered positions, unless the bar is too narrow; `0 / 0` without items */
   showCount = input<boolean, BooleanInput>(true, { transform: booleanInput(C, 'showCount', true) });
 
   /** Text before the numbers; hidden when empty or when the bar is too narrow */
@@ -368,7 +368,7 @@ export class L8cNavigationBarComponent {
     }
   }
 
-  canGoPrevious = computed<boolean>(() => this.activeItem() > 1);
+  canGoPrevious = computed<boolean>(() => this.totalItems() > 0 && this.activeItem() > 1);
 
   canGoNext = computed<boolean>(() => this.activeItem() < this.totalItems());
 }

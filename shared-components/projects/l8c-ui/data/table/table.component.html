@@ -600,7 +600,7 @@
             @if (cellBadge.icon) {
               <l8c-icon [name]="cellBadge.icon" [size]="12" />
             }
-            {{ cellBadge.label }}
+            <span class="badge-label">{{ cellBadge.label }}</span>
           </span>
         }
       </span>
@@ -616,7 +616,7 @@
   @if (getCellType(column) === 'status') {
     <span class="badge status-badge" [attr.data-tone]="getStatusTone(getValue(row, column))">
       <span class="status-dot"></span>
-      {{ getValue(row, column) }}
+      <span class="badge-label">{{ getValue(row, column) }}</span>
     </span>
   }
 
@@ -648,7 +648,9 @@
 
 <ng-template #textValue let-row="row" let-column="column">
   @if (getValueTone(row, column); as tone) {
-    <span class="badge value-badge" [attr.data-tone]="tone">{{ getValue(row, column) }}</span>
+    <span class="badge value-badge" [attr.data-tone]="tone">
+      <span class="badge-label">{{ getValue(row, column) }}</span>
+    </span>
   } @else {
     <span>{{ getValue(row, column) }}</span>
   }

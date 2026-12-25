@@ -64,7 +64,7 @@ The groups are folders, not entry points: there is no `@l8c/ui/forms`.
 | --- | --- |
 | `actions` | `@l8c/ui/actions/button`, `@l8c/ui/actions/dropdown` |
 | `forms` | `@l8c/ui/forms/input`, `number-input`, `select` (`SelectOption`), `checkbox`, `radio`, `radio-group` (`RadioGroupOption`, `RadioGroupLayout`), `switch` (`SwitchLabelPosition`), `search-field`, `file-input` (`FileInputItem`), `color-input`, `date-picker` (with the `l8cFormatDate` pipe, `formatDate`, `parseIsoDate`, `toIsoDate`), `time-picker`, `year-month-picker` (`YearMonthValue`, `YearMonthPickerKind`), `duration-input` (with `parseDuration`, `formatDuration`, `durationToSegments`, `durationFromSegments`) |
-| `feedback` | `@l8c/ui/feedback/dialog`, `confirm-dialog`, `toast` (`l8c-toast`, `l8c-toast-container`, `L8cToastService`), `tooltip` (`l8cTooltip`), `spinner`, `status` (`StatusTone`, `WorkflowStatus`) |
+| `feedback` | `@l8c/ui/feedback/dialog`, `confirm-dialog`, `toast` (`l8c-toast`, `l8c-toast-container`, `L8cToastService`), `notice` (`NoticeTone`), `tooltip` (`l8cTooltip`), `spinner`, `status` (`StatusTone`, `WorkflowStatus`) |
 | `notifications` | `@l8c/ui/notifications/notification-badge` (`NotificationBadgeTone`), `notification-list` (`NotificationItem`, `NotificationTone`, `NotificationListLang`, `formatNotificationDate`), `notification-settings` (`NotificationSettingsEvent`, `NotificationSettingsChannel`, `NotificationSettingsValue`, `NotificationSettingChange`, `NotificationSettingsLayout`), `notification-center` |
 | `navigation` | `@l8c/ui/navigation/side-nav` (`SideNavItem`, `SideNavSubItem`), `navigation-bar` (`NavigationBarType`), `tabs` (`TabItem`, `TabsSize`), `account-menu` (`AccountMenuOption`, `AccountMenuButton`), `product-switcher` (`PlatformProduct`) |
 | `data` | `@l8c/ui/data/table` (with the `l8cTableEdit` directive; `TableColumn`, `PageableData`, `CellType`, `ColumnSort`, `CellBadge`, `TableGroupActionsContext`, `TableColumnState`, `TableColumnMenuLabels`, `TableEditContext`, `TableEditLabels`, `TableEditMessage`, `TableEditRowRequest`, `TableAddRowRequest`), `pagination` (`PageChangeEvent`), `timeline` (`TimelineLevel`, `TimelineState`, `TimelineEntry`, `TimelineRow`, `TimelineClosedDay`), `copy-field` |
@@ -92,7 +92,7 @@ import { L8cDatePickerComponent } from '@l8c/ui/forms/date-picker';
 | `l8c-select` / `l8c-dropdown` | Option pickers; `l8c-select` with `searchable` searches options the application loads |
 | `l8c-search-field` | Search input |
 | `l8c-table` | Data table with sorting and pageable data; rows can share a group cell and a group action, column lines, a sticky header, a column menu in which people show, hide and order the columns, and rows edited in place on request |
-| `l8c-pagination` | Pagination controls |
+| `l8c-pagination` | Page numbers with first, previous, next and last, an optional info text and the page size in an `l8c-select` |
 | `l8c-timeline` | Availability of a team over a period, one row per person: present, absent and requested on half days |
 | `l8c-carousel` / `l8c-carousel-slide` | Slide carousel |
 | `l8c-dialog` / `l8c-confirm-dialog` | Modal dialogs; the confirm dialog asks a question (`mode="confirm"`, cancel and confirm) or shows a message with a single close button (`mode="info"`) |
@@ -103,6 +103,7 @@ import { L8cDatePickerComponent } from '@l8c/ui/forms/date-picker';
 | `l8c-icon` | Icon component with bundled icon registry |
 | `l8c-spinner` | Loading indicator |
 | `l8c-toast` / `l8c-toast-container` | Short feedback after an action (info, success, error), fed by `L8cToastService` |
+| `l8c-notice` | A hint that stays on the page: icon, text and a tone (info, warning) |
 | `l8c-color-input` | Color field: swatch with the system picker plus a text field for any CSS color |
 | `l8c-date-picker` | Date field with a calendar popover, value ISO `YYYY-MM-DD`, shown as `07 Mar 2026` |
 | `l8c-time-picker` | 24-hour time entry `HH:MM` with a list of times |
@@ -239,7 +240,7 @@ Give a `SideNavItem` or `SideNavSubItem` a `helpLink` (such as the matching user
 
 `l8c-navigation-bar` is one slim sticky row. Every bar sets `navigationBarType`: `item` steps through numbered positions, `action` shows `backLabel`, `doneLabel` and content marked `navActions`. Without a valid type the bar shows a red error row instead.
 
-The item bar fits itself to its width: fewer numbers first, then without the jump label, the count and the label. Once not all numbers fit, first and last buttons appear. `infoPositions` show an icon and take no number, `completedPositions` are muted and can be hidden with the visibility toggle, and `problemPositions` show in red.
+The item bar fits itself to its width: fewer numbers first, then without the jump label, the count and the label. Once not all numbers fit, first and last buttons appear. With `totalItems` 0 it shows `0 / 0` between the two disabled arrows. `infoPositions` show an icon and take no number, `completedPositions` are muted and can be hidden with the visibility toggle, and `problemPositions` show in red.
 
 Two bars can stack as one block, for example the numbers under a bar with the page actions. The bar does not detect when it is stuck; the page does, and sets:
 
@@ -695,6 +696,17 @@ closed: TimelineClosedDay[] = [{ date: '2027-03-19', label: 'Office closed' }];
 - Helpers: `applyBrand(config, theme, root?)` writes the config as CSS custom properties (status colors bring their pill tint and border, `primary` sets `--primary-rgb`, radius `lg` sets `--surface-radius`; `null` removes them), `readBrandDefaults()` reads the stylesheet values of both themes, `mergeBrandConfig()` and `compactBrandConfig()` combine and trim configs.
 - Logos PNG, JPEG, WebP or SVG, favicon PNG, SVG or ICO, each up to 200 KB, stored as data URLs.
 - `labels` takes the l8c-survey `brandEditor` translation object as it is (English defaults built in, see `BRAND_EDITOR_LABELS`); `{{name}}` is replaced with the configuration name.
+
+### Notice
+
+`l8c-notice` is a hint that stays on the page: what a person should know before going on, or has to do next. `tone` is `info` (default), which explains, or `warning`, which asks for an action or names a consequence. The projected content is the text; links and bold words are fine.
+
+```html
+<l8c-notice>The change applies to every member of the group.</l8c-notice>
+<l8c-notice tone="warning">No entries yet. Add at least one entry to go on.</l8c-notice>
+```
+
+The notice is as wide as its place, and long text wraps beside the icon. The icon is decorative and hidden from screen readers, so the text has to say what matters. A notice that is there from the start needs no role; give one that appears after an action `role="status"`. For a message that goes away use a toast.
 
 ### Toasts
 

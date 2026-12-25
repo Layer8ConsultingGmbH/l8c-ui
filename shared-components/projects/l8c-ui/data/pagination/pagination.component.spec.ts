@@ -25,10 +25,25 @@ describe('L8cPaginationComponent', () => {
     fixture.detectChanges();
   }
 
+  const pageSizeField = (): HTMLButtonElement =>
+    fixture.nativeElement.querySelector('.page-size-select [role="combobox"]');
+
+  function openPageSizes(): HTMLElement[] {
+    pageSizeField().click();
+    fixture.detectChanges();
+    return Array.from(fixture.nativeElement.querySelectorAll('.page-size-select [role="option"]'));
+  }
+
   function selectPageSize(size: string): void {
-    const select: HTMLSelectElement = fixture.nativeElement.querySelector('.page-size-select');
-    select.value = size;
-    select.dispatchEvent(new Event('change'));
+    openPageSizes()
+      .find((option) => option.textContent!.trim() === size)!
+      .click();
+    fixture.detectChanges();
+  }
+
+  async function settle(): Promise<void> {
+    await fixture.whenStable();
+    fixture.detectChanges();
   }
 
   beforeEach(async () => {
@@ -41,6 +56,7 @@ describe('L8cPaginationComponent', () => {
     events = [];
     component.pageChange.subscribe((event) => events.push(event));
     setInputs({ currentPage: 0, totalPages: 3, totalItems: 30, pageSize: 10 });
+    await settle();
   });
 
   it('should create', () => {
@@ -161,6 +177,42 @@ describe('L8cPaginationComponent', () => {
     expect(events).toEqual(emitted);
   });
 
+  it('should offer exactly the page size options and mark the current one', () => {
+    setInputs({ pageSizeOptions: [10, 50] });
+
+    const options = openPageSizes();
+
+    expect(options.map((option) => option.textContent!.trim())).toEqual(['10', '50']);
+    expect(options.map((option) => option.getAttribute('aria-selected'))).toEqual([
+      'true',
+      'false',
+    ]);
+  });
+
+  it.each([
+    { name: 'should show a page size the application sets', size: 25 },
+    { name: 'should show a page size that is not among the options', size: 20 },
+  ])('$name', async ({ size }) => {
+    setInputs({ pageSize: size });
+    await settle();
+
+    expect(pageSizeField().textContent!.trim()).toBe(String(size));
+    expect(events).toEqual([]);
+  });
+
+  it('should name the page size field after its label', () => {
+    setInputs({ itemsPerPageLabel: 'Rows:' });
+
+    expect(pageSizeField().getAttribute('aria-label')).toBe('Rows:');
+    expect(fixture.nativeElement.querySelector('.page-size-label').textContent).toBe('Rows:');
+  });
+
+  it('should show the page size in a compact field', () => {
+    expect(
+      fixture.nativeElement.querySelector('.page-size-select').classList.contains('compact'),
+    ).toBe(true);
+  });
+
   describe('input validation', () => {
     const warn = spyOnConsoleWarn();
 
@@ -184,10 +236,7 @@ describe('L8cPaginationComponent', () => {
     it('drops page size options that are no positive integer', () => {
       setInputs({ pageSizeOptions: [10, 0, -5, 2.5, 'x', 25] });
 
-      const options = Array.from(
-        fixture.nativeElement.querySelectorAll('.page-size-select option'),
-      ).map((o) => (o as HTMLOptionElement).value);
-      expect(options).toEqual(['10', '25']);
+      expect(openPageSizes().map((option) => option.textContent!.trim())).toEqual(['10', '25']);
       expect(warn).toHaveBeenCalled();
     });
 
