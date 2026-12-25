@@ -1,0 +1,39 @@
+// The tone colors the background, the border and the icon; the text is always --text
+:host {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  box-sizing: border-box;
+  padding: 0.6rem 0.85rem;
+  font-family: var(--font-family);
+  font-size: var(--font-size-sm, 0.875rem);
+  line-height: var(--line-height-normal, 1.55);
+  color: var(--text);
+  background: var(--info-bg, rgba(42, 122, 184, 0.16));
+  border: 1px solid var(--info-border, var(--border-action, rgba(42, 122, 184, 0.6)));
+  border-radius: var(--radius-md, 8px);
+}
+
+:host([data-tone='warning']) {
+  background: var(--warning-bg, rgba(255, 149, 0, 0.14));
+  border-color: var(--warning-border, rgba(255, 149, 0, 0.4));
+}
+
+// As high as one line of text, so the icon stays in the middle of the first line
+.notice-icon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  height: calc(1em * var(--line-height-normal, 1.55));
+  color: var(--info, var(--primary, #2a7ab8));
+}
+
+:host([data-tone='warning']) .notice-icon {
+  color: var(--warning, #ff9500);
+}
+
+.notice-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

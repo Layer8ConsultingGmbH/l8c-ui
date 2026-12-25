@@ -19,6 +19,7 @@ export * from '@l8c/ui/forms/duration-input';
 export * from '@l8c/ui/feedback/dialog';
 export * from '@l8c/ui/feedback/confirm-dialog';
 export * from '@l8c/ui/feedback/toast';
+export * from '@l8c/ui/feedback/notice';
 export * from '@l8c/ui/feedback/tooltip';
 export * from '@l8c/ui/feedback/spinner';
 export * from '@l8c/ui/feedback/status';

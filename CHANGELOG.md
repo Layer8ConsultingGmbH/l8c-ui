@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- `l8c-notice` (`@l8c/ui/feedback/notice`), the Notice of the Layer8 Design System: a hint that stays on the page, with icon, projected text and the input `tone`, `info` (default) or `warning`. The tone colors the background, the border and the icon, the text is always `--text`. The icon is hidden from screen readers. Exports `NoticeTone`.
+
 ### Changed
 
 - `l8c-navigation-bar` without items shows the count `0 / 0` between the arrows (was an empty gap), and both arrows are disabled whatever `activeItem` is. `showCount` off hides it too. With items the bar is as before.
